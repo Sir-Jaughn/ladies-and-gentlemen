@@ -1,0 +1,26 @@
+# Keeper of the register
+
+## Before the session
+
+Back up the world and use a test world first. Import The Thirteenth Chime through the GM dashboard. Check that you see four Agents, Nora Finch, the Night Hound and the Hollow. Assign ownership only on the relevant Agent. Review both maps. Set walls, lighting, fog, hidden tokens and vision before admitting players if the threat should start concealed. Keep the starter journal private.
+
+Open **Psychology → History & secrets** once for each Agent to create a restricted journal. Review its permissions whenever ownership changes, particularly if the GM was offline. An owner may edit their own journal. This feature is for play notes, not a tamper-proof audit log. Standard sheet checks follow the current chat roll mode.
+
+## Running the mystery
+
+Begin with an empty chair, a wet register and a clock that has just struck thirteen. Find a way into each scene even if the first roll fails. Ask whom the guest trusted. Offer the brass key, an overheard heartbeat or a helpful clerk according to the players’ approach. Keep the fountain reveal until they have evidence. The six-step midnight clock belongs to the current scene.
+
+1. Select participants, then **GM → Add to combat → Start**. The tracker orders by DEX with a percentile tie-breaker.
+2. Allow a move and an action, then ask for an eligible reaction. Confirm line of sight, action cost, reach and turn economy manually.
+3. Read the proposed result before **Resolve**. Adjust protection for unusual effects. The receipt prevents a second application. Inspect the victim, especially after Fight back.
+4. Check conditions. Use Tick bleed at the end of an affected turn. Roll First Aid before Stabilize and use Adjust to heal. Track any rescue deadline. Clear ended scene effects and manually adjudicate lingering powers.
+5. Select several tokens and use **GM → Group SAN** for a shared event. Choose the loss for success and failure. Apply a specific failure consequence or let loss determine it. The GM and owners receive private results. Use Recovery for a follow-up.
+6. Advance the turn. At debrief review marked skills, update notes and export characters.
+
+## Web campaign
+
+An administrator assigns the GM role. Create a campaign, select it and add a registered player's account UUID. GM-only case files and evidence are private until edited to Team. Link related clues on the Evidence Board. A player must save their character into the campaign to share it. Create NPCs, Monsters and Entities from the same builder and assign them to the campaign. Use the encounter ledger for planned rounds and the rulebook for rulings. The portal is not a real-time combat server.
+
+To remove access, revoke the member in the GM Panel. Ask the owner to detach their dossier before leaving a campaign. Membership grants access to team records, while the sheet's campaign assignment governs GM access. Refresh after a membership or role change. Exports and information already seen cannot be recalled.
+
+The public repository includes the starter adventure and art. Treat those as available to anyone. Put campaign-specific secrets only in restricted records inside the world or database.

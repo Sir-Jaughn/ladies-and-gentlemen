@@ -18,11 +18,19 @@ export async function confidential(a,open=true){
  if(!a.isOwner)return
  let doc=historyFor(a)
  if(!doc){
-  if(!game.user.isGM&&!game.user.can('JOURNAL_CREATE'))return warn('Ask the GM to open the confidential file once to provision access.')
+  if(!game.user.isGM)return warn('Ask the GM to open the confidential file once to provision access.')
   doc=await foundry.documents.JournalEntry.create({name:'Restricted · '+a.name,ownership:{default:0,...Object.fromEntries(game.users.filter(u=>!u.isGM&&a.testUserPermission(u,'OWNER')).map(u=>[u.id,3]))},flags:{[ID]:{dossier:a.uuid}},pages:[{name:'Personal secrets',type:'text',text:{content:'<p>Private notes for the Agent and GM.</p>'}}]})
+ }
+ if(game.user.isGM){
+ const allowed={default:0,...Object.fromEntries(game.users.filter(u=>!u.isGM&&a.testUserPermission(u,'OWNER')).map(u=>[u.id,3]))}
+ const change=Object.fromEntries(Object.keys(doc.ownership||{}).filter(id=>!(id in allowed)).map(id=>['ownership.-='+id,null]))
+ if(Object.keys(change).length||Object.keys(allowed).some(k=>doc.ownership?.[k]!==allowed[k]))await doc.update({...change,...Object.fromEntries(Object.entries(allowed).map(([id,val])=>['ownership.'+id,val]))})
  }
  if(open)doc.sheet.render({force:true})
  return doc
+}
+export async function accessChanged(a,change){
+ if('ownership' in change&&game.users.activeGM?.id===game.user.id&&historyFor(a))await confidential(a,false)
 }
 export async function psyche(a,group=false,recover=false){
  if(!game.user.isGM)return warn('GM control required.')
@@ -85,13 +93,24 @@ async function saveArt(src,c,i){
  if(!resp?.path)throw Error('Cannot store artwork. Ask the GM to perform this import.')
  return resp.path
 }
+async function portable(a){
+ const c=archive(a)
+ c.img=await embedded(c.img);c.token=await embedded(c.token)
+ return c
+}
 export async function transfer(a,save){
  if(!a.isOwner||a.isToken)return warn('Use an owned world Actor for transfers.')
- if(save){const c=archive(a);c.img=await embedded(c.img);c.token=await embedded(c.token);return download(c,c.name)}
+ if(save){const c=await portable(a);return download(c,c.name)}
  const file=document.createElement('input');file.type='file';file.accept='.json'
  file.onchange=async()=>{try{
  const src=file.files[0];if(!src||src.size>6000000)throw Error('Choose a character JSON below 6 MB.')
- const c=character(JSON.parse(await src.text()))
+ await applyDossier(a,JSON.parse(await src.text()))
+ }catch(e){ui.notifications.error(e.message)}}
+ file.click()
+}
+async function applyDossier(a,data){
+ if(!a.isOwner||a.isToken)throw Error('Choose an owned world actor.')
+ const c=character(data)
  if(c.type!==a.type||game.actors.some(x=>x!==a&&(x.system.recordID||x.id)===c.uid))throw Error('Open the matching character or a blank Actor of the same type. Duplicate or mismatched character.')
  if(!await dialogs().confirm({window:{title:'Import '+c.name+'?'},content:'<p>Replace '+esc(a.name)+' and its inventory? A JSON backup will download first. Private journals stay in this world.</p>',rejectClose:false}))return
  await transfer(a,true)
@@ -100,13 +119,40 @@ export async function transfer(a,save){
  if(news.length!==c.items.length)throw Error('Incomplete inventory import. Check items before retrying.')
  try{
  const patch={name:c.name,system:{...c.system,recordID:c.uid},img:art||a.img,'prototypeToken.texture.src':tok||tokenSrc(a)}
- for(const k of ['bio','effects','trained','overrides','favorites','extra','tracking','tokenPrefs'])for(const id in a.system[k])if(!(id in patch.system[k]))patch.system[k]['-='+id]=null
+ for(const k of ['bio','effects','trained','overrides','favorites','extra','tracking','tokenPrefs'])for(const id in a.system[k]||{})if(!(id in (patch.system[k]??={})))patch.system[k]['-='+id]=null
  await a.update(patch)
  }catch(e){await a.deleteEmbeddedDocuments('Item',news.map(i=>i.id));throw e}
  if(old.length)await a.deleteEmbeddedDocuments('Item',old)
  ui.notifications.info('Imported '+c.name)
- }catch(e){ui.notifications.error(e.message)}}
- file.click()
 }
 export function book(){window.open(ROOT+'rulebook.html','_blank','noopener')}
+const portal='https://sir-jaughn.github.io/ladies-and-gentlemen/'
+export function bridge(a){
+ if(a.isToken||!a.isOwner)return warn('Open an owned world actor.')
+ const nonce=foundry.utils.randomID(32)
+ const origin=new URL(portal).origin
+ const popup=window.open(portal+'#link-'+nonce,'_blank')
+ if(!popup)return warn('Allow the companion window, or use JSON transfer.')
+ const finish=()=>{window.removeEventListener('message',receive);clearTimeout(timer)}
+ const receive=async e=>{
+  if(e.source!==popup||e.origin!==origin||e.data?.nonce!==nonce)return
+  try{
+   if(e.data.cmd==='hello'){
+    popup.postMessage({cmd:'connected',nonce},origin)
+    return
+   }
+   if(!a.isOwner)return finish()
+   if(e.data.cmd==='push'){
+    if(!await dialogs().confirm({window:{title:'Send dossier to the portal?'},content:'Send '+esc(a.name)+' with artwork and all sheet notes to the open companion window for review? Restricted journals stay private.',rejectClose:false}))return
+    const sheet=await portable(a)
+    popup.postMessage({cmd:'review',nonce,sheet},origin)
+    finish()
+   }
+   if(e.data.cmd==='pull'){finish();await applyDossier(a,e.data.sheet)}
+  }catch(err){ui.notifications.error(err.message);finish()}
+ }
+ const timer=setTimeout(finish,300000)
+ window.addEventListener('message',receive)
+ ui.notifications.info('Choose a direction in the signed-in portal within five minutes. Use JSON if the browser blocks linking.')
+}
 

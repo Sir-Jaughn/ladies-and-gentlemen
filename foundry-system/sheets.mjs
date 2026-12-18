@@ -1,6 +1,6 @@
 import {traits,identity,history,groups,catalog,measures,derive,thresholds,ranged} from './ledger.mjs'
 import {tokenPage,tokenAction,prop} from './tokens.mjs'
-import {confidential,psyche,tactical,transfer,book} from './operations.mjs'
+import {confidential,psyche,tactical,transfer,book,bridge} from './operations.mjs'
 import {attack,reload,equip,readyWeapon} from './combat.mjs'
 import {ROOT,roles,skills,powers,gifted,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,damageOK} from './rules.mjs'
 import {roll,adjust,useItem} from './actions.mjs'
@@ -30,7 +30,7 @@ function bio(a){
  return '<div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99)+'</div>').join('')+'</div>'+
  '<div class="lng-stat">'+Object.entries(measures).map(([k,n])=>'<div>'+n+'<strong>'+d[k]+'</strong></div>').join('')+'</div>'+
  '<div class="lng-two">'+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
- '<div class="lng-row">'+b('book','Rulebook','book')+b('export','Export JSON','download')+b('import','Import JSON','upload')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
+ '<div class="lng-row">'+b('book','Rulebook','book')+b('export','Export JSON','download')+b('import','Import JSON','upload')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
 }
 function skillsTab(a){
  const s=a.system
@@ -130,6 +130,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(cmd==='tab'){this.page=k;return this.render()}
  if(cmd==='open')return a.items.get(k).sheet.render({force:true})
  if(!this.isEditable||!a.isOwner)return warn('You need permission to edit this sheet.')
+ if(cmd==='bridge')return bridge(a)
  if(cmd==='book')return book()
  if(['art','portrait','token','preview','resetToken','sync','syncAll'].includes(cmd))return tokenAction(a,cmd)
  if(cmd==='private')return confidential(a)

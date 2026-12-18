@@ -1,6 +1,6 @@
 import {registerSync,propagate} from './tokens.mjs'
 import {derive,start} from './ledger.mjs'
-import {tickEffects} from './operations.mjs'
+import {accessChanged,tickEffects} from './operations.mjs'
 import {attack,reload,defend,finishAttack,chatTools,redrawRelated} from './combat.mjs'
 import {weaponFields} from './exchange.mjs'
 import {ID,ROOT,roles,skills} from './rules.mjs'
@@ -59,6 +59,7 @@ Hooks.once('init',()=>{
  CONFIG.Combat.initiative.formula='@dex + 1d100 / 1000'
  CONFIG.Combat.initiative.decimals=3
  registerSync()
+ Hooks.on('updateActor',accessChanged)
  Hooks.on('updateCombat',tickEffects)
  game.system.api={propagate,attack,reload,defend,finishAttack,roll,raw,adjust,installCase,toggle}
  game.keybindings.register(ID,'dashboard',{name:'Toggle Ladies & Gentlemen dashboard',editable:[{key:'KeyL',modifiers:['Shift']}],onDown:()=>{toggle();return true}})

@@ -7,11 +7,13 @@ import {Home,Clock,pages,Reference,artFile} from '../pages/Library.jsx'
 import {character,download,catalog} from '../../foundry-system/ledger.mjs'
 import '../styles/noir.css'
 
+const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1))?location.hash.slice(1):'home'
 const local=()=>JSON.parse(localStorage.getItem(storage)||'[]')
 const initial={roster:[],records:[],campaigns:[],role:'guest',people:[],logs:[],members:[]}
 function App(){
- const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
+ const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
+ const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
  const revision=useRef(0),saving=useRef(false)
  const uid=user?.id,{role,campaigns,records,roster}=data,admin=role==='admin',manager=admin||role==='gm'
  const cid=campaigns.find(x=>x.id===selected)?.id||campaigns[0]?.id||null
@@ -49,12 +51,27 @@ function App(){
  const move=()=>{
  if(page==='sheet'&&dirty&&route()!=='sheet'&&!confirm('Leave without saving your changes?')){location.hash='sheet';return}
  if(route()!=='sheet'){F(null);V([]);G(false)}
- P(route());H(false);window.scrollTo(0,0)
+ P(route());H(false);N('');window.scrollTo(0,0)
  }
  const warn=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
  window.addEventListener('hashchange',move);window.addEventListener('beforeunload',warn)
  return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('beforeunload',warn)}
  },[page,dirty])
+ useEffect(()=>{
+ if(!nonce||!window.opener)return
+ const receive=e=>{
+ if(e.source!==window.opener||e.data?.nonce!==nonce||!/^https?:\/\//.test(e.origin))return
+ if(e.data.cmd==='connected'&&!peer)Peer(e.origin)
+ if(e.data.cmd==='review'&&peer===e.origin&&uid&&connected){
+ run(()=>{const sheet=character(e.data.sheet),match=roster.find(x=>x.owner===uid&&x.sheet.uid===sheet.uid)
+ if(confirm('Review '+sheet.name+' from '+peer+'? '+(match?'A saved version already exists. Saving will create a new revision.':'Save after reviewing the new sheet.')))open({...match,sheet},true)})
+ Connected(false);Peer('')
+ }
+ }
+ window.addEventListener('message',receive)
+ if(!peer)window.opener.postMessage({cmd:'hello',nonce},'*')
+ return ()=>window.removeEventListener('message',receive)
+ },[uid,roster,peer,connected])
  const write=async query=>{await request(query);await refresh();N('Register updated.')}
  const record=kind=><Records key={kind+(cid||'')} {...{kind,records,admin,canManage,uid,cid,write,run}}/>
  function open(r,changed=false){
@@ -98,7 +115,10 @@ function App(){
  const v=await request(db.from('records').insert({kind:'roll',visibility:'personal',title:'D100 ledger',body:t}).select().single())
  A(a=>({...a,records:[v,...a.records]}))
  })}
- const desk=<><div className="bar"><a className="btn gold" href="#create">Create a character</a><label className="btn">Import JSON<input hidden type="file" accept=".json" onChange={e=>{const f=e.target.files[0];e.target.value='';run(()=>importFile(f))}}/></label><button onClick={()=>run(()=>refresh())}>Refresh</button></div>
+ const link=peer&&<section className="panel"><h2>Foundry transfer</h2><p>Continue only if you just opened this window from your trusted table at <strong>{peer}</strong>. Return to Foundry to confirm the transfer. The link expires after five minutes.</p>
+ {!uid?<a href="#login">Sign in to continue</a>:<><button onClick={()=>{Connected(true);window.opener.postMessage({cmd:'push',nonce},peer)}}>{connected?'Confirm in Foundry':'Review Foundry copy here'}</button>
+ {roster.filter(x=>x.owner===uid).map(x=><div className="bar" key={x.id}><button onClick={()=>{if(confirm('Send the entire saved sheet for '+x.sheet.name+' including notes and artwork to '+peer+'?')){window.opener.postMessage({cmd:'pull',nonce,sheet:character(x.sheet)},peer);Peer('');N('Return to your table to review the import.')}}}>Send {x.sheet.name} to Foundry</button></div>)}</>}</section>
+ const desk=<>{link}<div className="bar"><a className="btn gold" href="#create">Create a character</a><label className="btn">Import JSON<input hidden type="file" accept=".json" onChange={e=>{const f=e.target.files[0];e.target.value='';run(()=>importFile(f))}}/></label><button onClick={()=>run(()=>refresh())}>Refresh</button></div>
  <p>{uid?'Cloud roster · Select a character to edit or transfer.':'Local roster · Saved on this browser only. To move a local Agent to your account, export it before signing in.'}</p>
  <div className="cards">{roster.map(x=><button key={x.id} className="person" onClick={()=>run(()=>open(x))}><img className="avatar" src={image(x.sheet.img)||artFile(0)} alt=""/><span><small>{x.sheet.type} · v{x.version}</small><h3>{x.sheet.name}</h3>{x.sheet.system.calling} →</span></button>)}</div></>
  const auth=<Account {...{user,recover,run,notify:N,role,refresh}}/>

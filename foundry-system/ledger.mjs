@@ -62,16 +62,36 @@ export function character(c){
  if(c.format!==fmt||c.schema!==1||!['agent','npc','monster','entity'].includes(c.type)||!/^[a-zA-Z0-9_-]{8,80}$/.test(c.uid)||!c.name?.trim()||!c.system)throw Error('Choose a valid Ladies & Gentlemen character (schema 1).')
  const clean=JSON.parse(JSON.stringify(c),(k,v)=>k==='__proto__'||k==='constructor'||k==='prototype'||k.includes('.')||k.startsWith('-=')?undefined:v)
  const s=defaults(),v=clean.system
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
+ if(!obj(v))throw Error('Invalid dossier')
+ for(const key of ['skills','extra','bio','favorites','trained','tokenPrefs','effects','tracking','overrides'])if(key in v&&!obj(v[key]))throw Error('Invalid '+key)
+ for(const group of ['favorites','trained','overrides','effects','bio','tracking','tokenPrefs'])for(const [k,val] of Object.entries(v[group]||{})){
+ if(!/^[a-zA-Z0-9_-]+$/.test(k)||group==='effects'&&(!obj(val)||typeof val.name!=='string')||group==='bio'&&typeof val!=='string')throw Error('Invalid '+group+' entry')
+ }
+ const validDice=x=>/^(?:[1-9]|10)d(?:[2-9]|[1-9]\d|100)(?:[+-]\d{1,2})?$/i.test(x)
+ function validateWeapon(d){
+ if(d.damage&&!validDice(d.damage))throw Error('Check damage dice.')
+ if(d.healing&&!validDice(d.healing))throw Error('Check healing dice.')
+ for(const [k,min,max] of [['capacity',1,999],['ammo',0,d.capacity??999],['reserve',0,9999],['range',1,9999],['reach',1,100],['attacks',1,12],['malfunction',1,100],['reloadCost',1,12],['maxRange',0,39996],['cost',0,99],['sanityCost',0,999],['penetration',0,999],['protection',0,999],['quantity',0,999],['cooldown',0,999],['rounds',0,999]]){
+ if(k in d&&(!Number.isInteger(d[k])||d[k]<min||d[k]>max))throw Error('Check '+k+' limits.')
+ }
+ }
+ validateWeapon(v)
  for(const [k,x] of Object.entries(v)){
- if(!(k in s)&&!['damageType','category','maxRange','attacks','reloadCost','malfunction','penetration','special','jammed','weaponImage','tracking','recordID'].includes(k))continue
+ if(!Object.hasOwn(s,k)&&!['damageType','category','maxRange','attacks','reloadCost','malfunction','penetration','special','jammed','weaponImage','tracking','recordID'].includes(k))continue
  if(typeof s[k]==='number'&&(!Number.isInteger(x)||x<0||x>9999||k in start&&(x<1||x>99)))throw Error('Invalid value for '+k)
  if(typeof s[k]==='string'&&typeof x!=='string')throw Error('Invalid '+k)
- if(k==='skills'){for(const [id,n] of Object.entries(x))if(id in catalog){if(!Number.isInteger(n)||n<1||n>99)throw Error('Invalid skill');s.skills[id]=n}}
+ if(k==='skills'){for(const [id,n] of Object.entries(x))if(Object.hasOwn(catalog,id)){if(!Number.isInteger(n)||n<1||n>99)throw Error('Invalid skill');s.skills[id]=n}}
  else s[k]=x
  }
  for(const key in trackNames){const r=s[key];if(!Number.isInteger(r.value)||!Number.isInteger(r.max)||r.max>999||r.max<1||r.value<0||r.value>r.max)throw Error('Check '+key+' limits')}
  for(const [k,obj] of Object.entries(s.extra))if(!/^custom[a-z0-9]+$/i.test(k)||typeof obj.name!=='string'||!Number.isInteger(obj.value)||obj.value<1||obj.value>99)throw Error('Invalid custom skill')
  if(!Array.isArray(clean.items)||clean.items.length>500||clean.items.some(i=>!['gear','power','weapon'].includes(i.type)||!i.system||typeof i.name!=='string'))throw Error('Invalid inventory')
+ for(const item of clean.items){
+ if(!obj(item.system)||!item.name.trim())throw Error('Invalid inventory entry')
+ validateWeapon(item.system)
+ if(item.type!=='gear'&&item.system.skill&&!Object.hasOwn(catalog,item.system.skill)&&!Object.hasOwn(s.extra,item.system.skill))throw Error('Invalid item skill.')
+ }
  return {format:fmt,schema:1,uid:c.uid,name:c.name.trim().slice(0,100),type:c.type,img:safeImage(c.img),token:safeImage(c.token),system:s,items:clean.items.map(i=>({name:i.name,type:i.type,img:safeImage(i.img),system:i.system}))}
 }
 export function download(data,name){

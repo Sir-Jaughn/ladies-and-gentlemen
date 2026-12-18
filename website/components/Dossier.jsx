@@ -55,7 +55,7 @@ export function Sheet({row,update,save,backup,restore,user,run,campaigns,log,man
  }
  const print=t=>{R(t);log(c.name+' · '+t)}
  const test=(label,v)=>{if(v<0||v>99)return R('Check your rating.');print(label+' · '+dice(v,diff,mod).text)}
- const check=(k,label,v)=><button title={thresholds(v).join(' / ')} onClick={()=>test(label,v)}>{label} ↗</button>
+ const check=(k,label,v)=><button title={thresholds(v).join(' / ')} onClick={()=>tab==='Combat'?print(label+' · '+dice(v,1,0).text):test(label,v)}>{label} ↗</button>
  const stats=statsFor(c)
  const actor={...c,items:c.items.map((i,n)=>({...i,id:String(n)}))}
  const derived=derive(s,c.items)

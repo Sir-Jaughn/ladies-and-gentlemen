@@ -1,0 +1,17 @@
+# Version history
+
+## 0.3.0 · 18 December 2026
+
+- Added token settings, linked-scene artwork updates, independent-copy safeguards and dashboard token previews.
+- Reorganized the dossier around persistent resources and nine tabs for Mediums and Entities. Added all nine characteristics, 95 skills across nine categories, custom skills, favorites, advancement marks and calculated statistics.
+- Added ranged specializations, equipment selection, close reactions, armor suggestions, jams, injury states, GM sanity checks, private histories and timed power markers. The field manual identifies house rules.
+- Added draggable favorite shortcuts, dashboard scaling, a manual and schema 1 transfers. The optional signed-in bridge requires review at the table and on the portal.
+- Published the independent React and Vite companion, private art storage, authentication, campaign membership, revision history, investigation tools, role policies and automated Pages deployment.
+
+## 0.2.0 · The exchange
+
+Added Quick and Tactical combat, range bands, ammunition, reactions, targeted attacks and GM settlement. This version supplied the base for 0.3.0.
+
+## 0.1.0 · Opening night
+
+Introduced four actor types, Medium abilities, skill checks, the dashboard and The Thirteenth Chime starter case.
