@@ -1,3 +1,7 @@
+import {emblem} from './insignia.mjs'
+import {gear,itemFor,professions,index,career} from './library.mjs'
+import {branches,byCode,profile} from './branches.mjs'
+import {pace,setPace,clearCondition} from './combat.mjs'
 import {traits,identity,history,groups,catalog,measures,derive,thresholds,ranged} from './ledger.mjs'
 import {tokenPage,tokenAction,prop} from './tokens.mjs'
 import {confidential,psyche,tactical,transfer,book,bridge} from './operations.mjs'
@@ -29,8 +33,8 @@ function bio(a){
  const s=a.system,[org,job,,,feature]=meta[a.type],d=derive(s,a.items)
  return '<div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99)+'</div>').join('')+'</div>'+
  '<div class="lng-stat">'+Object.entries(measures).map(([k,n])=>'<div>'+n+'<strong>'+d[k]+'</strong></div>').join('')+'</div>'+
- '<div class="lng-two">'+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
- '<div class="lng-row">'+b('book','Rulebook','book')+b('export','Export JSON','download')+b('import','Import JSON','upload')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
+ '<div class="lng-two">'+(a.type==='agent'?'<label>Branch<select data-office>'+options([['',s.group||'Choose a branch'],...branches.map(x=>[x.code,x.country+' · '+x.city])],s.bio.branch)+'</select></label>'+field('bio.department',s.bio.department,'Department')+field('bio.specialty',s.bio.specialty,'Specialty'):'')+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
+ '<div class="lng-row">'+b('book','Rulebook','book')+b('library','Compendium','book-open')+(a.type==='agent'?b('kit','Starter package','suitcase'):'')+b('export','Export JSON','download')+b('import','Import JSON','upload')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
 }
 function skillsTab(a){
  const s=a.system
@@ -41,7 +45,7 @@ function skillsTab(a){
  }).join('')
 }
 function tactics(a){
- return '<div class="lng-row">'+Object.entries({aim:'Aim',cover:'Take cover',retreat:'Retreat',...(game.user.isGM?{bleed:'Tick bleed',stabilize:'Stabilize',end:'End turn'}:{})}).map(([k,n])=>b('tactical',n,'',k)).join('')+Object.entries(a.system.effects||{}).map(([k,v])=>b('expire',v.name+(v.expires?' · R'+v.expires:'')+' ×','',k)).join('')+'</div>'
+ return '<div class="lng-row">'+Object.entries({aim:'Aim',cover:'Take cover',retreat:'Retreat',...(game.user.isGM?{bleed:'Tick bleed',stabilize:'Stabilize'}:{})}).map(([k,n])=>b('tactical',n,'',k)).join('')+Object.entries(a.system.effects||{}).map(([k,v])=>b('expire',v.name+(v.expires?' · R'+v.expires:'')+' ×','',k)).join('')+'</div>'
 }
 function psychePage(a){
  return '<p>Private history and secrets are stored in the restricted journal. Use the GM check for confidential rolls.</p><div class="lng-row">'+b('private','History & secrets','lock')+b('check','Test Sanity','brain','san')+(game.user.isGM?b('psyche','GM check')+b('group','Selected tokens')+b('recover','Recovery'):'')+'</div>'
@@ -60,25 +64,29 @@ function firingFields(s,key){
  <details><summary>Weapon properties</summary><div class="lng-two">${rawText(s,{category:'Category',damageType:'Damage type',special:'Special properties'})}${numbers(s,{attacks:['Attacks per turn',12,1],penetration:['Penetration'],...(firearm?{maxRange:['Max ft (0 = 4×)',39996],reloadCost:['Reload actions',12,1],malfunction:['Jam on',100,1]}:{})})}${firearm?check('jammed','Jammed',s.jammed):''}${key==='skill'?check('equipped','Equipped',s.equipped):field('weaponImage',s.weaponImage,'Weapon image path')}</div></details></div>`
 }
 function inventory(a,type){
- return a.items.filter(i=>i.type===type).map(i=>{
-  const w=i.system,shot=type==='weapon'&&ranged(w.skill)
-  const desc=type==='power'?w.cost+' Focus':type==='weapon'?w.damage+' · '+(shot?w.ammo+'/'+w.capacity+' loaded · '+w.reserve+' spare':w.reach+' ft reach'):'× '+w.quantity
-  return `<div class="lng-item"><img src="${esc(i.img)}" alt=""><div><strong>${esc(i.name)}</strong><small>${esc(desc)}</small></div>
-  ${shot?b('reload','Reload','rotate-right',i.id,'icon-only'):''}
-  ${b('use',type==='weapon'?(shot?'Shoot':'Fight'):type==='power'?'Channel':'Use','dice-d20',i.id)}${b('open','Edit','pen',i.id,'icon-only')}${b('delete','Delete','trash',i.id,'icon-only')}</div>`
+ return Array.from(a.items).filter(i=>type?i.type===type:i.type!=='power').sort((a,b)=>a.sort-b.sort).map(i=>{
+ const s=i.system,w=i.type==='weapon',p=i.type==='power',shot=w&&ranged(s.skill)
+ const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?s.ammo+'/'+s.capacity+' · '+s.reserve+' spare · '+s.range+' ft':s.reach+' ft reach'):'× '+s.quantity
+ return '<section class="lng-cargo" draggable="true" data-cargo="'+i.id+'" data-type="'+i.type+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
+ (i.img&&!i.img.startsWith('icons/svg/')?'<img src="'+esc(i.img)+'" alt="">':emblem(Object.values(gear).find(x=>x.name===i.name)?.category||(w?'Weapons':p?'Abilities':'Equipment')))+'<div><strong>'+esc(i.name)+'</strong><small>'+esc(desc)+(s.equipped&&!p?' · Equipped':'')+'</small></div>'+
+ (w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
+ (!p?b('dress',s.equipped?'Unequip':'Equip','',i.id):'')+b('pin','Favorite','star',i.id,s.favorite?'icon-only active':'icon-only')+'</div>'+
+ '<details><summary>Inspect · '+s.weight+' lb each</summary><p>'+esc(s.desc||'Add details with Edit.')+'</p><div class="lng-row">'+b('open','Edit','pen',i.id)+(!w&&!p?b('stack','Add one','plus',i.id):'')+b('delete','Remove','trash',i.id)+'</div></details></section>'
  }).join('')
 }
 function actions(a){
- const s=a.system,shot=ranged(s.attack),w=readyWeapon(a,'fight')
- return `${tactics(a)}<div class="lng-sheet-fight"><div><small>Signature ${shot?'firearm':'attack'}</small><h3>${esc(s.weapon)}</h3></div>
- ${b('attack',shot?'Shoot':'Fight',shot?'crosshairs':'hand-fist','main','primary')}
- ${shot?b('reload','Reload','rotate-right','main'):''}${w?.id!=='main'&&w?.id!=='fists'?b('attack',w.name,'hand-fist',w.id):''}
- ${s.weapon.toLowerCase()!=='unarmed'?b('attack','Unarmed','hand-fist','fists'):''}</div>
- <details><summary>Signature weapon settings</summary>${field('weapon',s.weapon,'Weapon or attack')}
- ${firingFields(s,'attack')}</details>
- <div class="lng-row">${b('check','Dodge','shield-halved','dodge')}${b('check','First Aid','kit-medical','aid')}${b('adjust','Damage / heal','heart-pulse')}</div>
- <h3>Weapons</h3>${inventory(a,'weapon')}<div class="lng-row">${b('create','Add firearm','plus','weapon')}${b('create','Add close weapon','plus','close')}</div>
- <div class="lng-row">${['parry','block','grapple','disarm','counter'].map(k=>b('check',skills[k][0],'',k)).join('')}</div>`
+ const s=a.system,shot=ranged(s.attack)
+ const lbs=Array.from(a.items).reduce((m,i)=>m+i.system.weight*(i.type==='gear'?i.system.quantity:1),0)
+ return '<div class="lng-row"><strong>'+esc(s.weapon)+'</strong> · '+esc(s.damage)+' · '+(statsFor(a)[s.attack]?.[1]||0)+'% · '+(shot?s.ammo+'/'+s.capacity+' · '+s.range+' ft':s.reach+' ft')+b('attack','Attack','crosshairs','main','primary')+(shot?b('reload','Reload','rotate-right','main'):'')+b('check','Dodge','shield-halved','dodge')+'</div>'+
+ '<details><summary>Signature weapon &amp; tactics</summary>'+field('weapon',s.weapon,'Weapon or attack')+firingFields(s,'attack')+
+ '<div class="lng-row">'+(s.weapon.toLowerCase()==='unarmed'?'':b('attack','Unarmed','hand-fist','fists'))+b('pace','Quick attacks')+b('pace','Tactical attacks','','tactical')+b('check','First Aid','kit-medical','aid')+'</div>'+tactics(a)+'</details>'+
+ '<div class="lng-row lng-find"><input type="search" data-pack aria-label="Search inventory" placeholder="Find equipment"><select data-sort aria-label="Inventory filter">'+options([['','All items'],['weapon','Weapons'],['gear','Gear'],['star','Favorites'],['equipped','Equipped']],'')+'</select>'+b('supply','Add from catalog','plus')+'</div>'+
+ '<small>Pack · '+Number(lbs.toFixed(2))+' / '+derive(s,a.items).carry+' lb · Drag to reorder</small>'+
+ (inventory(a)||'<p>Your pack is empty. Add equipment from the catalog.</p>')+'<details><summary>Custom items &amp; notes</summary><div class="lng-row">'+b('create','Firearm','plus','weapon')+b('create','Close weapon','plus','close')+b('create','Gear','plus','gear')+'</div>'+area('pack',s.pack,'Inventory notes')+'</details>'
+}
+function calling(a){
+ const n=a.system.calling,v=professions[n],k=index.find(e=>e.group==='Abilities'&&e.key===n)
+ return (v&&k?'<h3>'+esc(n)+' · optional class talent</h3>'+b('check',v[2],'star',k.skills[0])+'<p>'+v[3]+' '+k.detail+'</p><p>Passive · '+v[4]+'</p>':'')+(gifted(a)?magic(a):(v?'':'<p>Use Skills to roll this subject’s specializations. Record unusual abilities in Journal.</p>'))
 }
 function magic(a){
  return `<p>Channeling ${a.system.skills.channel}% · Spend Focus on every attempt.</p>${Object.entries(powers).map(([k,p])=>`<article>${b('power',p.name+' · '+p.cost+' FP','wand-magic-sparkles',k)}<p>${esc(p.desc)} ${esc(p.damage||'')}<br><small>${esc([p.distance,p.target,p.duration,p.cooldown+' round cooldown',p.critical,p.backlash].join(' · '))}</small></p></article>`).join('')}<h3>Learned powers</h3>${inventory(a,'power')}${b('create','New power','plus','power')}`
@@ -91,14 +99,12 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  page='bio'
  async _prepareContext(opts){
  const ctx=await super._prepareContext(opts),a=this.actor,s=a.system
- const tabs={bio:['Overview',bio],skills:['Skills',skillsTab],combat:['Combat',actions],inventory:['Inventory',a=>inventory(a,'weapon')+inventory(a,'gear')+b('create','Add equipment','plus','gear')+area('pack',s.pack,'Inventory notes')]}
- Object.assign(tabs,{psych:['Psychology',psychePage],journal:['Journal',a=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+prose(s,{clues:'Clues and evidence',links:'Relationships'})+b('private','Personal secrets','lock')],background:['Background',()=>prose(s,history)],token:['Token',tokenPage]})
- if(gifted(a))tabs.powers=['Abilities',magic]
+ const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+prose(s,{clues:'Clues and evidence',links:'Relationships'})+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
- ctx.body=`<section class="lng-frame ${a.type}"><div class="lng-id">${portrait(a)}<div><small>Ladies &amp; Gentlemen &nbsp; ◆ &nbsp; ${roles[a.type]}</small>${title(a)}${call}</div>${b('adjust','Adjust','sliders','','icon-only')}</div>
+ ctx.body=`<section class="lng-frame ${a.type}"><div class="lng-id">${portrait(a)}<div><small>Ladies &amp; Gentlemen &nbsp; ◆ &nbsp; ${roles[a.type]}</small>${title(a)}${call}　${esc(s.group)} · Luck ${s.luck}<div class="lng-row">${b('tab','Token settings','image','token')}${s.condition?b('conditions',s.condition,'heart-pulse'):''}</div></div>${b('adjust','Adjust','sliders','','icon-only')}</div>
  <div class="lng-attrs">${track(a,'health','Hit points')}${track(a,'sanity',a.type==='entity'?'Stability':'Sanity')}${track(a,'focus','Focus')}</div>
- <div class="lng-tabs">${Object.entries(tabs).map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
+ <div class="lng-tabs">${Object.entries(tabs).filter(([k])=>k!=='token').map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
  <div class="lng-scroll">${tabs[this.page][1](a)}</div></section>`
  return ctx
  }
@@ -123,6 +129,24 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
    }}
   q.oninput=g.onchange=filter;filter()
  }
+ const office=el.querySelector('[data-office]')
+ if(office)office.onchange=e=>{e.stopPropagation();const b=byCode[office.value];if(this.isEditable)safe(()=>this.actor.update({'system.bio.branch':office.value,'system.group':b?profile(b).alias:''}))}
+ const finder=el.querySelector('[data-pack]'),order=el.querySelector('[data-sort]')
+ if(finder){
+ finder.value=this.findKit||'';order.value=this.kitSort||''
+ const rows=Array.from(el.querySelectorAll('[data-cargo]'))
+ const filter=()=>{this.findKit=finder.value;this.kitSort=order.value
+ for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(finder.value.toLowerCase())||!!order.value&&order.value!==row.dataset.type&&row.dataset[order.value]!=='true'}
+ finder.oninput=order.onchange=filter;filter()
+ if(this.isEditable)for(const row of rows){
+ row.ondragstart=e=>{this.dragged=row.dataset.cargo;e.dataTransfer.setData('text/plain',this.dragged);e.stopPropagation()}
+ row.ondragover=e=>{if(this.dragged)e.preventDefault()}
+ row.ondragend=()=>{this.dragged=null}
+ row.ondrop=e=>{if(!this.dragged)return;e.preventDefault();e.stopPropagation()
+ const list=rows.map(x=>x.dataset.cargo),idx=list.indexOf(this.dragged),end=list.indexOf(row.dataset.cargo)
+ this.dragged=null;if(idx<0||idx===end)return
+ list.splice(end,0,...list.splice(idx,1));safe(()=>this.actor.updateEmbeddedDocuments('Item',list.map((_id,i)=>({_id,sort:(i+1)*10000}))))}
+ }}
  el.onclick=e=>{const key=e.target.closest('[data-lng]')?.dataset;if(key)safe(()=>this.doAction(key.lng,key.arg))}
  }
  async doAction(cmd,k){
@@ -130,6 +154,28 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(cmd==='tab'){this.page=k;return this.render()}
  if(cmd==='open')return a.items.get(k).sheet.render({force:true})
  if(!this.isEditable||!a.isOwner)return warn('You need permission to edit this sheet.')
+ if(cmd==='library')return window.open(ROOT+'rulebook.html#compendium','_blank','noopener')
+ if(cmd==='pace'){setPace(k);return ui.notifications.info('Attack mode · '+pace())}
+ if(cmd==='conditions'){
+ const names=a.system.condition.split(',').map(x=>x.trim())
+ const f=await input('Active conditions',names.map(n=>'<p><strong>'+esc(n)+'</strong> · '+esc(index.find(x=>x.group==='Conditions'&&x.name.toLowerCase()===n.toLowerCase())?.description||'Agree on the effect with your GM.')+'</p>').join('')+'<select name="action"><option value="">Close</option><option value="break">Escape grapple</option><option value="recover">Recover weapon</option></select>','Confirm')
+ if(f?.action)return clearCondition(a,f.action)
+ return}
+ if(cmd==='kit'&&Object.hasOwn(professions,a.system.calling)){
+ const kit=career(a.system.calling),patch={}
+ for(const [id,v] of Object.entries(kit.ratings))if(a.system.skills[id]===catalog[id].base)patch['system.skills.'+id]=v
+ if(await dialogs().confirm({window:{title:'Apply starter package?'},content:'Raise only unmodified recommended skills and add missing equipment for this calling. For new Agents with GM permission.'})){
+ if(Object.keys(patch).length)await a.update(patch)
+ return a.createEmbeddedDocuments('Item',kit.items.filter(v=>!a.items.some(x=>x.name===v.name)).map(({name,type,system})=>({name,type,system})))}
+ return}
+ if(cmd==='supply'){
+ const data=await input('Field catalog','<label>Equipment<select name="item">'+options(Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=>[k,g.name+' · '+g.category]),'lamp')+'</select></label>','Add')
+ if(!data?.item)return
+ const {name,type,system}=itemFor(data.item)
+ return a.createEmbeddedDocuments('Item',[{name,type,system}])}
+ if(['dress','pin','stack'].includes(cmd)){
+ const item=a.items.get(k),s=item.system
+ return item.update(cmd==='pin'?{'system.favorite':!s.favorite}:cmd==='dress'?{'system.equipped':!s.equipped}:{'system.quantity':Math.min(999,s.quantity+1)})}
  if(cmd==='bridge')return bridge(a)
  if(cmd==='book')return book()
  if(['art','portrait','token','preview','resetToken','sync','syncAll'].includes(cmd))return tokenAction(a,cmd)
@@ -152,8 +198,18 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(cmd==='check')return roll(a,k)
  if(cmd==='power')return roll(a,'channel',{power:k})
  if(cmd==='reload')return reload(a,k)
- if(cmd==='attack')return attack(a,{id:k,quick:false})
- if(cmd==='use')return a.items.get(k)?.type==='weapon'?attack(a,{id:k,quick:false}):useItem(a,k)
+ if(cmd==='attack')return attack(a,{id:k})
+ if(cmd==='use'){
+ const item=a.items.get(k)
+ if(item?.type==='weapon')return attack(a,{id:k})
+ if(item?.type==='gear'&&Object.values(gear).some(g=>g.category==='Healing items'&&g.name===item.name)&&catalog[item.system.skill]){
+ if(!item.system.quantity)return warn('No uses remaining.')
+ if(!await dialogs().confirm({window:{title:'Use '+item.name+'?'},content:'<p>'+esc(item.system.desc)+'</p><p>Spend one use for a '+esc(catalog[item.system.skill].name)+' check. The GM applies recovery through Adjust.</p>',rejectClose:false}))return
+ const result=await roll(a,item.system.skill)
+ if(result)return item.update({'system.quantity':Math.max(0,item.system.quantity-1)})
+ return}
+ return useItem(a,k)
+ }
  if(cmd==='create'){
  const close=k==='close'
  const [item]=await a.createEmbeddedDocuments('Item',[{type:close?'weapon':k,name:{weapon:'New firearm',close:'New close weapon',gear:'New equipment',power:'New power'}[k],system:close?{skill:'fight',damage:'1d6'}:{}}])
@@ -178,7 +234,7 @@ export class PropertySheet extends api.HandlebarsApplicationMixin(sheets.ItemShe
  ${i.type==='weapon'?firingFields(s,'skill'):''}
  ${i.type==='power'?powerFields(s):''}
  ${i.type==='gear'?numbers(s,{quantity:['Quantity'],protection:['Protection']})+check('equipped','Equipped',s.equipped):i.type==='power'?field('damage',s.damage,'Damage formula · optional'):''}
- ${area('desc',s.desc,'Effect and notes')}</div>`
+ <label>Weight (lb per unit)<input type="number" min="0" max="9999" step="0.01" name="system.weight" value="${s.weight}"></label>${area('desc',s.desc,'Effect and notes')}</div>`
  return ctx
  }
  async _processSubmitData(e,form,data,opts){

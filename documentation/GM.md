@@ -4,13 +4,13 @@
 
 Back up the world and use a test world first. Import The Thirteenth Chime through the GM dashboard. Check that you see four Agents, Nora Finch, the Night Hound and the Hollow. Assign ownership only on the relevant Agent. Review both maps. Set walls, lighting, fog, hidden tokens and vision before admitting players if the threat should start concealed. Keep the starter journal private.
 
-Open **Psychology → History & secrets** once for each Agent to create a restricted journal. Review its permissions whenever ownership changes, particularly if the GM was offline. An owner may edit their own journal. This feature is for play notes, not a tamper-proof audit log. Standard sheet checks follow the current chat roll mode.
+Open **Journal → History & secrets** once for each Agent to create a restricted journal. Review its permissions whenever ownership changes, particularly if the GM was offline. An owner may edit their own journal. This feature is for play notes, not a tamper-proof audit log. Standard sheet checks follow the current chat roll mode.
 
 ## Running the mystery
 
 Begin with an empty chair, a wet register and a clock that has just struck thirteen. Find a way into each scene even if the first roll fails. Ask whom the guest trusted. Offer the brass key, an overheard heartbeat or a helpful clerk according to the players’ approach. Keep the fountain reveal until they have evidence. The six-step midnight clock belongs to the current scene.
 
-1. Select participants, then **GM → Add to combat → Start**. The tracker orders by DEX with a percentile tie-breaker.
+1. Select participants, then use the native Foundry Combat Tracker to add combatants, roll initiative and start the encounter. The tracker orders by DEX with a percentile tie-breaker.
 2. Allow a move and an action, then ask for an eligible reaction. Confirm line of sight, action cost, reach and turn economy manually.
 3. Read the proposed result before **Resolve**. Adjust protection for unusual effects. The receipt prevents a second application. Inspect the victim, especially after Fight back.
 4. Check conditions. Use Tick bleed at the end of an affected turn. Roll First Aid before Stabilize and use Adjust to heal. Track any rescue deadline. Clear ended scene effects and manually adjudicate lingering powers.
@@ -24,3 +24,11 @@ An administrator assigns the GM role. Create a campaign, select it and add a reg
 To remove access, revoke the member in the GM Panel. Ask the owner to detach their dossier before leaving a campaign. Membership grants access to team records, while the sheet's campaign assignment governs GM access. Refresh after a membership or role change. Exports and information already seen cannot be recalled.
 
 The public repository includes the starter adventure and art. Treat those as available to anyone. Put campaign-specific secrets only in restricted records inside the world or database.
+
+## Campaign dispatches
+
+Select the correct campaign on World Atlas. Open a branch and choose **Manage campaign report**. The private GM record and team dispatch have separate text, status and flags. A private record takes precedence on the GM map. Choose the team file to see what players receive. The starting atlas stays intact.
+
+In Compendium select a threat, then **Campaign notes**. Record statistics in the private file. From the selector choose the separate Agent dispatch and write a player-safe summary. Discovery stages label the new information you supply. Anyone can consult the base field guide. Keep undiscovered plot details exclusively in private records until you decide to share a summary.
+
+Class talents, kit choices and prices are proposed house rules. Agree on them at the table. For medical gear, use the printed effect with the check and apply the outcome through Adjust. Confirm each resource change with the target.

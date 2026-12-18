@@ -1,3 +1,4 @@
+import {examples} from './skills.mjs'
 export const traits={str:'Strength',con:'Constitution',siz:'Size',dex:'Dexterity',app:'Appearance',int:'Intelligence',pow:'Power',edu:'Education',luck:'Luck'}
 export const identity={player:'Player name',alias:'Alias',age:'Age',gender:'Gender',nationality:'Nationality'}
 export const history={background:'Background',personality:'Personality',beliefs:'Ideology and beliefs',people:'Significant people',places:'Meaningful locations',keepsakes:'Treasured possessions',scars:'Injuries and scars',fears:'Phobias and manias'}
@@ -17,7 +18,7 @@ const usage=['Find a concealed detail in a scene','Reconstruct a fact from speci
 export const catalog={}
 Object.entries(groups).forEach(([category,list],j)=>list.split('|').forEach(row=>{
  const [id,name,base]=row.split(':')
- catalog[id]={name,category,base:+base,description:name+' · '+usage[j]+'.',icon:['magnifying-glass','book','comments','person-running','gear','hand-fist','crosshairs','shield-halved','moon'][j]}
+ catalog[id]={name,category,base:+base,description:examples[id]||usage[j],icon:['magnifying-glass','book','comments','person-running','gear','hand-fist','crosshairs','shield-halved','moon'][j]}
 }))
 export const ranged=k=>catalog[k]?.category==='Ranged'
 export const measures={hp:'Max HP',san:'Max Sanity',fp:'Max Focus',speed:'Movement (ft)',damageBonus:'Damage bonus',build:'Build',initiative:'Initiative',dodgeBase:'Base Dodge',carry:'Capacity (lb)',armor:'Protection',wound:'Major wound',resistance:'Resistance'}
@@ -90,6 +91,7 @@ export function character(c){
  for(const item of clean.items){
  if(!obj(item.system)||!item.name.trim())throw Error('Invalid inventory entry')
  validateWeapon(item.system)
+ if('weight' in item.system&&(!Number.isFinite(item.system.weight)||item.system.weight<0||item.system.weight>9999))throw Error('Check item weight.')
  if(item.type!=='gear'&&item.system.skill&&!Object.hasOwn(catalog,item.system.skill)&&!Object.hasOwn(s.extra,item.system.skill))throw Error('Invalid item skill.')
  }
  return {format:fmt,schema:1,uid:c.uid,name:c.name.trim().slice(0,100),type:c.type,img:safeImage(c.img),token:safeImage(c.token),system:s,items:clean.items.map(i=>({name:i.name,type:i.type,img:safeImage(i.img),system:i.system}))}

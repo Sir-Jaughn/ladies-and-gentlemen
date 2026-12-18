@@ -6,6 +6,12 @@ A 1932 supernatural investigation game for Foundry VTT 14, with a React companio
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
+## International Register · 0.4.0
+
+[Start Here](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/0) · [World Atlas](https://sir-jaughn.github.io/ladies-and-gentlemen/#map) · [Classes](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Callings) · [Manual PDF](https://sir-jaughn.github.io/ladies-and-gentlemen/Field-Manual.pdf)
+
+The shared library has 450 entries, including 228 branch profiles. The atlas adapts an approximate 1930 base for the 1932 setting. See [cartographic sources and limitations](foundry-system/maps/SOURCES.md) and the [GPLv3 terms for the separate political layer](foundry-system/maps/LICENSE.txt).
+
 ## Start playing
 
 - [Player guide](documentation/Player.md)

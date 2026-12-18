@@ -30,7 +30,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  const [edit,E]=useState(null)
  const personal=['journal','roll'].includes(kind),publish=['announcement','settings','bestiary','archive','rule','compendium'].includes(kind)
  const options=personal?['personal',...(cid?['team']:[])]:[...(canManage?['gm','team']:[]),...(publish&&admin?['public']:[])]
- const rows=records.filter(x=>x.kind===kind&&(!x.campaign||x.campaign===cid))
+ const rows=records.filter(x=>!/^@(office|threat)\//.test(x.title)&&x.kind===kind&&(!x.campaign||x.campaign===cid))
  const create=uid&&options.length&&kind!=='roll'
  const change=o=>E({...edit,...o})
  return <section>{create?<button onClick={()=>E({...empty,visibility:options[0]})}>+ New {kind}</button>:null}
@@ -58,6 +58,6 @@ export function Office({admin,adminPage,cid,campaigns,canManage,write,run,people
  {admin&&<select aria-label="Assign GM" value={c.gm} onChange={e=>save('campaigns',{gm:e.target.value},cid)}>{people.filter(p=>['admin','gm'].includes(p.roles.role)).map(x=><option key={x.id} value={x.id}>{x.nickname}</option>)}</select>}
  <button onClick={()=>{const player=prompt('Enter a registered player’s account ID to grant access');if(player)run(()=>write(db.from('members').insert({campaign:cid,player:player.trim()})))}}>Add player by ID</button></div>
  {members.filter(x=>x.campaign===cid).map(x=><div key={x.player} className="bar">{x.player}<button onClick={()=>confirm('Revoke membership?')&&run(()=>write(db.from('members').delete().eq('campaign',cid).eq('player',x.player)))}>Revoke</button></div>)}</>}
- <p>Select your campaign above. Manage its files on the Case Files, Evidence Board and My Characters pages. Choose GM visibility to keep an entry hidden.</p></div>
+ <p>Select your campaign above. Manage its files on the Case Files, Evidence Board and My Dossiers pages. Choose GM visibility to keep an entry hidden.</p></div>
  {canManage&&<><h2>Encounter ledger</h2>{record('encounter')}<h2>Campaign rulings</h2>{record('rule')}</>}</>
 }

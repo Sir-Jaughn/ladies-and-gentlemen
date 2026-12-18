@@ -1,6 +1,6 @@
 import {tokenSrc} from './tokens.mjs'
 import {book,psyche} from './operations.mjs'
-import {attack,reload,combatPanel,equip,setPace,clearCondition} from './combat.mjs'
+import {attack,reload,equip,setPace,clearCondition} from './combat.mjs'
 import {ID,roles,powers,gifted,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,flag,clamp} from './rules.mjs'
 import {roll,raw,adjust,combatAction} from './actions.mjs'
 import {installCase} from './case.mjs'
@@ -38,7 +38,7 @@ function magic(){
 }
 function gmTools(){
  let c=game.combat,r=canvas.ready?canvas.scene:null,v=flag(r,'clock')||0
- return `<div class="lng-row">${b('sanity','Group SAN','brain')}${b('case','Starter case','book-open')}${b('maps','Maps','map')}${b('tokens','Tokens','chess-pawn')}${b('join','Add to combat','plus')}${c?.started?b('next','Next turn','hourglass-half','','primary')+b('end','End','flag'):b('start','Start','play')}</div>
+ return `<div class="lng-row">${b('sanity','Group SAN','brain')}${b('case','Starter case','book-open')}${b('maps','Maps','map')}${b('tokens','Tokens','chess-pawn')}</div>
  <div class="lng-row lng-clock"><span>Midnight</span>${b('minus','Reduce clock','minus','','icon-only')}<div>${[1,2,3,4,5,6].map(i=>`<i class="${i<=v?'lit':''}"></i>`).join('')}</div>${b('plus','Advance clock','plus','','icon-only')}<span>${v} / 6</span>${b('story','GM notes','book')}</div>`
 }
 function pinned(a){
@@ -51,10 +51,10 @@ function redraw(){
  let a=focus(),gm=game.user.isGM,c=game.combat
  if(a?.uuid!==current){skill='spot';diff=1;mod=0;current=a?.uuid}
  const context=c?.started?'Round '+c.round+' · '+(a && c.combatant?.actor?.uuid===a.uuid && !gm?'Your turn':c.combatant?.hidden&&!gm?'Hidden turn':c.combatant?.name||'Combat'):(canvas.ready?canvas.scene?.name:'No scene')
- let tabs=a?{skills:['Skills','dice-d20'],actions:['Combat','crosshairs'],...(gifted(a)?{powers:['Powers','wand-magic-sparkles']}:{})}:{}
+ let tabs=a?{skills:['Skills','dice-d20'],...(gifted(a)?{powers:['Powers','wand-magic-sparkles']}:{})}:{}
  tabs.dice=['Dice','dice'];if(gm)tabs.gm=['GM','chess-king']
  if(!tabs[page])page=gm?'gm':a?'skills':'dice'
- const body=page==='skills'?tray(a):page==='actions'?combatPanel(a):page==='powers'?magic():page==='gm'?gmTools():`<div class="lng-row">${[4,6,8,10,12,20,100].map(d=>b('raw','D'+d,'dice-d20',d)).join('')}</div>`
+ const body=page==='skills'?tray(a):page==='powers'?magic():page==='gm'?gmTools():`<div class="lng-row">${[4,6,8,10,12,20,100].map(d=>b('raw','D'+d,'dice-d20',d)).join('')}</div>`
  hud.classList.toggle('lng-mini',mini)
  hud.style.zoom=localStorage.getItem(key()+'.scale')||1
  hud.innerHTML=`<div class="lng-head"><div data-move title="Drag to move · double-click to center">${icon('eye')} <b>Ladies &amp; Gentlemen</b> <span>${esc(mini&&a?a.name:context)}</span></div>${b('book','Rulebook','book','','icon-only')}${b('zoom','Scale dashboard','expand','','icon-only')}${b('raw','Roll D100','dice-d20','100','icon-only')}${b('macro','Toggle hotbar','table-cells','','icon-only')}${b('mini',mini?'Expand':'Minimize',mini?'chevron-up':'chevron-down','','icon-only')}</div>
@@ -115,7 +115,7 @@ async function handle(cmd,k){
  if(cmd==='power')return roll(a,'channel',{power:k})
  if(cmd==='check')return roll(a,k)
  if(cmd==='adjust')return adjust(a)
- if(cmd==='gear'||cmd==='sheet'){if(cmd==='gear')a.sheet.page='combat';return a.sheet.render({force:true})}
+ if(cmd==='gear'||cmd==='sheet'){if(cmd==='gear')a.sheet.page='inventory';return a.sheet.render({force:true})}
  if(!game.user.isGM)return
  if(cmd==='case')return installCase()
  if(cmd==='story'){const j=game.journal.find(t=>flag(t,'caseId')==='mystery');if(j)return j.sheet.render({force:true});return warn('Import the starter case first.')}

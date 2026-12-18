@@ -1,7 +1,7 @@
 import {catalog,measures,derive,defaults} from './ledger.mjs'
 import {powers} from './rules.mjs'
 import {moves} from './exchange.mjs'
-export const chapters=[
+const original=[
 ['Introduction to Ladies & Gentlemen',
 'One player is the Game Master. Everyone else plays an Agent. The GM describes what has changed, asks what each Agent does and calls for a check only when a failure will change the situation. Say what is at stake before rolling. Take turns leading scenes so every player has a stake in the mystery.',
 'The inn keeps two registers. One lists its guests. The other lists the people who will take their places. Decide whose name you would risk writing in the second book.',
@@ -91,10 +91,10 @@ export const chapters=[
 'House · Use the six-position midnight clock. At two the telephone rings from an empty room. At four a familiar name vanishes from the register. At six the manifestation enters. A meaningful delay advances one segment. Record what remains unresolved when the case closes.'],
 ['Foundry VTT Instructions',
 'Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review the journal before admitting players.',
-'Shift+L toggles the movable dashboard. Double-click its header to recenter. Star skills on the sheet and drag the pinned buttons to reorder them. Select a token to focus. Token → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.',
-'Use Overview to export a backup and import a matching schema 1 file. Import into a world Actor of the same type. Journals stay in the world. Use a trusted file and a spare world for your first transfer.'],
+'Shift+L toggles the movable dashboard. Double-click its header to recenter. Star skills on the sheet and drag the pinned buttons to reorder them. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.',
+'Use Dossier to export a backup and import a matching schema 1 file. Import into a world Actor of the same type. Journals stay in the world. Use a trusted file and a spare world for your first transfer.'],
 ['Website User Guide',
-'Open My Characters to start locally or sign in for a cloud roster. Use the builder, inspect projected scores, then save. Unsaved edits stay in the current editor. Export before switching devices. Upload a schema 1 dossier to transfer a character. Matching identifiers require a replacement decision.',
+'Open My Dossiers to start locally or sign in for a cloud roster. Use the builder, inspect projected scores, then save. Unsaved edits stay in the current editor. Export before switching devices. Upload a schema 1 dossier to transfer a character. Matching identifiers require a replacement decision.',
 'Send your account ID to your GM privately. After being added, refresh your campaign list. Assigning a sheet lets that campaign’s GM read and edit it. Personal journals are separate. A cloud change does not update an open Foundry world. Export and import when changing tables.'],
 ['Quick Reference Tables',
 'Roll at or below target. Grade against the original rating. A successful 01 is critical. 100 fumbles. Dodge ties win against noncritical hits. Fight back must beat the attack. Resolve only after defenses.',
@@ -106,3 +106,139 @@ export const tables=[
  [['Projection','Value'],...Object.entries(derive(defaults())).map(([k,v])=>[measures[k],v])],
  [['Skill','Family','Starting %'],...Object.values(catalog).map(c=>[c.name,c.category,c.base])]
 ]
+export const introduction=[
+ "Start Here · Your first ten minutes",
+ "01 · Welcome to Blackwood. You are an Agent in a worldwide organization investigating the impossible. A guest has vanished from the inn. What did the clock sound like?",
+ "02 · A tabletop role-playing game is a conversation. You describe an action and the group discovers what happens. No acting experience is required.",
+ "03 · Play one Agent. Choose a goal and ask a question. “I look under the clock for a way into the wall.”",
+ "04 · The Game Master (GM) plays the other people and describes what your decisions change. Agree which kinds of horror to leave offstage.",
+ "05 · Use a hundred-sided die (D100) or two ten-sided dice for tens and units. Two zeroes mean 100. Foundry can roll for you.",
+ "06 · Roll at or below your rating. At Spot Hidden 55, a 42 succeeds. A Hard check needs 27 or less. Extreme needs 11 or less.",
+ "07 · Open My Dossiers → Create a character. Choose a portrait and office. Use standard scores and the recommended package. Review your kit and save.",
+ "08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.",
+ "09 · Follow a lead. Ask the clerk who last wound the clock. Record the answer and compare it to the register. A missed check may cost time.",
+ "10 · A Medium can spend 2 Focus to try Telekinesis. Name a loose object within 30 feet, then use Abilities in Foundry to test Channeling.",
+ "11 · If a monster answers, move a witness to safety. You may flee, study the signs or seal the doorway. Agree on the risk before rolling.",
+ "12 · Export JSON from the saved dossier. In a Ladies & Gentlemen Foundry world open an owned Agent, choose Dossier → Import JSON and review the replacement. Select your token and press Shift+L to begin."
+]
+const sections=[
+ [
+  "Introduction and Setting",
+  1,
+  2
+ ],
+ [
+  "The Organization",
+  "The sign advertises supper and a bed. The clerk recognizes a stopped watch and quietly opens the international register. Your branch can provide equipment, local knowledge and a place to bring a witness.",
+  "Example · A ferry passenger remembers a port that has never existed. Your team in Cebu requests the passenger lists from the last two ports. Which branch can corroborate the date?"
+ ],
+ [
+  "Understanding the Game",
+  "Describe an intention and how you act. The GM sets stakes and difficulty. If success is certain, continue the story. Otherwise compare a D100 result with the relevant skill.",
+  "Example · You hold the guest register to the light. You can read the name freely. Spot Hidden might reveal who wrote over it. A failure costs time while the ink fades."
+ ],
+ [
+  "Character Creation",
+  3,
+  "Use the recommended package or customize your five trained skills. Set a branch and department. Talents require GM agreement. Standard scores remain available in Foundry."
+ ],
+ [
+  "Characteristics and Resources",
+  4
+ ],
+ [
+  "Classes and Specializations",
+  5,
+  "Example · A Scout follows wet footprints through the inn while a Scholar checks the guest list. A Medium may spend Focus for a supernatural answer. Compare class profiles before committing."
+ ],
+ [
+  "Skills and Proficiencies",
+  6,
+  "Example · Spot Hidden 60 gives 60, 30 and 12. A 28 is Hard. The scratches beneath the bookcase lead you to a concealed photograph."
+ ],
+ [
+  "Dice and Success Levels",
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ [
+  "Investigation and Evidence",
+  12
+ ],
+ [
+  "Social Encounters",
+  13
+ ],
+ [
+  "Exploration and Travel",
+  14
+ ],
+ [
+  "Equipment and Inventory",
+  23,
+  16,
+  17
+ ],
+ [
+  "Combat and Defense",
+  15,
+  "Use Inventory → Attack and choose a move. Change the attack mode in Signature weapon & tactics. Use Foundry’s native tracker to start a round and advance turns."
+ ],
+ [
+  "Damage and Recovery",
+  18,
+  19
+ ],
+ [
+  "Sanity and Psychological Horror",
+  20
+ ],
+ [
+  "Mediums and Supernatural Powers",
+  21
+ ],
+ [
+  "Rituals and Forbidden Knowledge",
+  22
+ ],
+ [
+  "Conditions and Status Effects",
+  "Record the cause, trigger and end of a condition. Inspect the condition beside your portrait. The GM confirms when it ends. Mark a temporary effect separately from a permanent scar.",
+  "Example · A grappled Agent spends an action on Escape grapple and tests Strength. A disarmed Agent spends an action recovering their weapon. A bleeding Agent needs help before the next turn."
+ ],
+ [
+  "Character Advancement",
+  24
+ ],
+ [
+  "International Branches",
+  "Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.",
+  "A national branch reports to a continental directorate. Local and regional offices can call on research, containment and specialist teams. An international warrant goes to London.",
+  "Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch."
+ ],
+ [
+  "Creatures and Supernatural Threats",
+  25,
+  "From Class I traces to Class Ω phenomena, the scale estimates consequences. It never promises a fair fight. Against the Saint, finding the vow that opens the seal matters more than a weapon."
+ ],
+ [
+  "Game Master Handbook",
+  26,
+  27
+ ],
+ [
+  "Foundry VTT Instructions",
+  28,
+  29
+ ],
+ [
+  "Quick Reference and Glossary",
+  30,
+  "GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one skill. A scene lasts until the situation changes. A round lets everyone act once. A case covers one investigation."
+ ]
+]
+export const chapters=sections.map(([title,...sources])=>[title,...sources.flatMap(n=>typeof n==='number'?original[n-1].slice(1):n)])
+export const reading=[introduction,...chapters]

@@ -1,121 +1,107 @@
-import React,{useState} from 'react'
-import {character,defaults,fmt,catalog,identity,history,groups,traits,thresholds,derive,measures,trackNames,trauma} from '../../foundry-system/ledger.mjs'
-import {ROOT,roles,powers,statsFor,gifted,damageOK,faces,resolve} from '../../foundry-system/rules.mjs'
-import {loadout,plan,moves,reloadCount} from '../../foundry-system/exchange.mjs'
+import React,{useState,useEffect} from 'react'
+import {character,defaults,fmt,catalog,identity,history,groups,traits,start,thresholds,derive,measures,trackNames} from '../../foundry-system/ledger.mjs'
+import {ROOT,roles,powers,statsFor,gifted} from '../../foundry-system/rules.mjs'
+import {calls,paths,gear,itemFor,professions,training} from '../../foundry-system/library.mjs'
+import {branches,byCode,profile} from '../../foundry-system/branches.mjs'
 import {id,artwork,image} from '../services/database.js'
-
-function die(n){
- let x
- do{x=crypto.getRandomValues(new Uint32Array(1))[0]}while(x>=4294967296-4294967296%n)
- return 1+x%n
-}
-function dice(v,d,m){
- const values=m?faces(Array.from({length:Math.abs(m)+2},()=>die(10))):[die(100)]
- const r=resolve(v,d,m,values)
- return {...r,text:values.join(' / ')+' → '+r.n+' vs '+r.target+' · '+r.label}
-}
-function damage(formula){
- if(!damageOK(formula))throw Error('Check the damage formula.')
- const [,qty,sides,plus]=formula.match(/(\d+)d(\d+)([+-]\d+)?/i)
- return Math.max(0,Array.from({length:+qty},()=>die(+sides)).reduce((a,b)=>a+b,Number(plus||0)))
-}
-function Mods({diff,setDiff,mod,setMod}){
- return <div className="bar">{setDiff&&<select aria-label="Difficulty" value={diff} onChange={e=>setDiff(+e.target.value)}>{[1,2,5].map((n,i)=><option value={n} key={n}>{['Regular','Hard','Extreme'][i]}</option>)}</select>}<select aria-label="Dice modifier" value={mod} onChange={e=>setMod(+e.target.value)}>{[-2,-1,0,1,2].map(n=><option key={n} value={n}>{n===0?'Normal':Math.abs(n)+(n>0?' bonus':' penalty')}</option>)}</select></div>
-}
-export function Roller({log}){
- const [v,set]=useState(55),[mod,M]=useState(0),[diff,D]=useState(1),[results,R]=useState([])
- function show(t){R([t,...results].slice(0,12));log(t)}
- return <div className="panel"><h2>Percentile check</h2><div className="bar"><label>Rating<input type="number" min="1" max="99" value={v} onChange={e=>set(+e.target.value)}/></label><Mods {...{diff,mod,setDiff:D,setMod:M}}/><button className="gold" disabled={v<1||v>99||!Number.isInteger(v)} onClick={()=>show(dice(v,diff,mod).text)}>Roll D100</button></div><p>Target {Math.floor(v/diff)}% · Critical 01 · Fumble 100</p><div className="bar">{[4,6,8,10,12,20,100].map(n=><button key={n} onClick={()=>show('D'+n+' · '+die(n))}>D{n}</button>)}</div>{results.map((s,i)=><p className={i?'':'result'} key={i}>{s}</p>)}</div>
-}
-export const calls=['Investigator','Enforcer','Medium','Scholar','Physician','Scout']
 const art=(index,k='portrait')=>ROOT+'assets/'+k+'-'+index+'.png'
-export function Builder({manager,open}){
- const [name,N]=useState(''),[calling,C]=useState(calls[0]),[type,T]=useState('agent'),[idx,I]=useState(0),[job,J]=useState('')
- function start(){
- const s={...defaults(),calling:type==='agent'?calling:roles[type],occupation:job}
- if(type!=='agent')Object.assign(s,{attack:'fight',weapon:type==='npc'?'Unarmed':'Rending touch',damage:type==='npc'?'1d4':'1d6'})
- open({sheet:{name:name.trim(),uid:id(),format:fmt,type,schema:1,img:art(idx),token:art(idx,'token'),system:s,items:[]}})
+const steps=['Identity','Assignment','Calling','Traits','Skills','Abilities','Equipment','Background','Review','Save & export']
+const fields={background:'Personal history',motivation:'Motivation',fears:'Fears',people:'Relationships',experience:'Encounter with the Veil'}
+function Gifts({s,type}){
+ const spec=professions[s.calling]
+ return <>{spec&&<section><h3>{spec[2]} · {s.calling}</h3><p>{spec[3]} <a target="_blank" href={'#compendium/Abilities/'+s.calling}>Read talent ↗</a></p><p>Passive · {spec[4]}</p><small>Optional class rules · agree with your GM</small></section>}
+ {gifted({type,system:s})&&Object.entries(powers).map(([k,p])=><details key={k}><summary>{p.name} · {p.cost} Focus</summary><p>{p.desc} {p.target} · {p.duration} · {p.distance}</p><p>Channeling {s.skills.channel}% · {p.failure} {p.backlash}</p></details>)}</>
+}
+function Branch({value,change}){
+ return <label>Country &amp; branch<select value={byCode[value]?value:''} onChange={e=>change(e.target.value)}><option value="">Select a branch</option>{branches.map(b=><option key={b.code} value={b.code}>{b.country} · {profile(b).alias} · {b.city}</option>)}</select></label>
+}
+function Summary({c,all=false}){
+ const s=c.system
+ return <section className={all?'print-only':''}><h2>{c.name}</h2><p>{s.calling} · {s.occupation} · {s.group} · {s.bio.department}</p>
+ <p>{Object.entries(s.bio).filter(([k,v])=>v).map(([k,v])=><span key={k}><b>{identity[k]||fields[k]||k}</b> · {v}　</span>)}</p>
+ <p>{Object.keys(traits).map(k=>k.toUpperCase()+' '+s[k]).join(' · ')}</p><p>{Object.entries(trackNames).map(([k,n])=>n+' '+s[k].value+'/'+s[k].max).join(' · ')}　{s.condition}</p>
+ <p>{Object.entries(s.skills).filter(([k,v])=>all||v!==catalog[k].base).map(([k,v])=>catalog[k].name+' '+v+'%').join(' · ')}</p>
+ <p>{s.weapon} · {s.ammo}/{s.capacity}　{c.items.map(i=>i.name+' × '+(i.system.quantity??1)).join(' · ')}</p>
+ <p>{professions[s.calling]?.[2]} {gifted(c)&&Object.values(powers).map(p=>p.name).join(' · ')}</p>{all&&<p>{s.notes} {s.pack}</p>}</section>
+}
+export function Builder({manager,user,run,open}){
+ const key='lng-draft-'+(user?.id||'guest')
+ const [,calling,branch,extra]=location.hash.split('/')
+ const first=()=>{const job=calls.includes(calling)?calling:calls[0];return {step:0,name:'',type:'agent',uid:id(),job,idx:0,bio:{branch:byCode[branch]?branch:'PH',department:'Investigations'},occupation:'',scores:{...start},train:[...paths[job][3]],kit:[...new Set([...paths[job][4],...(itemFor(extra)?[extra]:[])])]}}
+ const [d,D]=useState(()=>{try{return JSON.parse(localStorage.getItem(key))||first()}catch{return first()}})
+ const [saved,A]=useState(true),[term,Q]=useState('')
+ const patch=v=>D(old=>({...old,...v})),bio=(k,v)=>D(old=>({...old,bio:{...old.bio,[k]:v}}))
+ useEffect(()=>{try{localStorage.setItem(key,JSON.stringify(d));A(true)}catch{A(false)}},[d])
+ const {step:i,train,kit,job,scores}=d,b=byCode[d.bio.branch],agent=d.type==='agent'
+ const s={...defaults(),...scores,bio:d.bio,calling:agent?job:roles[d.type],occupation:d.occupation,group:b?profile(b).alias:'',feature:agent?professions[job][2]:''}
+ if(!agent)Object.assign(s,{attack:'fight',weapon:d.type==='npc'?'Unarmed':'Rending touch',damage:d.type==='npc'?'1d4':'1d6'})
+ if(agent)train.forEach((k,j)=>{if(k)s.skills[k]+=training[j]})
+ const c={name:d.name.trim(),uid:d.uid,format:fmt,type:d.type,schema:1,img:d.img||art(d.idx),token:d.token||d.img||art(d.idx,'token'),system:s,items:kit.map(itemFor).filter(Boolean)}
+ s.tokenPrefs.separate=!!d.token||!d.img
+ const delta=Object.keys(start).map(k=>scores[k]-start[k]),spent=delta.reduce((a,v)=>a+Math.max(0,v),0),net=delta.reduce((a,v)=>a+v,0)
+ const derived=derive(s,c.items)
+ if(d.apply)for(const [k,v] of Object.entries({health:derived.hp,focus:derived.fp,sanity:Math.min(65,derived.san)}))s[k]={value:v,max:v}
+ const valid=[!!c.name&&!!roles[d.type]&&(agent||manager),!!b,true,spent<=15&&!net&&Object.values(scores).every(n=>Number.isInteger(n)&&n>=1&&n<=99),!agent||train.every(Boolean)&&new Set(train).size===5&&train.every(k=>s.skills[k]<=99),true,true,true]
+ const problem=valid.indexOf(false)
+ const change=j=>{patch({step:j});window.scrollTo(0,0)}
+ function next(){
+ if(i<8)return change(i+1)
+ if(problem>=0)return change(problem)
+ run(()=>open({sheet:character(c),draft:key}))
  }
- return <div className="panel"><h2>01 · Identify the subject</h2><div className="fields"><label>Name<input value={name} maxLength="100" onChange={e=>N(e.target.value)}/></label>
- {manager&&<label>Dossier type<select value={type} onChange={e=>T(e.target.value)}>{Object.entries(roles).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
- {type==='agent'&&<label>Calling<select value={calling} onChange={e=>C(e.target.value)}>{calls.map(k=><option key={k}>{k}</option>)}</select></label>}
- <label>Occupation or origin<input value={job} onChange={e=>J(e.target.value)}/></label></div>
- <h2>02 · Select a likeness</h2><div className="portraits">{Array.from({length:9},(_,i)=><button key={i} aria-label={'Portrait '+(i+1)} className={idx===i?'chosen':''} onClick={()=>I(i)}><img src={image(art(i))} alt=""/></button>)}</div>
- <h2>03 · Review the dossier</h2><p>Adjust traits, skill ratings and kit on the next screen. Save to enter the register.</p><button className="gold" disabled={!name.trim()} onClick={start}>Open character sheet →</button></div>
+ const preview=paths[job],spec=professions[job]
+ return <div className="panel wizard"><div className="bar"><small>{saved?'Draft saved on this device':'Draft cannot be saved · storage full'}</small><button onClick={()=>{if(confirm('Discard this draft and start again?'))D(first())}}>Start over</button></div>
+ {(calling&&calls.includes(calling)&&calling!==job||branch&&byCode[branch]&&branch!==b?.code||itemFor(extra)&&!kit.includes(extra))&&<button onClick={()=>{const j=calls.includes(calling)?calling:job;patch({job:j,train:paths[j][3],kit:[...new Set([...kit,...paths[j][4],...(itemFor(extra)?[extra]:[])])],bio:{...d.bio,branch:byCode[branch]?branch:d.bio.branch}})}}>Apply selected class, branch or kit to this draft</button>}
+ <div className="steps">{steps.map((v,j)=><button key={v} disabled={j>i} className={i===j?'active':''} onClick={()=>change(j)}>{j+1} <span>{v}</span></button>)}</div>
+ <h2>{i+1} · {steps[i]}</h2>
+ {i===0&&<><div className="fields"><label>Name<input value={d.name} maxLength="100" onChange={e=>patch({name:e.target.value})}/></label>
+ {manager&&<label>Dossier type<select value={d.type} onChange={e=>patch({type:e.target.value,kit:e.target.value==='agent'?preview[4]:[]})}>{Object.entries(roles).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
+ {['age','nationality'].map(k=><label key={k}>{identity[k]}<input value={d.bio[k]||''} onChange={e=>bio(k,e.target.value)}/></label>)}
+ <label>Occupation<input value={d.occupation} onChange={e=>patch({occupation:e.target.value})}/></label></div>
+ <h3>Choose a portrait</h3><div className="portraits">{Array.from({length:9},(_,j)=><button key={j} aria-label={'Portrait '+(j+1)} className={d.idx===j&&!d.img?'chosen':''} onClick={()=>patch({idx:j,img:'',token:''})}><img src={image(art(j))} alt=""/></button>)}</div>
+ <details><summary>Custom portrait and token</summary><div className="fields">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="avatar" src={image(c[k])} alt=""/><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>{const f=e.target.files[0];if(f)run(async()=>patch({[k]:await artwork(f,null)}))}}/></label>)}</div></details></>}
+ {i===1&&<><Branch value={d.bio.branch} change={v=>bio('branch',v)}/>{b&&<p>{b.city} · {b.desk}. {b.lead} <a target="_blank" href={'#map/'+b.code}>View office ↗</a></p>}<label>Department<select value={d.bio.department} onChange={e=>bio('department',e.target.value)}>{['Investigations','Containment','Research','Field medicine','Spirit liaison','Operations'].map(v=><option key={v}>{v}</option>)}</select></label><label>How did you join?<textarea value={d.bio.assignment||''} onChange={e=>bio('assignment',e.target.value)}/></label></>}
+ {i===2&&(agent?<><p>Choose your approach. Changing calling replaces suggested training and kit.</p><div className="cards">{calls.map(n=><button className={'call-card '+(job===n?'active':'')} aria-pressed={job===n} key={n} onClick={()=>{if(job!==n)patch({job:n,train:paths[n][3],kit:paths[n][4],bio:{...d.bio,specialty:''}})}}><img className="avatar" src={image(art(paths[n][5]))} alt=""/><small>{professions[n][5]}</small><h3>{n}</h3>{paths[n][1]}<p>{professions[n][4]}</p></button>)}</div><label>Specialization · {spec[1]}<input key={job} value={d.bio.specialty||''} onChange={e=>bio('specialty',e.target.value)}/></label></>:<p>{roles[d.type]} · Customize this supporting character after review.</p>)}
+ {i===3&&<><p>Keep the standard scores or trade up to 15 points, one for one. Transferred {spent}/15 · Balance {0-net} (must be 0)</p><div className="fields">{Object.entries(traits).map(([k,v])=><label key={k}>{v} · base {start[k]}<input type="number" value={scores[k]} onChange={e=>patch({scores:{...scores,[k]:+e.target.value}})}/></label>)}</div><button onClick={()=>patch({scores:{...start}})}>Restore defaults</button><p>{Object.entries(measures).map(([k,v])=>v+' '+derived[k]).join(' · ')}</p><label><input type="checkbox" checked={!!d.apply} onChange={e=>patch({apply:e.target.checked})}/> Use projected HP and Focus with GM approval</label></>}
+ {i===4&&(agent?<><p>{training.reduce((n,v,j)=>train[j]?n:n+v,0)} of 70 points left · Five distinct skills. Your {job} recommendations are marked ★.</p>
+ {train.map((k,j)=><div className="train" key={j}><label>+{training[j]} points<select value={k} onChange={e=>patch({train:train.map((x,a)=>a===j?e.target.value:x)})}><option value="">Choose a skill</option>{Object.entries(catalog).map(([id,x])=><option value={id} disabled={train.includes(id)&&k!==id||x.base+training[j]>99} key={id}>{preview[3].includes(id)?'★ ':''}{x.name} · {x.base} → {x.base+training[j]}%</option>)}</select></label><span>{catalog[k]?.description}</span></div>)}<button onClick={()=>patch({train:preview[3]})}>Use recommended training</button><details><summary>Browse all skills</summary><input type="search" placeholder="Search skills" value={term} onChange={e=>Q(e.target.value)}/>{Object.values(catalog).filter(x=>x.name.toLowerCase().includes(term.toLowerCase())).map(x=><p key={x.name}><b>{x.name}</b> · {x.description}</p>)}</details></>:<p>Use the Skills tab to edit this subject’s ratings.</p>)}
+ {i===5&&<><Gifts s={s} type={d.type}/>{!agent&&!gifted(c)&&<p>Assign custom talents in the completed dossier.</p>}</>}
+ {i===6&&<><p>Signature weapon · {s.weapon}. Additional items require GM approval.</p>{kit.map(k=><div key={k} className="line"><button onClick={()=>patch({kit:kit.filter(v=>v!==k)})}>Remove {gear[k].name}</button><p>{gear[k].system.desc}</p></div>)}<label>Add to kit<select value="" onChange={e=>patch({kit:[...kit,e.target.value]})}><option value="" disabled>Choose equipment</option>{Object.entries(gear).filter(([k])=>!kit.includes(k)&&k!=='unarmed').map(([k,g])=><option key={k} value={k}>{g.name} · {g.category}</option>)}</select></label></>}
+ {i===7&&<div className="fields">{Object.entries(fields).map(([k,n])=><label key={k}>{n}<textarea rows="3" value={d.bio[k]||''} onChange={e=>bio(k,e.target.value)}/></label>)}</div>}
+ {i===8&&<><Summary c={c}/><p>Review your entries above. Open the dossier to save, print or export for Foundry.</p></>}
+ <div className="bar">{i>0&&<button onClick={()=>change(i-1)}>← Previous</button>}<button className="gold" disabled={valid[i]===false} onClick={next}>{i===8?(problem>=0?'Fix '+steps[problem]:'Confirm & open dossier'):'Next →'}</button><small>Step {i+1} of 10</small></div></div>
 }
 const equipment={weapon:{skill:'firearms',damage:'1d8',capacity:6,reserve:18,ammo:6,range:30,reach:5,attacks:2,maxRange:0,malfunction:100,penetration:0,reloadCost:1,equipped:true},gear:{quantity:1,protection:0,equipped:true},power:{cost:2,skill:'channel',damage:'',healing:'',difficulty:1,sanityCost:0,cooldown:0,rounds:0}}
-export function Sheet({row,update,save,backup,restore,user,run,campaigns,log,manager}){
- const [tab,T]=useState('Overview'),[search,Q]=useState(''),[cat,C]=useState('All'),[diff,D]=useState(1),[mod,M]=useState(0),[result,R]=useState(''),[band,B]=useState('near'),[cover,V]=useState(0)
+export function Sheet({row,update,save,backup,restore,user,run,campaigns,duplicate,manager}){
+ const [tab,T]=useState('Overview'),[search,Q]=useState(''),[cat,C]=useState('All')
  const c=row.sheet,s=c.system
  const changed=()=>update({...row,sheet:{...c}})
  function edit(o,k,v){o[k]=v;changed()}
  function field(o,k,label,model='',max=999,min=0){
  const val=o[k]??model
- return <label key={k}>{label}{Array.isArray(model)?<select value={o[k]??model[0]} onChange={e=>edit(o,k,typeof model[0]==='number'?+e.target.value:e.target.value)}>{model.map(n=><option key={n}>{n}</option>)}</select>:typeof model==='boolean'?<input type="checkbox" checked={!!val} onChange={e=>edit(o,k,e.target.checked)}/>:typeof model==='number'?<input type="number" min={min} max={max} value={val} onChange={e=>edit(o,k,+e.target.value)}/>:model===null?<textarea rows="4" value={val||''} onChange={e=>edit(o,k,e.target.value)}/>:<input value={val} onChange={e=>edit(o,k,e.target.value)}/>}</label>
+ return <label key={k}>{label}{Array.isArray(model)?<select value={o[k]??model[0]} onChange={e=>edit(o,k,typeof model[0]==='number'?+e.target.value:e.target.value)}>{model.map(n=><option key={n}>{n}</option>)}</select>:typeof model==='boolean'?<input type="checkbox" checked={!!val} onChange={e=>edit(o,k,e.target.checked)}/>:typeof model==='number'?<input type="number" step={k==='weight'?0.01:1} min={min} max={max} value={val} onChange={e=>edit(o,k,+e.target.value)}/>:model===null?<textarea rows="4" value={val||''} onChange={e=>edit(o,k,e.target.value)}/>:<input value={val} onChange={e=>edit(o,k,e.target.value)}/>}</label>
  }
- const print=t=>{R(t);log(c.name+' · '+t)}
- const test=(label,v)=>{if(v<0||v>99)return R('Check your rating.');print(label+' · '+dice(v,diff,mod).text)}
- const check=(k,label,v)=><button title={thresholds(v).join(' / ')} onClick={()=>tab==='Combat'?print(label+' · '+dice(v,1,0).text):test(label,v)}>{label} ↗</button>
+ const check=(k,label,v)=>catalog[k]?<details><summary>{label}</summary><p>{catalog[k].description} <a href={'#compendium/Skills/'+k} target="_blank">Skill notes ↗</a></p></details>:<span>{label}</span>
  const stats=statsFor(c)
- const actor={...c,items:c.items.map((i,n)=>({...i,id:String(n)}))}
  const derived=derive(s,c.items)
- function weapon(w){
- const d=w.id==='main'?s:c.items[+w.id]?.system
- const shot=w.kind==='shoot'
- function fire(move){
- const p=plan(w,{move,mod,band:shot?band:'reach',cover})
- if(p.error)return R(p.error)
- const hits=Array.from({length:p.count},()=>{
- const r=dice(p.rating,p.diff,p.mod)
- if(shot&&r.n>=w.malfunction){d.jammed=true;return 'Malfunction'}
- return r.text+(r.success?' · '+(p.effect||Math.max(0,damage(w.damage)+p.bonus+(shot?0:derived.damageBonus)+(r.n===1?2:0))+' damage'):'')
- })
- if(shot)d.ammo=p.left
- changed();print(w.name+' · '+hits.join(' | '))
- }
- return <section className="line" key={w.id}><h3>{w.name} · {w.rating}%</h3><p>{w.damage} {shot?' · '+w.ammo+'/'+w.capacity+' loaded · '+w.reserve+' spare':' · '+w.reach+' ft reach'}</p>
- <div className="bar">{Object.entries(moves).filter(([,v])=>v.kind===w.kind).map(([k,v])=><button title={v.help} key={k} disabled={!s.health.value} onClick={()=>fire(k)}>{v.name}</button>)}
- {shot&&<button onClick={()=>{const {ammo,reserve}=reloadCount(w);Object.assign(d,{ammo,reserve});changed()}}>Reload</button>}
- {w.jammed&&<button onClick={()=>edit(d,'jammed',false)}>Clear jam</button>}</div></section>
- }
- function cast(p,key){
- const skill=p.skill||'channel',n=stats[skill]?.[1]
- if(!gifted(c)||!s.health.value||!n||s.focus.value<p.cost||s.sanity.value<p.sanityCost)return R('Check calling, required skill and resources.')
- if(s.effects['cool'+key])return R('This ability is cooling down.')
- if([p.damage,p.healing].some(f=>f&&!damageOK(f)))return R('Check the dice formula.')
- const r=dice(n,Math.max(diff,p.difficulty||1),mod)
- s.focus.value=Math.min(s.focus.max,s.focus.value-p.cost+(r.success&&r.n===1&&powers[key]?1:0))
- s.sanity.value=Math.max(0,s.sanity.value-(p.sanityCost||0)-(r.n===100?1:0))
- if(p.cooldown)s.effects['cool'+key]={name:'Cooldown · '+p.name,remaining:p.cooldown}
- if(r.success&&p.rounds)s.effects[key]={name:p.name,remaining:p.rounds}
- changed();print(p.name+' · '+r.text+' · '+(r.success?[p.desc,p.damage&&damage(p.damage)+' damage',p.healing&&damage(p.healing)+' healing',r.n===1&&p.critical].filter(Boolean).join(' '):r.n===100?p.backlash:p.failure))
- }
- const tabs=['Overview','Skills','Combat','Inventory',...(gifted(c)?['Abilities']:[]),'Psychology','Journal','Background','Token']
- const setImage=(k,f)=>run(async()=>{const v=await artwork(f,user);if(k==='img'&&!s.tokenPrefs.separate&&s.tokenPrefs.auto)c.token=v;edit(c,k,v)})
- return <div className="panel"><div className="bar"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/><div><small>{roles[c.type]} · {s.calling}</small><h2>{c.name}</h2></div>
- <button className="gold" onClick={save}>Save sheet</button><button onClick={backup}>Export JSON</button>{restore&&<button onClick={restore}>Revisions</button>}</div>
+ const tabs=['Overview','Skills','Inventory','Abilities','Journal','Token']
+ const setImage=(k,f)=>run(async()=>{const v=await artwork(f,user);if(k==='token')s.tokenPrefs.separate=true;if(k==='img'&&!s.tokenPrefs.separate&&s.tokenPrefs.auto)c.token=v;edit(c,k,v)})
+ return <div className="panel dossier"><Summary c={c} all/><div className="bar"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/><div><small>{roles[c.type]} · {s.calling}</small><h2>{c.name}</h2><small>{row.draft?'10 · Save & export':s.group}</small></div>
+ <button className="gold" onClick={save}>Save sheet</button><button onClick={backup}>Export JSON</button><button onClick={duplicate}>Duplicate</button><button onClick={()=>window.print()}>Print</button>{restore&&<button onClick={restore}>Revisions</button>}</div>
  <div className="tracks">{Object.entries(trackNames).map(([k,n])=><div key={k}>{field(s[k],'value',n,0,s[k].max)}{field(s[k],'max','Max',1,999,1)}<meter value={s[k].value} max={s[k].max}/></div>)}</div>
  <div className="bar tabs">{tabs.map(t=><button className={tab===t?'active':''} key={t} onClick={()=>T(t)}>{t}</button>)}</div>
- <div className="bar"><Mods {...{diff,mod,setDiff:tab==='Combat'?null:D,setMod:M}}/>{result&&<output className="result">{result}</output>}</div>
- {tab==='Overview'&&<><div className="fields">{field(c,'name','Name')}{c.type==='agent'&&field(s,'calling','Calling',calls)}{field(s,'occupation','Occupation')}{field(s,'group','Affiliation')}{field(s,'feature','Badge or weakness')}{Object.entries(identity).map(([k,n])=>field(s.bio,k,n))}</div>
+
+ {tab==='Overview'&&<><div className="fields">{field(c,'name','Name')}{c.type==='agent'&&field(s,'calling','Calling',calls)}<Branch value={s.bio.branch} change={v=>{s.group=byCode[v]?profile(byCode[v]).alias:'';edit(s.bio,'branch',v)}}/>{field(s.bio,'department','Department')}{field(s.bio,'specialty','Specialization')}{field(s,'condition','Conditions')}{field(s,'occupation','Occupation')}{field(s,'group','Affiliation')}{field(s,'feature','Badge or weakness')}{Object.entries(identity).map(([k,n])=>field(s.bio,k,n))}</div>
  {user&&(!row.owner||user.id===row.owner)&&<label>Share this entire dossier with the campaign GM<select value={row.campaign||''} onChange={e=>update({...row,campaign:e.target.value||null})}><option value="">Personal only</option>{campaigns.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
  <h3>Characteristics</h3><div className="fields">{Object.entries(traits).map(([k,n])=><div className="pair" key={k}>{check(k,n,s[k])}{field(s,k,k.toUpperCase(),1,99,1)}</div>)}</div>
  <h3>Calculated values</h3><div className="fields">{Object.entries(measures).map(([k,n])=><div key={k}>{n} · <strong>{derived[k]}</strong>{manager&&field(s.overrides,k,'Override')}</div>)}</div>
  <p>These limits are projections. Existing resources are preserved.</p></>}
  {tab==='Skills'&&<><div className="bar"><input placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select value={cat} onChange={e=>C(e.target.value)}>{['All','Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button></div>
- <p>Roll · Rating · Regular / Hard / Extreme · Favorite · Advancement</p>{Object.entries(stats).filter(([k,[n]])=>(catalog[k]||s.extra[k])&&n.toLowerCase().includes(search.toLowerCase())&&(cat==='All'||(catalog[k]?.category||'Custom')===cat||cat==='Favorites'&&s.favorites[k]||cat==='Marked'&&s.trained[k])).map(([k,[n,v]])=><div className="skill" key={k} title={catalog[k]?.description}>{check(k,n,v)}{field(catalog[k]?s.skills:s.extra[k],catalog[k]?k:'value','',0,99,1)}<small>{thresholds(v).join(' / ')}</small>{field(s.favorites,k,'★',false)}{field(s.trained,k,'✓',false)}</div>)}</>}
- {tab==='Combat'&&<>{field(s,'condition','Active conditions')}<div className="bar"><select value={band} onChange={e=>B(e.target.value)}>{['near','far','extreme'].map(k=><option key={k}>{k}</option>)}</select><select value={cover} onChange={e=>V(+e.target.value)}><option value="0">Open ground</option><option value="1">Partial cover</option><option value="2">Heavy cover</option></select>
- {['dodge','parry','block','aid'].map(k=><React.Fragment key={k}>{check(k,stats[k][0],stats[k][1])}</React.Fragment>)}</div>
- {loadout(actor).map(weapon)}
- <details><summary>Signature weapon</summary><div className="fields">{field(s,'weapon','Name')}{field(s,'attack','Skill',Object.keys(catalog))}{Object.entries(equipment.weapon).filter(([k])=>!['equipped','skill'].includes(k)).map(([k,v])=>field(s,k,k,v))}</div></details></>}
- {tab==='Inventory'&&<><div className="bar">{['gear','weapon','power'].map(type=><button key={type} onClick={()=>{c.items.push({name:'New '+type,type,img:'',system:{...equipment[type]}});changed()}}>Add {type}</button>)}</div>{c.items.map(({type,system:d},i)=><details key={i}><summary>{c.items[i].name} · {type}</summary><div className="fields">{field(c.items[i],'name','Name')}{field(c.items[i],'img','Item image path')}{Object.entries(equipment[type]).map(([k,v])=>field(d,k,k,k==='skill'?Object.keys(catalog):k==='difficulty'?[1,2,5]:v))}
- {(type==='weapon'?['damageType','special','category']:type==='power'?['distance','duration','target','failure','critical','backlash']:[]).map(k=>field(d,k,k))}{field(d,'desc','Description',null)}</div><div className="bar">{type==='gear'&&<button disabled={!d.quantity} onClick={()=>edit(d,'quantity',d.quantity-1)}>Spend use</button>}<button onClick={()=>{if(confirm('Remove item?')){c.items.splice(i,1);changed()}}}>Remove</button></div></details>)}{field(s,'pack','Inventory notes',null)}</>}
- {tab==='Abilities'&&<><button onClick={()=>{for(const [k,v] of Object.entries(s.effects))if(v.remaining&&!--v.remaining)delete s.effects[k];changed()}}>Advance round</button>{Object.entries(s.effects).map(([k,v])=><button key={k} onClick={()=>{delete s.effects[k];changed()}}>{v.name} {v.remaining} ×</button>)}
- {[...Object.entries(powers),...c.items.flatMap((i,n)=>i.type==='power'?[['item'+n,{...i.system,name:i.name}]]:[])].map(([k,p])=><div className="line" key={k}><button onClick={()=>cast(p,k)}>✧ {p.name} · {p.cost} FP</button><p>{p.desc} {p.damage}</p></div>)}</>}
- {tab==='Psychology'&&<><p>Visible to everyone with sheet access. Keep personal secrets in a personal journal.</p>
- <button onClick={()=>{const r=dice(Math.min(99,s.sanity.value),1,0),loss=prompt(r.text+' · GM-approved Sanity loss',r.success?'0':'5');if(loss===null||!/^\d{1,2}$/.test(loss))return;const o=trauma(s.sanity.value,+loss);s.sanity.value=o.value;s.bio.psyche=(s.bio.psyche||'')+'\n'+r.text+' · −'+loss+' · '+o.condition;changed()}}>Sanity check</button>{field(s.bio,'psyche','Condition history',null)}</>}
- {tab==='Journal'&&<>{field(s,'notes','Notes',null)}{field(s.bio,'clues','Evidence',null)}{field(s.bio,'links','Relationships',null)}</>}
- {tab==='Background'&&<div className="fields">{Object.entries(history).map(([k,n])=>field(s.bio,k,n,null))}</div>}
+ <p>Skill details · Rating · Regular / Hard / Extreme · Favorite · Advancement</p>{Object.entries(stats).filter(([k,[n]])=>(catalog[k]||s.extra[k])&&n.toLowerCase().includes(search.toLowerCase())&&(cat==='All'||(catalog[k]?.category||'Custom')===cat||cat==='Favorites'&&s.favorites[k]||cat==='Marked'&&s.trained[k])).map(([k,[n,v]])=><div className="skill" key={k} title={catalog[k]?.description}>{check(k,n,v)}{field(catalog[k]?s.skills:s.extra[k],catalog[k]?k:'value','',0,99,1)}<small>{thresholds(v).join(' / ')}</small>{field(s.favorites,k,'★',false)}{field(s.trained,k,'✓',false)}</div>)}</>}
+ {tab==='Inventory'&&<><details><summary>Signature weapon</summary><div className="fields">{field(s,'weapon','Name')}{field(s,'attack','Skill',Object.keys(catalog))}{Object.entries(equipment.weapon).filter(([k])=>!['equipped','skill'].includes(k)).map(([k,v])=>field(s,k,k,v))}</div></details><label>Add from the compendium<select value="" onChange={e=>{c.items.push(itemFor(e.target.value));changed()}}><option disabled value="">Choose equipment</option>{Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=><option key={k} value={k}>{g.name}</option>)}</select></label><div className="bar">{['gear','weapon','power'].map(type=><button key={type} onClick={()=>{c.items.push({name:'New '+type,type,img:'',system:{...equipment[type]}});changed()}}>Add {type}</button>)}</div>{c.items.map(({type,system:d},i)=><details key={i}><summary>{c.items[i].name} · {type}</summary><div className="fields">{field(c.items[i],'name','Name')}{field(c.items[i],'img','Item image path')}{Object.entries(equipment[type]).map(([k,v])=>field(d,k,k,k==='skill'?Object.keys(catalog):k==='difficulty'?[1,2,5]:v))}
+ {(type==='weapon'?['damageType','special','category']:type==='power'?['distance','duration','target','failure','critical','backlash']:[]).map(k=>field(d,k,k))}{field(d,'weight','Weight (lb)',0,9999)}{field(d,'favorite','Favorite',false)}{field(d,'desc','Description',null)}</div><div className="bar"><button onClick={()=>{if(confirm('Remove item?')){c.items.splice(i,1);changed()}}}>Remove</button></div></details>)}{field(s,'pack','Inventory notes',null)}</>}
+ {tab==='Abilities'&&<><Gifts s={s} type={c.type}/>{c.items.filter(i=>i.type==='power').map((v,j)=><p key={j}>{v.name} · {v.system.desc}</p>)}<p>Use Foundry to activate abilities at the table.</p></>}
+ {tab==='Journal'&&<div className="fields">{field(s,'notes','Notes',null)}{Object.entries({...history,...fields,clues:'Evidence',links:'Contacts',psyche:'Condition history',assignment:'Assignment'}).map(([k,n])=>field(s.bio,k,n,null))}</div>}
  {tab==='Token'&&<><div className="fields">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="preview" src={image(c[k])||image(art(0))} alt={k}/><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/></label>)}</div>{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button></>}
  </div>
 }

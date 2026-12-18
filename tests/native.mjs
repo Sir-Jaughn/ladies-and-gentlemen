@@ -90,19 +90,32 @@ const {writeFileSync}=await import('node:fs')
 const rules=await systemImport('rules.mjs')
 const {roll,LngPercentile}=await systemImport('actions.mjs')
 const {makeScene}=await systemImport('case.mjs')
+if(process.argv[4]){
+ const {readFileSync}=await import('node:fs')
+ const {character}=await systemImport('ledger.mjs')
+ const c=character(JSON.parse(readFileSync(process.argv[4],'utf8')))
+ const actor=new Actor({type:c.type,name:c.name,img:c.img,system:{...c.system,recordID:c.uid},prototypeToken:{texture:{src:c.token}},items:c.items.map(i=>({...i,img:i.img||undefined}))},{strict:true})
+ assert(!actor.invalid);assert.equal(actor.system.bio.branch,c.system.bio.branch)
+ assert.equal(actor.system.skills.channel,c.system.skills.channel)
+ assert.equal(actor.items.size,c.items.length)
+ const testSheet=new sheets.agent();testSheet.actor=actor;testSheet.page='inventory'
+ const html=(await testSheet._prepareContext({})).body
+ for(const item of c.items)assert(html.includes(item.name))
+ console.log('Exported dossier passed native actor, token and inventory schema checks.')
+}
 let all={}
 for(const type of Object.keys(manifest.documentTypes.Actor)){
  const a=new Actor({name:type==='agent'?'Vivian Bell':type,type,img:'assets/portrait-2.png',system:type==='agent'?{calling:'Medium',skills:{channel:75}}:{}},{strict:true})
  assert(!a.invalid)
  const sheet=new sheets[type]()
  sheet.actor=a
- for(let tab of ['bio','skills','powers','combat','inventory','journal','background','token','psych']){
+ for(let tab of ['bio','skills','powers','inventory','journal','token']){
  sheet.page=tab;let html=(await sheet._prepareContext({})).body
- assert(html&&!html.includes('undefined'));all[type+tab]=html
+ assert.equal((html.match(/class="lng-tabs">([\s\S]+?)<\/div>/)?.[1].match(/data-lng="tab"/g)||[]).length,5);assert(!html.includes('>Combat<'));assert(html&&!html.includes('undefined'));all[type+tab]=html
  }
  console.log('Validated',type,a.system.health.value,a.system.dex)
 }
-assert(Object.keys(all).length>=30)
+assert(Object.keys(all).length>=24)
 for(let type of ['gear','weapon','power']){
  const item=new Item({name:'Test',type},{strict:true})
  assert(!item.invalid)

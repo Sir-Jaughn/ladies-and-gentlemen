@@ -1,8 +1,34 @@
 # Ladies & Gentlemen
 
-Field manual · 0.3.0
+Field manual · 0.4.0
 
-## 1. Introduction to Ladies & Gentlemen
+## 0. Start Here · Your first ten minutes
+
+01 · Welcome to Blackwood. You are an Agent in a worldwide organization investigating the impossible. A guest has vanished from the inn. What did the clock sound like?
+
+02 · A tabletop role-playing game is a conversation. You describe an action and the group discovers what happens. No acting experience is required.
+
+03 · Play one Agent. Choose a goal and ask a question. “I look under the clock for a way into the wall.”
+
+04 · The Game Master (GM) plays the other people and describes what your decisions change. Agree which kinds of horror to leave offstage.
+
+05 · Use a hundred-sided die (D100) or two ten-sided dice for tens and units. Two zeroes mean 100. Foundry can roll for you.
+
+06 · Roll at or below your rating. At Spot Hidden 55, a 42 succeeds. A Hard check needs 27 or less. Extreme needs 11 or less.
+
+07 · Open My Dossiers → Create a character. Choose a portrait and office. Use standard scores and the recommended package. Review your kit and save.
+
+08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.
+
+09 · Follow a lead. Ask the clerk who last wound the clock. Record the answer and compare it to the register. A missed check may cost time.
+
+10 · A Medium can spend 2 Focus to try Telekinesis. Name a loose object within 30 feet, then use Abilities in Foundry to test Channeling.
+
+11 · If a monster answers, move a witness to safety. You may flee, study the signs or seal the doorway. Agree on the risk before rolling.
+
+12 · Export JSON from the saved dossier. In a Ladies & Gentlemen Foundry world open an owned Agent, choose Dossier → Import JSON and review the replacement. Select your token and press Shift+L to begin.
+
+## 1. Introduction and Setting
 
 One player is the Game Master. Everyone else plays an Agent. The GM describes what has changed, asks what each Agent does and calls for a check only when a failure will change the situation. Say what is at stake before rolling. Take turns leading scenes so every player has a stake in the mystery.
 
@@ -10,19 +36,31 @@ The inn keeps two registers. One lists its guests. The other lists the people wh
 
 This edition preserves the 0.2 table rules. Sections marked House are optional 0.3 additions. Some are enabled in the tools by default. The GM can override a result or adjust a track to use a different agreement.
 
-## 2. The World and Setting
-
 Blackwood, October 1932. Telegraph wires sing above a rain-dark road. At the Ladies & Gentlemen Inn, strangers can order a meal, a room or a discreet investigation. A pocket watch stopped at thirteen minutes past twelve identifies an Agent to the night staff.
 
 The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.
 
-## 3. Character Creation
+## 2. The Organization
+
+The sign advertises supper and a bed. The clerk recognizes a stopped watch and quietly opens the international register. Your branch can provide equipment, local knowledge and a place to bring a witness.
+
+Example · A ferry passenger remembers a port that has never existed. Your team in Cebu requests the passenger lists from the last two ports. Which branch can corroborate the date?
+
+## 3. Understanding the Game
+
+Describe an intention and how you act. The GM sets stakes and difficulty. If success is certain, continue the story. Otherwise compare a D100 result with the relevant skill.
+
+Example · You hold the guest register to the light. You can read the name freely. Spot Hidden might reveal who wrote over it. A failure costs time while the ink fades.
+
+## 4. Character Creation
 
 Choose a name, an occupation and a calling. Describe a person you would come back for, a lie you tell at work and one item you refuse to leave behind. Use the printed scores or a starter Agent. A fresh Agent has 12 HP, 65 Sanity, 10 Focus and a service revolver.
 
 House · For a custom career, trade up to 15 points between characteristics, one for one. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.
 
-## 4. Characteristics and Derived Statistics
+Use the recommended package or customize your five trained skills. Set a branch and department. Talents require GM agreement. Standard scores remain available in Foundry.
+
+## 5. Characteristics and Resources
 
 STR measures force, CON endurance, SIZ mass, DEX coordination, APP presence, INT reasoning, POW conviction, EDU training and LUCK fortune. A check against a characteristic works like a skill.
 
@@ -32,75 +70,67 @@ House · STR + SIZ below 75, 125 or 165 gives Build −1, 0 or +1 respectively. 
 
 Example · CON 60 and SIZ 50 give 13 HP. At 13 maximum HP a single loss of 7 is a major wound. POW 65 gives 13 Focus.
 
-## 5. Occupations and Callings
+## 6. Classes and Specializations
 
 Your occupation explains access. A reporter might enter a press room while a physician can request a postmortem. A calling describes your approach. Investigators reconstruct, Enforcers protect, Scholars interpret, Physicians treat and Scouts range ahead. Mediums can spend Focus to channel.
 
 House · Once per case a contact from your occupation will answer one concrete question in exchange for a favor. The GM names the price before you agree.
 
-## 6. Skills and Specializations
+Example · A Scout follows wet footprints through the inn while a Scholar checks the guest list. A Medium may spend Focus for a supernatural answer. Compare class profiles before committing.
+
+## 7. Skills and Proficiencies
 
 Use the narrowest appropriate skill you have agreed on. Spot Hidden notices a scratch. Forensics identifies the tool. Investigation connects its owner to another scene. Fighting and Firearms remain available for existing equipment. A weapon using Handguns tests Handguns even if Firearms is higher.
 
 Use the Skills search to choose a category. Star a frequent check. Add a custom specialization with a name and a rating approved by the GM. Default ratings appear in the compendium.
 
-## 7. Percentile Dice Mechanics
+Example · Spot Hidden 60 gives 60, 30 and 12. A 28 is Hard. The scratches beneath the bookcase lead you to a concealed photograph.
+
+## 8. Dice and Success Levels
 
 Roll 1d100. At or below the target succeeds. A printed 00 represents 100. A successful 01 is critical. A 100 is a fumble. Describe success in the terms promised before the roll. On a fumble add a complication that follows from the action.
 
 Example · An Agent with Locksmith 25 rolls 24. The desk opens. At 73 it stays locked and the watchman hears the attempt. At 100 the key also snaps.
 
-## 8. Difficulty and Success Levels
-
 Regular uses the full rating, Hard half and Extreme one fifth. Drop fractions. Compare against the required target first. Then grade a successful result from the original score. A target of zero is impossible without changing the circumstances.
 
 At 65 the thresholds are 65 / 32 / 13. A 28 is Hard. A 40 on a Hard task fails. Reserve Extreme for extraordinary obstacles such as reading a reflection in a shaking mirror.
-
-## 9. Bonus and Penalty Dice
 
 Cancel opposing dice one for one. Limit the remainder to two in either direction. Roll a single units die and one tens die plus each extra tens die. Use the lowest full number with a bonus or the highest with a penalty.
 
 Units 0 with tens 0 and 4 produces 100 and 40. A bonus keeps 40. A penalty keeps the fumble. Never reroll the units when comparing alternatives.
 
-## 10. Opposed Rolls
-
 Compare success grades. Critical beats Extreme, then Hard, Regular and failure. In combat a Dodge of equal grade wins against a noncritical hit. Fighting back must strictly beat the attack and is restricted to close exchanges. An incoming critical cannot be reacted to.
 
 House · Outside combat a tie preserves the situation. If both sides fail while wrestling for the register it falls between them. Ask who reaches for it next.
-
-## 11. Luck and Pushed Rolls
 
 House · Once per scene, after a failed ordinary investigation check, reduce LUCK point for point to reach the required target. Keep at least 1 LUCK. A 48 against 42 costs 6. Record the change manually.
 
 Alternatively describe a riskier method and roll again once. Agree on a serious consequence before pushing. Failure might alert the entire house. Never push a fumble, attack, reaction, Sanity test or power, and never combine a push with spending Luck.
 
-## 12. Investigation and Evidence
+## 9. Investigation and Evidence
 
 House · Give the essential lead when an Agent searches the right place. Use checks for speed, safety or detail. Record where the evidence came from, what it proves and what remains conjecture. Draw a connection only when you can explain it.
 
 Example · A carriage receipt always identifies a street. Appraise dates its ink to tomorrow. A failed roll still reveals the street but costs a segment on the midnight clock.
 
-## 13. Social Encounters
+## 10. Social Encounters
 
 Ask what the witness wants and what they fear. Choose Charm for goodwill, Persuade for a reasoned offer, Fast Talk for a momentary distraction or Intimidate when compliance will cost trust. A success obtains the stated concession within the witness’s power.
 
 House · A Hard success also reveals a reservation. On a failed threat the witness tells a rival. A social roll never decides how another player must feel.
 
-## 14. Movement and Exploration
+## 11. Exploration and Travel
 
 The ordinary allowance is 25 feet each turn, or five squares on a 5-foot map. The GM judges obstacles, sight lines and vertical distance. Declare your route before crossing danger. An aimed shot gives up movement.
 
 House · For variable movement use 35 ft if DEX exceeds SIZ, otherwise 25 if STR is below SIZ, otherwise 30. Retreat announces this allowance. The GM moves or approves movement. Count difficult ground twice.
 
-## 15. Combat and Initiative
+## 12. Equipment and Inventory
 
-Use DEX plus 1d100 divided by 1000, highest first. DEX 55 with 72 gives 55.072. Each turn grants movement and one action. Reloading, escaping a grapple, retrieving a weapon, attacking and channeling each use an action. The GM tracks actions and rounds. A rapid pair is one action.
+Give each weapon its own ammunition. Gear tracks uses. Confirm Use to spend one. Carry a light, a means of recording evidence and one personal object before entering a scene. Record borrowed items and bulky equipment in inventory notes.
 
-Quick needs a single target and measurable range. Tactical lets you set range, approach, cover and dice. Choose a reaction from the attack card before the GM resolves. One reaction per round, spent even on a failure. One Dodge checks both shots separately.
-
-House · Parry and Block use their own skills and the Dodge tie rule in close combat. Aim grants a bonus on the next shot without stacking with Aimed shot. Taking cover imposes at least one penalty on an incoming shot. These markers expire at the next round or can be removed by hand.
-
-## 16. Weapons and Ammunition
+House · Above twice STR in pounds, take one penalty die on physical checks. Dropping a heavy bag frees both hands. A dry flashbulb camera can document a manifestation with Photography. A spent bulb must be replaced.
 
 Check the selected weapon’s skill and reach. At its normal range or less shoot at Regular, up to double at Hard and up to four times at Extreme. Beyond that, move closer. A shorter listed maximum takes precedence. Partial cover costs one die and heavy cover two. Each shot spends a round even on failure.
 
@@ -120,31 +150,37 @@ Disarm · Take a penalty die to knock a weapon away. Recover it with an action.
 
 Reload only the missing rounds from reserves. A revolver at 2/6 with three spare becomes 5/6 with none spare. House · A shot at or above the malfunction rating jams the weapon and fails. Finish a declared pair, then spend an action clearing Jammed. Respect listed attacks and reload costs manually across actions. A critical attack adds 2 damage.
 
-## 17. Armor and Protection
-
 House · Sum protection on equipped gear. Subtract penetration, minimum zero. Apply the remaining protection once per exchange. A Veil Ward reduces the next hit by another 3 and is then spent. The GM reviews the reduction before settlement.
 
 Example · A pair deals 4 and 3. Protection 3 against penetration 1 stops 2. With a ward the reduction is 5, leaving 2 HP loss. Edit the reduction for a counter, unusual material or a called shot.
 
-## 18. Damage and Injuries
+## 13. Combat and Defense
+
+Use DEX plus 1d100 divided by 1000, highest first. DEX 55 with 72 gives 55.072. Each turn grants movement and one action. Reloading, escaping a grapple, retrieving a weapon, attacking and channeling each use an action. The GM tracks actions and rounds. A rapid pair is one action.
+
+Quick needs a single target and measurable range. Tactical lets you set range, approach, cover and dice. Choose a reaction from the attack card before the GM resolves. One reaction per round, spent even on a failure. One Dodge checks both shots separately.
+
+House · Parry and Block use their own skills and the Dodge tie rule in close combat. Aim grants a bonus on the next shot without stacking with Aimed shot. Taking cover imposes at least one penalty on an incoming shot. These markers expire at the next round or can be removed by hand.
+
+Use Inventory → Attack and choose a move. Change the attack mode in Signature weapon & tactics. Use Foundry’s native tracker to start a round and advance turns.
+
+## 14. Damage and Recovery
 
 Subtract net damage from HP, never below zero. At zero an Agent is down and cannot act. Resolve each exchange only once. Remove Grappled after a successful Strength action. Recover a disarmed weapon with an action.
 
 House · A single loss of at least half maximum HP rounded up adds Major wound and Bleeding. At zero add Unconscious and Dying. At the end of each bleeding turn the GM applies one point with Tick bleed. At zero start a three-round rescue countdown. Agree on the consequence of expiry together.
 
-## 19. Healing and Recovery
-
 House · Spend an action within reach and roll First Aid. Success lets the GM stabilize the patient, stopping Bleeding and Dying, and restore 1d4 HP once per wound. Clear Unconscious only when HP is positive. Medicine and a safe night remove a major wound on success. Apply recovery through Adjust.
 
 A full night in safety restores Focus to maximum. The player records the change. Returning to an unsafe room at the inn may restore nothing.
 
-## 20. Sanity and Psychological Horror
+## 15. Sanity and Psychological Horror
 
 Check against current Sanity, capped at 99. The GM chooses separate losses for success and failure. A check at 42 with losses 0/5 and a roll of 63 leaves 37. Use Psychology for private GM checks, recovery and the confidential event history.
 
 House · Positive loss brings Fear, 5 or more temporary insanity, 10 or more indefinite insanity and reaching zero a breakdown. The GM may substitute panic, trauma, a phobia, mania, hallucinations, corruption or supernatural influence. Agree on the fictional symptom. Apply one penalty when its trigger matters. A safe conversation ends temporary panic. A recovery scene and a successful Psychology check restore 1 Sanity and allow review of a lasting condition.
 
-## 21. Mediums and Supernatural Powers
+## 16. Mediums and Supernatural Powers
 
 Mediums and Entities may channel. A plain skill check spends nothing. Select an ability to spend its Focus on the attempt even when the roll fails. Use Channeling at Regular for the six standard gifts. The GM verifies targets, movement, clues and damage. A ward protects the caster. Track Binding Thread on the caster and name the bound subject.
 
@@ -162,61 +198,69 @@ Binding Thread · 3 Focus · A visible entity within 20 ft cannot move until you
 
 House · A successful critical with a standard gift refunds 1 Focus. A fumble also costs 1 Sanity. Custom powers may require a higher difficulty and a Sanity cost on every attempt. Resolve their written consequences with the GM. Clear scene effects manually.
 
-## 22. Rituals and Forbidden Knowledge
+## 17. Rituals and Forbidden Knowledge
 
 House · Identify an anchor, obtain a sympathetic object and speak a true detail of the event. Each step requires a distinct Agent or a new scene. Test Ritual Knowledge at Hard as the circle closes. Spend 2 Focus manually. Success seals one manifestation until dawn.
 
 Failure advances midnight and invites an echo. An Agent may accept one point of Forbidden Knowledge to learn what was missing. Recalculate the projected Sanity ceiling and discuss whether to apply it.
 
-## 23. Equipment and Inventory
+## 18. Conditions and Status Effects
 
-Give each weapon its own ammunition. Gear tracks uses. Confirm Use to spend one. Carry a light, a means of recording evidence and one personal object before entering a scene. Record borrowed items and bulky equipment in inventory notes.
+Record the cause, trigger and end of a condition. Inspect the condition beside your portrait. The GM confirms when it ends. Mark a temporary effect separately from a permanent scar.
 
-House · Above twice STR in pounds, take one penalty die on physical checks. Dropping a heavy bag frees both hands. A dry flashbulb camera can document a manifestation with Photography. A spent bulb must be replaced.
+Example · A grappled Agent spends an action on Escape grapple and tests Strength. A disarmed Agent spends an action recovering their weapon. A bleeding Agent needs help before the next turn.
 
-## 24. Character Advancement
+## 19. Character Advancement
 
 House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.
 
 Example · Research 45, improvement roll 62, gain 4. Write 49 and remove the check. Favorites persist independently. Name a relationship changed by the case.
 
-## 25. Monsters and Supernatural Entities
+## 20. International Branches
+
+Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.
+
+A national branch reports to a continental directorate. Local and regional offices can call on research, containment and specialist teams. An international warrant goes to London.
+
+Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch.
+
+## 21. Creatures and Supernatural Threats
 
 Give a Monster an instinct, habitat and weakness. Give an Entity a manifestation, an anchor and a bane. NPCs need a motive and a fact worth protecting. Keep independent tokens for separate injuries. Entities can channel and use Stability in place of Sanity.
 
 House · Before a lethal exchange, show a tell. A hound recoils from a camera flash. A revenant vanishes from a mirror exactly when the clock stops. Let the party test these observations.
 
-## 26. Game Master Guidelines
+From Class I traces to Class Ω phenomena, the scale estimates consequences. It never promises a fair fight. Against the Saint, finding the vow that opens the seal matters more than a weapon.
+
+## 22. Game Master Handbook
 
 Agree on limits, a pause signal and whether to fade out any scene. Keep pressures fictional. Offer at least two routes to the truth. On a failed check change time, exposure or trust. Avoid making one failed test the end of the investigation.
 
 Declare the intended difficulty, wait for reactions and then choose Resolve. Review the recipient on a counterattack. Record exceptional rulings in the journal. The GM controls the passage of time, lasting injuries and the meaning of visions.
 
-## 27. Campaign and Case Management
-
 Prepare a missing person, an impossible fact and three leads. Keep secrets in GM-only entries. Create a team case with its objective. Reveal evidence only when found. Never put a hidden answer in a public attachment or a player-facing title.
 
 House · Use the six-position midnight clock. At two the telephone rings from an empty room. At four a familiar name vanishes from the register. At six the manifestation enters. A meaningful delay advances one segment. Record what remains unresolved when the case closes.
 
-## 28. Foundry VTT Instructions
+## 23. Foundry VTT Instructions
 
 Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review the journal before admitting players.
 
-Shift+L toggles the movable dashboard. Double-click its header to recenter. Star skills on the sheet and drag the pinned buttons to reorder them. Select a token to focus. Token → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.
+Shift+L toggles the movable dashboard. Double-click its header to recenter. Star skills on the sheet and drag the pinned buttons to reorder them. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.
 
-Use Overview to export a backup and import a matching schema 1 file. Import into a world Actor of the same type. Journals stay in the world. Use a trusted file and a spare world for your first transfer.
+Use Dossier to export a backup and import a matching schema 1 file. Import into a world Actor of the same type. Journals stay in the world. Use a trusted file and a spare world for your first transfer.
 
-## 29. Website User Guide
-
-Open My Characters to start locally or sign in for a cloud roster. Use the builder, inspect projected scores, then save. Unsaved edits stay in the current editor. Export before switching devices. Upload a schema 1 dossier to transfer a character. Matching identifiers require a replacement decision.
+Open My Dossiers to start locally or sign in for a cloud roster. Use the builder, inspect projected scores, then save. Unsaved edits stay in the current editor. Export before switching devices. Upload a schema 1 dossier to transfer a character. Matching identifiers require a replacement decision.
 
 Send your account ID to your GM privately. After being added, refresh your campaign list. Assigning a sheet lets that campaign’s GM read and edit it. Personal journals are separate. A cloud change does not update an open Foundry world. Export and import when changing tables.
 
-## 30. Quick Reference Tables
+## 24. Quick Reference and Glossary
 
 Roll at or below target. Grade against the original rating. A successful 01 is critical. 100 fumbles. Dodge ties win against noncritical hits. Fight back must beat the attack. Resolve only after defenses.
 
 The tables below give the standard thresholds, distance bands and a fresh Agent’s calculated values.
+
+GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one skill. A scene lasts until the situation changes. A round lets everyone act once. A case covers one investigation.
 
 | Rating | Regular | Hard | Extreme |
 | --- | --- | --- | --- |

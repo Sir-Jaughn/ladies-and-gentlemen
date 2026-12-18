@@ -16,11 +16,14 @@ begin
  perform set_config('request.jwt.claim.sub',g::text,true);
  insert into public.campaigns(title) values('Test') returning id into c;
  insert into public.members(player,campaign) values(a,c);
- insert into public.records(campaign,kind,visibility,title,body) values(c,'case','team','Open','Clue'),(c,'evidence','gm','Closed','Truth');
+ insert into public.records(campaign,kind,visibility,title,body) values(c,'case','team','Open','Clue'),(c,'evidence','gm','Closed','Truth'),
+ (c,'archive','team','@office/PH','{"status":1}'),(c,'archive','gm','@office/PH','{"zone":true}'),
+ (c,'bestiary','gm','@threat/saint','{"note":"Private"}');
  perform set_config('request.jwt.claim.sub',a::text,true);
  update public.roles set role='admin' where id=a;
  if private.rank()<>'player' then raise exception 'User elevated';end if;
- if (select count(*) from public.records where campaign=c)<>1 then raise exception 'Secret leak';end if;
+ if (select count(*) from public.records where campaign=c)<>2 then raise exception 'Secret leak';end if;
+ if exists(select from public.records where campaign=c and visibility='gm') then raise exception 'GM file leaked';end if;
  begin
  insert into public.records(kind,visibility,title,body) values('announcement','public','Bad','Publish'); raise exception 'Guest publishing';
  exception when insufficient_privilege then null; end;

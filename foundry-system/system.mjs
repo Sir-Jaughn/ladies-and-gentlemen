@@ -31,7 +31,7 @@ function actorModel(role){
 }
 function itemModel(type){
  return class extends foundry.abstract.TypeDataModel{
- static defineSchema(){return {...(type==='weapon'?weaponFields(number,text,bool):{}),protection:number(0),equipped:bool(true),distance:text(),duration:text(),target:text(),failure:text(),critical:text(),backlash:text(),rounds:number(0),cooldown:number(0),sanityCost:number(0),difficulty:number(1,5,1),healing:text(),quantity:number(1),desc:text(),skill:text(type==='power'?'channel':'firearms'),damage:text(type==='weapon'?'1d6':''),cost:number(1,99)}}
+ static defineSchema(){return {...(type==='weapon'?weaponFields(number,text,bool):{}),favorite:bool(),weight:new fields.NumberField({initial:0,min:0,max:9999,nullable:false}),protection:number(0),equipped:bool(true),distance:text(),duration:text(),target:text(),failure:text(),critical:text(),backlash:text(),rounds:number(0),cooldown:number(0),sanityCost:number(0),difficulty:number(1,5,1),healing:text(),quantity:number(1),desc:text(),skill:text(type==='power'?'channel':'firearms'),damage:text(type==='weapon'?'1d6':''),cost:number(1,99)}}
  }
 }
 class LnGActor extends Actor{

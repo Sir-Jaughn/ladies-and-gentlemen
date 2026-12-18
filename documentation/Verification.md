@@ -1,4 +1,23 @@
-# Release verification · 0.3.0
+# Release verification · 0.4.0
+
+Prepared 18 December 2026. No installed game or campaign world was upgraded.
+
+| Area | Evidence and scope |
+| --- | --- |
+| Shared logic | Six Node tests cover percentile checks, compatibility, injury, ammunition, token sync, 450 catalog entries, 228 branch profiles and schema 1 round trips for all six callings. |
+| Foundry 14 | Ran the native harness with local v14 core modules. Loaded an exported Medium through native Actor and item schemas, verified branch, Channeling and inventory, and rendered the five tabs plus token settings for all actor types. Rechecked starter case idempotence, reactions, failed posts, grapples, range, damage and initiative. Windows, users and persistence are simulated. |
+| Website | Tested the built site in Chrome at desktop and 375 px widths. Searched the atlas, looked up a class and skill, bookmarked a chapter, restored a draft, saved a Medium, downloaded JSON, added a weapon and followed a Cebu search result. |
+| Accounts | Used isolated mock sessions for sign-in, recovery, existing roster, admin, campaign management, GM vs team forms, cloud saving and two-way transfers across browser origins. No real email was sent. |
+| Supabase | Ran a transaction with a synthetic dossier in the dedicated project. Checked a revision, an invited player, a GM, outsider, suspended account and guest visibility. Zero restricted rows were visible anonymously. The transaction rolled back. Existing permissions and tables remain in use. |
+| Manual | Checked layout at A4 width and rendered samples of the cover, introductory text and skill table from the 37-page PDF. |
+
+## At the table
+
+Before updating a campaign, make a backup and check a copy of the world. A live multiplayer session, real email delivery, production sign-in and the Foundry file picker still need an in-session check. Custom items, medical outcomes, talent permissions, turn limits and discovery are adjudicated by the GM. World borders are approximate. Some office details use shared fictional templates. The public reference guide is visible to guests. GM statistics and unrevealed clues belong in the private campaign files.
+
+## Earlier checks
+
+### 0.3.0
 
 Prepared 18 December 2026. Checks used separate test data. No installed game or campaign world was upgraded.
 

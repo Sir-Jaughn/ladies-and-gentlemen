@@ -23,3 +23,8 @@
 .lng-sheet .lng-scroll label{margin-bottom:6px}
 .lng-sheet .lng-scroll .lng-attrs button{font-size:13px}
 @media(max-width:570px){.lng-ability{grid-template-columns:1fr 50px 32px 32px 32px}.lng-ability small{display:none}.lng-token{grid-template-columns:1fr 1fr}.lng-token div:last-child{grid-column:span 2}}
+.lng-sheet .lng-id{padding:11px 20px;gap:15px}.lng-sheet .lng-id .lng-row{margin-top:6px}.lng-id .lng-row button{white-space:normal}
+.lng-cargo[hidden]{display:none}.lng-cargo{border-left:2px solid #8e774a55;padding-left:12px;cursor:grab}
+.lng-cargo .lng-item{flex-wrap:wrap;border:0}.lng-cargo small{display:block;color:#dbbc88}.lng-cargo summary{color:#d1c6b3;cursor:pointer;font-size:13px}
+.lng-cargo .lng-item>div{min-width:150px}.lng-sheet .lng-item img{object-fit:contain}.lng-sheet .lng-scroll{font-size:15px}.lng-sheet :focus-visible{outline:2px solid #efd5a1}
+.lng-cargo .engrave{width:36px;height:36px;color:#dabc72;flex:none}.lng-id .lng-row button{max-width:320px;overflow-wrap:anywhere}

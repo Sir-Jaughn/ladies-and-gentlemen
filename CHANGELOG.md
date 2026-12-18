@@ -1,5 +1,12 @@
 # Version history
 
+## 0.4.0 · 18 December 2026
+
+- Brought the original radiant wordmark and inn to the player entrance. Added global search, ten creation steps, local draft recovery, class packages, branch selection and backup tools.
+- Shared 22 reference categories, a beginner guide, 24 chapters and a printable manual between the portal and the system.
+- Added a searchable atlas of 228 fictional offices, ten layers and campaign-specific dispatches. Reused existing team and GM permissions. Schema 1, account storage and prior saves remain compatible.
+- Moved Foundry weapon actions into Inventory. Five primary tabs replace the crowded sheet. Token settings sit next to the portrait and turn controls use the native tracker. Removed live rolls from the website.
+
 ## 0.3.0 · 18 December 2026
 
 - Added token settings, linked-scene artwork updates, independent-copy safeguards and dashboard token previews.

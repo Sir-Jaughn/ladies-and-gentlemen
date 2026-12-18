@@ -6,7 +6,7 @@ import {loadout,plan,settle,reloadCount} from '../foundry-system/exchange.mjs'
 import {propagate,registerSync} from '../foundry-system/tokens.mjs'
 import {chapters} from '../foundry-system/book.mjs'
 test('the manual, threshold grades and shared units',()=>{
- assert.equal(chapters.length,30)
+ assert.equal(chapters.length,24)
  assert.deepEqual(faces([10,10,4]),[100,40])
  assert.equal(resolve(65,2,0,[28]).label,'Hard success')
  assert.equal(resolve(65,2,0,[40]).success,false)
@@ -55,5 +55,32 @@ test('linked actors in two scenes get one appearance update each, with no positi
  const separate={img:'another'}
  hooks.preUpdateActor(a,separate,{})
  assert.deepEqual(separate,{img:'another'})
+})
+import {index,bookGroups,paths,career,gear,itemFor} from '../foundry-system/library.mjs'
+import {branches,profile} from '../foundry-system/branches.mjs'
+import {period} from '../foundry-system/maps/period.mjs'
+test('all entries are reachable and all linked sources exist',()=>{
+ assert.equal(Object.values(bookGroups).flat().length,index.length)
+ assert.equal(new Set(index.map(e=>e.group+'/'+e.key)).size,index.length)
+ for(const g of Object.values(bookGroups))assert(g.length)
+ for(const e of index){
+ for(const k of e.skills||[])assert(catalog[k],e.name+' / '+k)
+ for(const v of Object.values(e.facts||{}))assert.notEqual(v,undefined,e.name)
+ }
+ assert.equal(branches.length,228)
+ for(const b of branches){assert(profile(b).partner);assert(b.x>=0&&b.x<=1200&&b.y>=0&&b.y<=550)}
+ assert(period.length>80)
+})
+test('schema 1 preserves every starter kit, score, branch, weight and ammunition',()=>{
+ for(const name of Object.keys(paths)){
+ const s=defaults(),kit=career(name)
+ s.calling=name;s.bio.branch='PH'
+ Object.assign(s.skills,kit.ratings)
+ assert.equal(Object.entries(kit.ratings).reduce((r,[k,v])=>r+v-catalog[k].base,0),70)
+ const items=[...kit.items,...Object.keys(gear).map(itemFor).filter(Boolean)]
+ const c=character({name,uid:'test-0001',type:'agent',system:s,format:'lng-agent',schema:1,items})
+ assert.deepEqual(c.items,items);assert.equal(c.system.bio.branch,'PH')
+ assert.deepEqual(character(JSON.parse(JSON.stringify(c))),c)
+ }
 })
 

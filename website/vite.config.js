@@ -2,6 +2,7 @@ import {defineConfig} from 'vite'
 import {copyFileSync,cpSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 export default defineConfig({
+ build:{rollupOptions:{output:{manualChunks(id){if(id.endsWith('/earth.mjs')||id.endsWith('/maps/period.mjs'))return 'chart';if(id.includes('/node_modules/'))return 'vendor'}}}},
  base:'/ladies-and-gentlemen/',
  server:{fs:{allow:[resolve('..')]}},
  plugins:[{name:'game-files',configureServer(server){
@@ -10,9 +11,11 @@ export default defineConfig({
    next()
   })
  },closeBundle(){
+  cpSync('../foundry-system/maps','dist/maps',{recursive:true})
+  copyFileSync('../foundry-system/Field-Manual.pdf','dist/Field-Manual.pdf')
   cpSync('../foundry-system/assets','dist/art',{recursive:true})
   copyFileSync('../foundry-system/system.json','dist/system.json')
-  const zip='../releases/Ladies-and-Gentlemen-Foundry-v0.3.0.zip'
+  const zip='../releases/Ladies-and-Gentlemen-Foundry-v0.4.0.zip'
   if(existsSync(zip))copyFileSync(zip,'dist/ladies-and-gentlemen.zip')
  }}]
 })

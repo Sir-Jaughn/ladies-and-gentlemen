@@ -1,0 +1,26 @@
+const marks={
+ Ammunition:'M9 37h30v5H9z M11 37V17l4-10 4 10v20M28 37V17l4-10 4 10v20M11 21h8M28 21h8',
+ Armor:'M24 4L7 10v14Q9 36 24 44q15-8 17-20V10z M24 9v29 M12 14l12 8 12-8',
+ Consumables:'M7 17h28v10q0 11-14 11T7 27Z M35 20h4q10 7-5 11M3 41h37M13 12q7-4 0-9M23 12q7-4 0-9',
+ Artifacts:'M5 18l9-12h20l9 12-19 25z M5 18h38 M14 6l10 37L34 6 M16 18l8-12 8 12',
+ Rituals:'M24 5a19 19 0 1 1-.01 0 M24 8l9 28L10 18h28L15 36z',
+ Conditions:'M4 20q3-20 20-7 17-13 20 7Q43 30 24 43 5 30 4 20z M8 24h10l4-7 5 14 3-7h10',
+ Spirits:'M8 41V20a16 16 0 1 1 32 0v21l-8-7-8 7-8-7z M17 16v8M31 16v8',
+ Organizations:'M4 15 24 4l20 11z M10 19v18 M19 19v18 M29 19v18M38 19v18 M6 40h36M3 44h42',
+ Locations:'M24 43Q9 29 9 18a15 15 0 1 1 30 0q0 11-15 25 M24 12a6 6 0 1 0 .01 0',
+ Lore:'M8 7h29q8 0 4 8h-9M11 7q-5 0-3 9v21q0 6 6 6h20q-5-2-3-8V14q-1-7 6-7 M11 43q8-2 5-8h15 M14 16h11M14 23h11M14 29h7',
+ Callings:'M12 3h24v34l-12 8-12-8z M15 7h18 M24 12l3 7 7 2-6 5 1 7-5-4-6 4 2-7-6-5 7-2Z',
+ Weapons:'M9 41l12-12M10 24l14 14M14 28L36 6l7-1-1 7-22 22M28 15l5 5M7 38l4 4-4 3-3-4z',
+ Tools:'M29 5a11 11 0 0 0-12 15L5 32a6 6 0 0 0 9 9l12-12a12 12 0 0 0 16-13l-8 8-10-10z M10 36l2 2',
+ Equipment:'M5 16h38v25H5z M17 16V9h14v7 M5 23l19 6 19-6 M21 27v6h6v-6 M11 16v25 M37 16v25',
+ 'Healing items':'M6 13h36v28H6z M17 13V7h14v6 M21 19h6v5h5v6h-5v5h-6v-5h-5v-6h5z',
+ Abilities:'M4 24Q24 1 44 24 24 47 4 24Z M24 16a8 8 0 1 1-.01 0 M24 20v8m-4-4h8M24 4v6m0 28v6M9 9l4 5m22 20 4 5M9 39l4-5m22-20 4-5',
+ Skills:'M32 20a13 13 0 1 1-26 0 13 13 0 1 1 26 0 M29 29l13 13M33 28l11 11-5 5-11-11M12 20q0-7 7-7',
+ Monsters:'M15 12L4 4q0 11 7 17l4 13 9 9 9-9 4-13q7-6 7-17l-11 8-9-3zM14 21l6 4M34 21l-6 4M19 32l5-4 5 4-5 4z',
+ Creatures:'M9 19q-7 0-4 9 6 6 7-2z M15 7q-6 2-2 11 6 6 7-2z M33 7q6 2 2 11-6 6-7-2z M39 19q7 0 4 9-6 6-7-2z M13 33q11-19 22 0 6 13-11 6-17 7-11-6Z',
+ Entities:'M24 4L9 12v15l15 17 15-17V12z M24 4v40 M15 19q4-5 9 2 5-7 9-2 M18 31q6 4 12 0',
+ 'Eldritch gods':'M24 4l17 30H7z M24 44L7 14h34z M24 19a5 5 0 1 1-.01 0 M24 6a18 18 0 1 1-.01 0',
+ Branches:'M24 5a19 19 0 1 1-.01 0 M24 5q-20 19 0 38 20-19 0-38M5 24h38M9 13q15 6 30 0M9 35q15-6 30 0',
+ Book:'M24 12Q13 5 4 8v30q9-3 20 4 11-7 20-4V8q-9-3-20 4v30M10 16l8 2m-8 5 8 2m12-7 8-2m-8 9 8-2'
+}
+export const emblem=(g)=>'<svg class="engrave" aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="'+(marks[g]||marks.Book)+'"/></svg>'
