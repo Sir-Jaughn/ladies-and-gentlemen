@@ -1,0 +1,112 @@
+import {ID,ROOT,clamp,warn,dialogs,esc,input,resolve} from './rules.mjs'
+import {conditions,character,download,derive,fmt,trackNames,trauma} from './ledger.mjs'
+import {tokenSrc} from './tokens.mjs'
+const ch=()=>foundry.documents.ChatMessage
+export const now=()=>game.combat?.started?game.combat.round:0
+const current=()=>game.combat?.started?game.combat.id:''
+export const effect=(name,length)=>({name,combat:current(),expires:now()&&length?now()+length:0})
+export async function tickEffects(c,ch){
+ if(!game.users.activeGM?.isSelf&&game.users.activeGM?.id!==game.user.id||!('round' in ch||'active' in ch))return
+ for(const a of new Set(Array.from(c.combatants,b=>b.actor).filter(Boolean))){
+  const update={}
+  for(const [id,e] of Object.entries(a.system.effects||{}))if(e.combat===c.id&&e.expires&&c.round>=e.expires)update['system.effects.-='+id]=null
+  if(Object.keys(update).length)await a.update(update)
+ }
+}
+function historyFor(a){return game.journal.find(j=>j.getFlag(ID,'dossier')===a.uuid)}
+export async function confidential(a,open=true){
+ if(!a.isOwner)return
+ let doc=historyFor(a)
+ if(!doc){
+  if(!game.user.isGM&&!game.user.can('JOURNAL_CREATE'))return warn('Ask the GM to open the confidential file once to provision access.')
+  doc=await foundry.documents.JournalEntry.create({name:'Restricted · '+a.name,ownership:{default:0,...Object.fromEntries(game.users.filter(u=>!u.isGM&&a.testUserPermission(u,'OWNER')).map(u=>[u.id,3]))},flags:{[ID]:{dossier:a.uuid}},pages:[{name:'Personal secrets',type:'text',text:{content:'<p>Private notes for the Agent and GM.</p>'}}]})
+ }
+ if(open)doc.sheet.render({force:true})
+ return doc
+}
+export async function psyche(a,group=false,recover=false){
+ if(!game.user.isGM)return warn('GM control required.')
+ const people=group?[...new Set(canvas.tokens.controlled.map(t=>t.actor).filter(Boolean))]:[a]
+ if(!people.length)return warn('Select the tokens to test.')
+ const choices=['',...conditions].map(c=>'<option value="'+c+'">'+(c||'Use loss thresholds')+'</option>').join('')
+ const response=await input((recover?'Recovery':'Sanity')+' · '+people.map(x=>x.name).join(', '),'<label>'+(recover?'Restore':'Loss on success')+'<input type="number" name="pass" min="0" max="99" value="'+(recover?1:0)+'"></label>'+(recover?'':'<label>Loss on failure<input type="number" name="loss" min="0" max="99" value="5"></label><label>Consequence<select name="state">'+choices+'</select></label>')+'<label>Event<input name="event" maxlength="180"></label>','Record')
+ if(!response)return
+ for(const actor of people){
+  const file=await confidential(actor,false)
+  if(!file)continue
+  const san=actor.system.sanity
+  const die=recover?null:await new foundry.dice.Roll('1d100').evaluate()
+  const result=recover?null:resolve(Math.min(99,san.value),1,0,[die.total])
+  const loss=recover?-Number(response.pass):Number(result.success?response.pass:response.loss)
+  const out=trauma(san.value,loss,recover?'Recovery':!result.success?response.state:'')
+  const val=clamp(out.value,0,san.max),summary=[die?die.total+' · '+result.label:'Recovery',san.value+' → '+val,out.condition,response.event].filter(Boolean).join(' · ')
+  await file.createEmbeddedDocuments('JournalEntryPage',[{name:new Date().toLocaleString(),type:'text',text:{content:'<p>'+esc(summary)+'</p>'}}])
+  await actor.update({'system.sanity.value':val})
+  if(die)await die.toMessage({speaker:ch().getSpeaker({actor}),flavor:esc(summary),whisper:game.users.filter(u=>u.isGM||actor.testUserPermission(u,'OWNER')).map(u=>u.id)})
+ }
+}
+export async function tactical(a,key){
+ const s=a.system,live=new Set(s.condition.split(',').map(x=>x.trim()).filter(Boolean))
+ if(key==='end'){
+  if(!game.combat?.started||(!game.user.isGM||game.combat.combatant.actor?.uuid!==a.uuid))return warn('The GM ends the active combatant’s turn.')
+  return game.combat.nextTurn()
+ }
+ if(key==='cover'||key==='aim')return a.update({['system.effects.'+key]:effect(key==='cover'?'In cover':'Aiming',1)})
+ if(key==='retreat')return ch().create({speaker:ch().getSpeaker({actor:a}),content:esc(a.name)+' retreats up to '+derive(s,a.items).speed+' ft. Move the token.'})
+ if(key==='stabilize'||key==='bleed'){
+  if(!game.user.isGM)return warn('GM control required.')
+  if(key==='bleed'){
+   if(!live.has('Bleeding'))return warn('This actor is not bleeding.')
+   const hp=Math.max(0,s.health.value-1)
+   if(!hp){live.add('Unconscious');live.add('Dying')}
+   return a.update({'system.health.value':hp,'system.condition':[...live].join(', ')})
+  }
+  live.delete('Dying');live.delete('Bleeding');live.add('Stabilized')
+  return a.update({'system.condition':[...live].join(', ')})
+ }
+}
+export function archive(a){
+ const s=a.system.toObject()
+ return character({format:fmt,schema:1,uid:s.recordID||a.id,type:a.type,name:a.name,img:a.img,token:tokenSrc(a),system:s,items:Array.from(a.items,i=>({type:i.type,img:i.img,system:i.system.toObject(),name:i.name}))})
+}
+async function embedded(src){
+ if(!src||src.startsWith(ROOT)||src.startsWith('icons/')||src.startsWith('data:'))return src
+ if(!/^(worlds|modules|assets|uploads)\//.test(src))return src
+ try{const r=await fetch(src),d=await r.blob()
+ if(!r.ok||d.size>1400000||!/^image\/(png|jpeg|webp|gif)$/.test(d.type))throw Error()
+ return await new Promise((ok,bad)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=bad;f.readAsDataURL(d)})
+ }catch{warn('Artwork kept as a path. Copy the source file for other devices.');return src}
+}
+async function saveArt(src,c,i){
+ if(!src?.startsWith('data:'))return src
+ const blob=await(await fetch(src)).blob()
+ const f=new File([blob],'lng-'+c.uid+'-'+i+'-'+Date.now()+'.'+blob.type.split('/')[1],{type:blob.type})
+ const resp=await foundry.applications.apps.FilePicker.implementation.upload('data','worlds/'+game.world.id,f,{},{notify:false})
+ if(!resp?.path)throw Error('Cannot store artwork. Ask the GM to perform this import.')
+ return resp.path
+}
+export async function transfer(a,save){
+ if(!a.isOwner||a.isToken)return warn('Use an owned world Actor for transfers.')
+ if(save){const c=archive(a);c.img=await embedded(c.img);c.token=await embedded(c.token);return download(c,c.name)}
+ const file=document.createElement('input');file.type='file';file.accept='.json'
+ file.onchange=async()=>{try{
+ const src=file.files[0];if(!src||src.size>6000000)throw Error('Choose a character JSON below 6 MB.')
+ const c=character(JSON.parse(await src.text()))
+ if(c.type!==a.type||game.actors.some(x=>x!==a&&(x.system.recordID||x.id)===c.uid))throw Error('Open the matching character or a blank Actor of the same type. Duplicate or mismatched character.')
+ if(!await dialogs().confirm({window:{title:'Import '+c.name+'?'},content:'<p>Replace '+esc(a.name)+' and its inventory? A JSON backup will download first. Private journals stay in this world.</p>',rejectClose:false}))return
+ await transfer(a,true)
+ const art=await saveArt(c.img,c,0),tok=await saveArt(c.token,c,1)
+ const old=a.items.map(i=>i.id),news=c.items.length?await a.createEmbeddedDocuments('Item',c.items.map(i=>({...i,img:i.img||undefined}))):[]
+ if(news.length!==c.items.length)throw Error('Incomplete inventory import. Check items before retrying.')
+ try{
+ const patch={name:c.name,system:{...c.system,recordID:c.uid},img:art||a.img,'prototypeToken.texture.src':tok||tokenSrc(a)}
+ for(const k of ['bio','effects','trained','overrides','favorites','extra','tracking','tokenPrefs'])for(const id in a.system[k])if(!(id in patch.system[k]))patch.system[k]['-='+id]=null
+ await a.update(patch)
+ }catch(e){await a.deleteEmbeddedDocuments('Item',news.map(i=>i.id));throw e}
+ if(old.length)await a.deleteEmbeddedDocuments('Item',old)
+ ui.notifications.info('Imported '+c.name)
+ }catch(e){ui.notifications.error(e.message)}}
+ file.click()
+}
+export function book(){window.open(ROOT+'rulebook.html','_blank','noopener')}
+

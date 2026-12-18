@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+*.local
+.tmp/
+.DS_Store
+artifacts/
+supabase/.temp/
+*.bak
+
+bodies.json
+releases/*.zip

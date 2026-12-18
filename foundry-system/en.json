@@ -1,0 +1,15 @@
+{
+  "TYPES": {
+    "Actor": {
+      "agent": "Agent",
+      "monster": "Monster",
+      "entity": "Entity",
+      "npc": "NPC"
+    },
+    "Item": {
+      "weapon": "Weapon",
+      "gear": "Equipment",
+      "power": "Paranormal power"
+    }
+  }
+}

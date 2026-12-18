@@ -1,0 +1,79 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ladies &amp; Gentlemen · Table guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0c1012;color:#eee7d6;font:17px/1.6 'Segoe UI',sans-serif}main{max-width:1000px;margin:auto;padding:0 30px 80px}header{background:linear-gradient(#0b0c1144,#0b0c11e6),url('assets/drive.png') center 36%/cover;text-align:center;padding:105px 10px 44px;border-bottom:1px solid #b4925c}h1,h2,h3{font:normal 34px Georgia,serif;color:#eaca89;margin:30px 0 14px}h1{font-size:clamp(38px,7vw,80px);margin:0}h3{font-size:24px}header p,.eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:14px;color:#f6dba9}b,strong,a{color:#f3d194}code{background:#211f1c;overflow-wrap:anywhere;padding:2px 5px;color:#ecd595}li{margin:8px 0}section{border-bottom:1px solid #cbad7055;padding:8px 0 18px}.party{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;text-align:center}.party img{width:min(100%,120px);display:block;margin:auto auto 10px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:10px;border-bottom:1px solid #cbad7040}th{color:#e7c077}td:first-child{color:#edcf99}nav{display:flex;justify-content:center;gap:22px;flex-wrap:wrap}a{text-underline-offset:6px}.map{width:100%;border:1px solid #ae8447}small{color:#b8afa0;display:block}@media(max-width:560px){main{padding:0 14px 40px}.party{grid-template-columns:1fr 1fr}body{font-size:16px}}@media print{body{background:white;color:black}header{background:#111}h2,h3,strong,b,td:first-child,th,small{color:#654920}section{break-inside:avoid}nav{display:none}}
+</style></head><body>
+<header><h1>Ladies &amp; Gentlemen</h1><p>Table guide &nbsp; ◆ &nbsp; Foundry VTT 14 &nbsp; ◆ &nbsp; v0.3.0</p><nav><a href='rulebook.html'>Field manual</a><a href="#install">Installation</a><a href="#agents">Agents</a><a href="#magic">Mediums</a><a href="#combat">Combat</a><a href="#gm">GM tools</a></nav></header>
+<main>
+<section id="install"><h2>Open the inn</h2>
+<p><b>Updating from v0.1.0?</b> Back up your world and close Foundry. Move the old system folder outside <code>Data\systems</code>, then extract the new version there. Keep your existing world. The system ID and previous sheet fields are unchanged. You do not need to import the starter case again. Check the default ammunition and reach on your existing weapons before the first scene.</p>
+<ol><li>Close Foundry. Create <code>Data/systems/ladies-and-gentlemen</code> in your Foundry data folder. Extract the archive directly into it.</li>
+<li>Check that <code>ladies-and-gentlemen\system.json</code> sits directly inside that systems folder. If the extraction created an extra wrapper folder, move the inner <code>ladies-and-gentlemen</code> folder up one level.</li>
+<li>Restart Foundry VTT 14 and create a new world. Choose <b>Ladies &amp; Gentlemen</b> as the game system. No modules or online manifest are needed. Keep your existing worlds on their current systems.</li>
+<li>Enter as GM. On the bottom dashboard choose <b>GM → Starter case</b>. Confirm the import, then choose <b>GM → Maps → The Grand Foyer → Activate for everyone</b>. Read <b>GM notes</b> before the players join.</li>
+<li>In the Actors directory, right-click each Agent and configure ownership. Grant Owner to the intended player. Assign that Agent as their character in Foundry’s user configuration. Keep the mystery journal private.</li></ol>
+<p>The starter maps have full visibility. Configure walls, lights, token vision and fog in Foundry before play if your group wants hidden rooms. Importing the starter case is optional.</p></section>
+<section id="agents"><h2>The Agents</h2><div class="party">
+<div><img src="assets/token-0.png" alt="">Evelyn Ward<small>Investigator</small></div>
+<div><img src="assets/token-1.png" alt="">Arthur Hayes<small>Enforcer</small></div>
+<div><img src="assets/token-2.png" alt="">Vivian Bell<small>Medium</small></div>
+<div><img src="assets/token-3.png" alt="">Silas Reed<small>Scholar</small></div></div>
+<p>To build your own, create an Actor of type <b>Agent</b>. Choose a class, edit the scores and add equipment. The Medium class unlocks powers. Other class names describe the Agent’s role. You set their skills individually. Changes save when you leave the field.</p>
+<p><b>Monster</b> sheets record species, habitat, instincts and weaknesses. <b>Entity</b> sheets track an anchor, bane, manifestations and powers. <b>NPC</b> sheets record affiliation, occupation, disposition and motives.</p>
+<h3>On the dashboard</h3>
+<p>Select a token to load its sheet and scores. Click its portrait to open the sheet. Click HP, SAN or FP to adjust a resource. Drag the title to move the dashboard, double-click to recenter, or use the chevron to collapse it. <b>Shift + L</b> hides or shows the dashboard. The small grid toggles the native macro bar.</p>
+<h3>Roll a check</h3>
+<p>In Skills, select a skill, difficulty and bonus or penalty. Click <b>Roll D100</b>. Roll at or below the displayed target. Regular uses the full score, Hard uses half and Extreme uses one fifth, rounded down. A successful 1 is critical and 100 is a fumble. A bonus or penalty supplies up to two extra tens dice. All candidates share the units die. Keep the lowest for a bonus and the highest for a penalty. Double zero counts as 100.</p>
+<p>For example, Vivian has Channeling 75. A Hard check requires 37 or lower. A 28 succeeds. To use a power and spend Focus, choose the power itself in Powers. A plain Channeling roll only checks the skill.</p></section>
+<section id="magic"><h2>Mediums and the veil</h2>
+<p>Each power spends Focus on the attempt. Chat shows the outcome and the effect on success. The GM resolves movement, clues, wards and conditions at the table. Apply changes to tokens and scores after narration.</p>
+<table><thead><tr><th>Power</th><th>FP</th><th>On success</th></tr></thead><tbody>
+<tr><td>Telekinesis</td><td>2</td><td>Move a loose object up to 25 lb within 30 ft by up to 15 ft. A Hard success can move a willing or unresisting figure 5 ft instead.</td></tr>
+<tr><td>Kinetic Pulse</td><td>3</td><td>Deal 1d6+1 within 30 ft. A Hard success also pushes the target 5 ft.</td></tr>
+<tr><td>Psychometry</td><td>1</td><td>Read a memory by touching a possession.</td></tr>
+<tr><td>Spirit Sight</td><td>2</td><td>Sense a spirit or trace within 30 ft for the scene.</td></tr>
+<tr><td>Veil Ward</td><td>2</td><td>Reduce the next hit by 3 before your next turn.</td></tr>
+<tr><td>Binding Thread</td><td>3</td><td>Hold an entity within 20 ft until your next turn unless it passes Willpower.</td></tr>
+</tbody></table>
+<p>Under Abilities, use <b>New power</b> to write your own effect and cost. A full night in a safe place restores Focus to its maximum. Adjust it manually.</p></section>
+<section id="combat"><h2>Shooting and fighting</h2>
+<p>Select your own token, target one opponent, and open <b>Combat</b> on the dashboard. Choose Quick or Tactical. The choice stays with your user in this browser. Both modes draw from the same weapons, skills and ammunition. Change modes at any time.</p>
+<table><thead><tr><th>Mode</th><th>Use it when</th><th>What happens</th></tr></thead><tbody>
+<tr><td>Quick</td><td>One shot or one ordinary strike is enough.</td><td>Choose <b>Shoot</b> or <b>Fight</b> to roll immediately. The map supplies the distance. Quick assumes open ground and no extra dice.</td></tr>
+<tr><td>Tactical</td><td>Cover, aim or a special maneuver matters.</td><td>Preview the final target, bonus or penalty dice, damage and ammunition. Press <b>Roll D100</b> to commit. Closing the dialog spends nothing.</td></tr></tbody></table>
+<h3>Start a fight</h3>
+<ol><li>The GM selects the participants and uses <b>GM → Add to combat → Start</b>. Highest Dexterity acts first. A percentile roll breaks ties.</li>
+<li>Each turn gives you up to 25 ft of movement and one action. An attack, reload, recovery, power or escape attempt costs one action. A rapid pair is one action. The GM tracks turns, movement, cover, line of sight and action costs.</li>
+<li>The target’s owner or the GM can react in the attack’s chat card before the GM resolves it. Use the buttons on that card for an opposed check. The separate <b>Test Dodge</b> button only rolls a skill.</li>
+<li>The GM clicks <b>Resolve</b>, reviews the outcome, and enters any damage reduction, such as 3 for a Veil Ward. Confirm to update the affected sheet. At 0 HP the character is down. The GM skips the turn or marks them defeated. A successful First Aid check can restore 1d4 HP once per scene. Roll a D4 in Dice and use Vitals for the recovery.</li>
+<li>Resolve attacks in order before clicking <b>Next turn</b>. The GM ends the encounter when the conflict is over.</li></ol>
+<h3>Prepare a weapon</h3>
+<p>Open <b>Combat</b> on the sheet. Edit the signature weapon or add separate weapons. Select <b>Firearms</b> for a ranged weapon. Other attack skills use close combat. There is always an unarmed option. On the dashboard choose the readied firearm and close weapon independently. A sheet attack opens Tactical even if the dashboard uses Quick.</p>
+<p>A firearm has loaded rounds, capacity, spare rounds and a normal range. Defaults are 6 loaded, 6 capacity, 18 spare and 30 ft. <b>Reload</b> draws only enough to fill the weapon and stops if you run out of spares. Each weapon tracks its own supply. Edit the weapon’s sheet to restock it. Close weapons default to 5 ft reach. Use damage such as <code>1d8</code> or <code>2d6+1</code>.</p>
+<h3>Shooting</h3>
+<table><thead><tr><th>Action</th><th>Rounds</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Single shot</td><td>1</td><td>One check at the range target.</td></tr>
+<tr><td>Aimed shot</td><td>1</td><td>Gain one bonus die and give up movement this turn.</td></tr>
+<tr><td>Rapid pair</td><td>2</td><td>Two checks against the same target. Each takes one penalty die. Each hit rolls its own damage.</td></tr>
+</tbody></table>
+<p>Use a Regular check within normal range, Hard up to twice that distance, and Extreme up to four times that distance. Beyond that the shot is blocked. Partial cover gives one penalty die and heavy cover gives two. Full cover prevents a shot. Set cover yourself. Bonus and penalty dice cancel, then cap at two in either direction. Shots spend ammunition on hits and misses.</p>
+<p><b>Example.</b> Evelyn has Firearms 75. Her revolver’s normal range is 30 ft. At 45 ft she needs 37 or less. She aims from a stationary position, cancelling the penalty from partial cover. She rolls 28 and deals 5 damage. A Regular Dodge cannot stop her Hard success. A Hard Dodge can.</p>
+<h3>Close combat</h3>
+<table><thead><tr><th>Action</th><th>On a hit</th></tr></thead><tbody>
+<tr><td>Strike</td><td>Roll normal weapon damage. Unarmed damage defaults to 1d4.</td></tr>
+<tr><td>Heavy blow</td><td>Take one penalty die. Add 3 damage on a hit.</td></tr>
+<tr><td>Grapple</td><td>Apply Grappled instead of damage. The target cannot move away until released. Use <b>Escape</b> to make a Strength check and clear the condition on success.</td></tr>
+<tr><td>Disarm</td><td>Take one penalty die. On a hit apply Disarmed instead of damage. Choose Unarmed until you spend an action on <b>Recover</b>.</td></tr></tbody></table>
+<p>The GM handles forced movement or release on the map. Edit Condition on the Dossier to remove a condition manually. Keep multiple conditions separated by commas.</p>
+<h3>One reaction per round</h3>
+<p>Compare grades from low to high — Regular, Hard, Extreme and Critical. <b>Dodge</b> cancels a hit of equal or lower grade. A single Dodge is tested against both shots in a rapid pair. A critical hit cannot be stopped by Dodge or Fight back.</p>
+<p><b>Fight back</b> is available against a close attack, even a miss. The defender uses their readied close weapon. They must beat the attacker’s grade to deal damage to the attacker instead. The attacker wins a tie. If both fail, neither takes damage.</p>
+<p>Once the combat tracker is running, a reaction is spent when you roll, even on failure. Outside combat the GM tracks reaction limits. Use public rolls for shared defense. Private or blind attacks restrict who can see the card. For a GM-only roll, the GM can react for a defender. Complete any private resolution manually if the GM cannot see it.</p>
+<h3>Distance and manual rolls</h3>
+<p>Distance follows the map’s grid between token centers in feet, meters or yards. Set the distance band manually in Tactical for unusual maps, large creatures or vertical differences. Tactical can also roll without a token. In that case handle reactions and HP manually. Quick requires one target and a measurable position.</p></section><section id="gm"><h2>Running the table</h2>
+<img class="map" src="assets/foyer.png" alt="The Grand Foyer with a red carpet, a library and a bar">
+<p>Use <b>Maps</b> to preview, activate or configure a scene. Use <b>Tokens</b> to center, hide, reveal, configure or duplicate a token. Drag new actors from the directory to the canvas. Agents share stats across scenes. Monsters, Entities and NPCs use independent token copies by default. Duplicating a linked Agent still uses the same sheet.</p>
+<p>The six-segment Midnight clock is a GM counter for each scene. Advance it when the party spends time or makes noise. At six, introduce a complication and reduce the clock. The clock never changes the scene by itself.</p>
+<p>To use the included artwork, click a portrait and browse <code>systems/ladies-and-gentlemen/assets</code>. Look for <code>portrait-0.png</code> through <code>portrait-8.png</code> and matching brass or crimson token frames. Change existing token images from token configuration.</p>
+<h3>Optional script macros</h3><p>Use a Foundry script macro with a selected token you own. These examples open a check dialog.</p><p><code>await game.system.api.roll(canvas.tokens.controlled[0]?.actor, "spot")</code></p>
+<p><code>await game.system.api.roll(canvas.tokens.controlled[0]?.actor, "channel", {power:"tele"})</code></p>
+<p>Run one attack from a script macro. The first example uses Quick and the second opens Tactical.</p><p><code>await game.system.api.attack(canvas.tokens.controlled[0]?.actor, {kind:"shoot", quick:true})</code></p><p><code>await game.system.api.attack(canvas.tokens.controlled[0]?.actor, {kind:"fight", quick:false})</code></p></section></main></body></html>

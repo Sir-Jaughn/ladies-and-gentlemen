@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ladies &amp; Gentlemen · Field Manual</title><style>body{background:#101113;color:#e8dcc4;margin:auto;padding:4vw;max-width:850px;font:18px/1.6 Georgia}header{position:sticky;top:0;background:#101113;padding:1em 0;border-bottom:1px solid #997749}input,select{padding:10px;background:#252429;color:#e5ce98;border:1px solid #956d36;width:48%}h1,h2{font-weight:400;color:#e5ce98}article{scroll-margin-top:100px;border-bottom:1px solid #454544;padding:1em 0}table{width:100%;border-collapse:collapse;margin:2em 0}td,th{padding:4px 10px;text-align:left;border-bottom:1px solid #645337}th{color:#e5ce98}@media print{header{display:none}*{color:black!important;background:white!important}}</style>
+<h1>Ladies &amp; Gentlemen · Field Manual</h1><header><input placeholder="Search rules" type="search"><select aria-label="Chapter"></select></header><main></main>
+<script type="module">
+import {chapters,tables} from './book.mjs'
+const q=document.querySelector('input'),s=document.querySelector('select'),m=document.querySelector('main')
+s.add(new Option('Go to chapter',''))
+chapters.forEach(([t,...body],i)=>{
+ s.add(new Option((i+1)+' · '+t,i+1))
+ const a=document.createElement('article')
+ a.id='ch'+(i+1)
+ const title=document.createElement('h2')
+ title.textContent=(i+1)+' · '+t
+ a.append(title)
+ body.forEach(line=>{const p=document.createElement('p');p.textContent=line;a.append(p)})
+ if(i===29)for(const data of tables){const table=document.createElement('table')
+ data.forEach((row,r)=>{const tr=table.insertRow();for(const v of row){const d=document.createElement(r?'td':'th');d.textContent=v;tr.append(d)}});a.append(table)}
+ m.append(a)
+})
+q.oninput=()=>{for(const a of m.children)a.hidden=!a.textContent.toLowerCase().includes(q.value.toLowerCase())}
+s.onchange=()=>{q.value='';q.oninput();document.getElementById('ch'+s.value)?.scrollIntoView()}
+</script></html>

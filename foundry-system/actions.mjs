@@ -1,0 +1,117 @@
+import {effect} from './operations.mjs'
+import {attack} from './combat.mjs'
+import {ID,skills,powers,gifted,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
+const busy=new Set()
+export class LngPercentile extends foundry.dice.Roll{
+ get outcomes(){return faces(this.dice[0].results.map(r=>r.result))}
+ _evaluateTotal(){const list=this.outcomes;return list.length?(this.options.penalty?Math.max(...list):Math.min(...list)):0}
+ async _evaluate(options){await super._evaluate(options);this._total=this._evaluateTotal();return this}
+ _evaluateSync(options){super._evaluateSync(options);this._total=this._evaluateTotal();return this}
+ async _prepareChatRenderContext(options={}){
+ const ctx=await super._prepareChatRenderContext(options)
+ if(!options.isPrivate)ctx.formula='D100 · '+(this.options.penalty?'Penalty':'Bonus')+' · '+this.outcomes.join(' / ')
+ return ctx
+ }
+}
+export async function roll(a,key,params={}){
+ if(!a?.isOwner)return warn('Select an actor you own.')
+ if(params.attack)return attack(a,{id:params.item||'main',quick:params.quick})
+ if(busy.has(a.uuid))return warn('Finish the current roll first.')
+ busy.add(a.uuid)
+ try{
+ const s=a.system
+ const item=params.item?a.items.get(params.item):null
+ const power=params.power?powers[params.power]:item?.type==='power'?{name:item.name,...item.system.toObject()}:null
+ if(power&&!gifted(a))return warn('Only Mediums and Entities can channel powers.')
+ if(!s.health.value&&key!=='san')return warn('This character is down. Restore HP before acting.')
+ let damage=power?.damage||'',cost=power?.cost||0
+ const code=params.power||params.item
+ if(power){
+ key=power.skill||'channel'
+ if(s.effects?.['cool'+code])return warn('This ability is cooling down.')
+ if(power.healing&&!damageOK(power.healing))return warn('Invalid healing dice.')
+ if(power.sanityCost>s.sanity.value)return warn('Insufficient Sanity.')
+ }
+ const [name,rating]=statsFor(a)[key],title=power?.name||name
+ if(damage&&!damageOK(damage))return warn('Use a damage formula such as 1d6+2.')
+ if(cost>s.focus.value)return warn('Not enough Focus for this power.')
+ const target=Array.from(game.user.targets||[])[0]
+ const config=params.quick?params:await input(title+' · '+rating+'%',`<p>${esc(a.name)} · ${esc(name)} ${damage?' · '+esc(damage):''}</p>
+ ${target?'<p>Target · '+esc(target.name)+'</p>':''}
+ ${power?'<p>'+esc(power.desc)+'</p><p>Spend '+cost+' Focus on this attempt.</p>':''}
+ <div class="form-group"><label>Difficulty</label><select name="diff"><option value="1">Regular · ${rating}%</option><option value="2">Hard · ${Math.floor(rating/2)}%</option><option value="5">Extreme · ${Math.floor(rating/5)}%</option></select></div>
+ <div class="form-group"><label>Bonus / penalty</label><select name="mod">${options([[-2,'2 penalty dice'],[-1,'1 penalty die'],[0,'Normal'],[1,'1 bonus die'],[2,'2 bonus dice']],0)}</select></div>`,'Roll D100')
+ if(!config)return
+ if(power)config.diff=Math.max(+config.diff||1,power.difficulty||1)
+ const mod=clamp(Math.trunc(+config.mod||0),-2,2),diff=[1,2,5].includes(+config.diff)?+config.diff:1
+ if(cost){if(a.system.focus.value<cost)return warn('Not enough Focus.');await a.update({'system.focus.value':a.system.focus.value-cost})}
+ const Roll=foundry.dice.Roll,roll=mod?new LngPercentile((2+Math.abs(mod))+'d10',{},{penalty:mod<0}):new Roll('1d100')
+ await roll.evaluate({allowInteractive:game.settings.get('core','messageMode')!=='blind'})
+ const values=mod?roll.outcomes:[roll.total]
+ const r=resolve(rating,diff,mod,values)
+ if(power){
+  const patch={},loss=(power.sanityCost||0)+(r.n===100?1:0)
+  if(loss)patch['system.sanity.value']=Math.max(0,s.sanity.value-loss)
+  if(r.n===1&&r.success&&params.power)patch['system.focus.value']=Math.min(s.focus.max,s.focus.value+1)
+  if(power.cooldown&&game.combat?.started)patch['system.effects.cool'+code]=effect('Cooldown · '+power.name,power.cooldown)
+  if(r.success&&(power.rounds||params.power==='sight'))patch['system.effects.'+code]=effect(power.name,power.rounds||0)
+  if(Object.keys(patch).length)await a.update(patch)
+  if(r.success&&power.healing){const healing=await new Roll(power.healing).evaluate();await healing.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor:a}),flavor:'Healing · GM applies'})}
+ }
+ const mode=game.settings.get('core','messageMode'),speaker=foundry.documents.ChatMessage.getSpeaker({actor:a})
+ const card=`<div class="lng-card"><small>${esc(a.name)} · ${esc(name)}</small><h3>${esc(title)}</h3><strong class="${r.success?'pass':'miss'}">${r.n} / ${r.target} · ${r.label}</strong>
+ ${mod?'<p>Shared units · '+values.join(' / ')+'</p>':''}
+ ${target?'<p>Target · '+esc(target.name)+'</p>':''}${cost?'<p>−'+cost+' Focus</p>':''}
+ ${power?'<p>'+esc([!r.success?power.failure:'',r.n===100?power.backlash:r.n===1&&r.success?power.critical:'',power.sanityCost?'Sanity cost '+power.sanityCost:''].filter(Boolean).join(' · '))+'</p>':''}
+ ${power&&r.success?'<p>'+esc(power.desc)+'</p>':''}
+ ${r.success&&damage?'<p>Damage follows. Resolve defenses before applying it.</p>':''}</div>`
+ await roll.toMessage({speaker,content:card,flags:{[ID]:{check:{...r,key,values}}}},{messageMode:mode})
+ if(r.success&&damage){
+ const wound=await new Roll(damage).evaluate({allowInteractive:mode!=='blind'})
+ await wound.toMessage({speaker,flavor:esc(title)+' · Damage'+(target?' · '+esc(target.name):'')},{messageMode:mode})
+ }
+ return r
+ }finally{busy.delete(a.uuid)}
+}
+export async function raw(a,sides=100){
+ if(![4,6,8,10,12,20,100].includes(+sides))return
+ const r=await new foundry.dice.Roll('1d'+Number(sides)).evaluate({allowInteractive:game.settings.get('core','messageMode')!=='blind'})
+ return r.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker(a?{actor:a}:{}),flavor:'Ladies & Gentlemen · D'+sides},{messageMode:game.settings.get('core','messageMode')})
+}
+export async function adjust(a){
+ if(!a?.isOwner)return warn('Select a token you own.')
+ const form=await input(a.name+' · Adjust resources',`<div class="form-group"><label>Resource</label><select name="track"><option value="health">Hit points</option><option value="sanity">Sanity</option><option value="focus">Focus</option></select></div><div class="form-group"><label>Change</label><input type="number" name="delta" min="-999" max="999" step="1" value="-1" required></div><p>Use a negative amount for damage or a positive amount to recover.</p>`,'Apply')
+ if(!form||!['health','sanity','focus'].includes(form.track)||!Number.isInteger(+form.delta))return
+ const t=a.system[form.track]
+ await a.update({['system.'+form.track+'.value']:clamp(t.value+Number(form.delta),0,t.max)})
+}
+export async function useItem(a,id){
+ const item=a.items.get(id)
+ if(!item||!a.isOwner)return
+ if(item.type==='gear'){
+ if(item.system.quantity<1)return warn('No uses remaining.')
+ if(await dialogs().confirm({window:{title:item.name},content:'<p>'+esc(item.system.desc)+'</p><p>Spend one use?</p>',rejectClose:false}))await item.update({'system.quantity':item.system.quantity-1})
+ }else return roll(a,item.system.skill,{item:id,attack:item.type==='weapon'})
+}
+export async function combatAction(action){
+ if(!game.user.isGM||!canvas.ready)return warn('Open a scene as Game Master first.')
+ let c=game.combat
+ const scene=canvas.scene
+ if(c&&c.scene?.id!==scene.id)c=game.combats.find(x=>x.scene?.id===scene.id&&x.active)
+ if(action==='join'){
+ const tokens=canvas.tokens.controlled.filter(t=>t.actor)
+ if(!tokens.length)return warn('Select one or more tokens on the map first.')
+ if(!c)c=await foundry.documents.Combat.create({scene:scene.id,active:true})
+ const data=tokens.filter(t=>!c.combatants.some(b=>b.tokenId===t.id)).map(t=>({tokenId:t.id,sceneId:scene.id,actorId:t.actor.id,hidden:t.document.hidden}))
+ if(data.length)await c.createEmbeddedDocuments('Combatant',data)
+ return ui.notifications.info(data.length+' combatants added.')
+ }
+ if(!c)return warn('Add tokens to combat first.')
+ if(action==='start'){
+ if(!c.combatants.size)return warn('Add combatants first.')
+ await c.rollAll({updateTurn:false})
+ if(!c.started)await c.startCombat()
+ }else if(action==='next'&&c.started)await c.nextTurn()
+ else if(action==='end')await c.endCombat()
+}
+
