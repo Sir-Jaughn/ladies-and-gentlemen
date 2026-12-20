@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
-    "postbuild": "node ../tests/portal.mjs",
+    "postbuild": "node ../tests/portal.mjs --ci",
+    "test:portal": "node ../tests/portal.mjs",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

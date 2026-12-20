@@ -1,0 +1,106 @@
+// Runs inside the isolated portal test frame. Exercise real sheet and HUD modules
+// with a small stand-in for the licensed Foundry host, using the exported document.
+export async function exerciseTable(sheet,check,wait){
+ const base='/systems/ladies-and-gentlemen/'
+ document.querySelector('#root').hidden=true
+ for(const style of document.querySelectorAll('link[rel=stylesheet]'))style.disabled=true
+ const manifest=await (await fetch(base+'system.json')).json()
+ const portal=await (await fetch('system.json')).json()
+ check(manifest.version===portal.version,'Portal and system version mismatch')
+ await Promise.all(manifest.styles.map(path=>new Promise((resolve,reject)=>{
+  const link=document.createElement('link')
+  link.href=base+path;link.rel='stylesheet';link.onload=resolve;link.onerror=()=>reject(Error(path))
+  document.head.append(link)
+ })))
+ const chat=[],notes=[],inputs=[]
+ class Roll{
+  async evaluate(){this.total=1;return this}
+  async toMessage(m){chat.push(m)}
+ }
+ class Base{
+  async _prepareContext(){return {}}
+  async _onRender(){}
+  async render(){
+   const ctx=await this._prepareContext({})
+   this.element.innerHTML='<div class="lng lng-sheet">'+ctx.body+'</div>'
+   await this._onRender(ctx,{})
+  }
+ }
+ window.foundry={applications:{api:{HandlebarsApplicationMixin:x=>x,DialogV2:{input:async()=>inputs.shift()}},sheets:{ActorSheetV2:Base,ItemSheetV2:Base}},
+  dice:{Roll},documents:{ChatMessage:{getSpeaker:()=>({})}}}
+ window.ui={notifications:{info:m=>notes.push(m),error:m=>{throw Error(m)},warn:m=>{throw Error(m)}}}
+ window.CONST={TOKEN_DISPLAY_MODES:{}}
+ const actor={...sheet,uuid:'Actor.test',id:'test',isOwner:true,prototypeToken:{texture:{src:'/'+sheet.token}}}
+ actor.img='/'+sheet.img
+ actor.items.forEach((i,j)=>i.id=String(j))
+ actor.items.get=id=>actor.items.find(i=>i.id===id)
+ actor.update=async patch=>{
+  for(const [path,value] of Object.entries(patch)){
+   const keys=path.split('.'),last=keys.pop()
+   keys.reduce((o,k)=>o[k],actor)[last]=value
+  }
+ }
+ window.game={world:{id:'test'},user:{id:'tester',isGM:false,character:actor},actors:{get:()=>actor,contents:[actor]},settings:{get:()=> 'public'}}
+ const flags={}
+ window.canvas={ready:true,tokens:{controlled:[]},scene:{name:'Test room',getFlag:(_,k)=>flags[k],update:async patch=>{for(const [k,v] of Object.entries(patch))flags[k.split('.').pop()]=v}}}
+ const board=document.createElement('canvas')
+ board.id='board';document.body.append(board)
+ const {Dossier}=await import('/systems/ladies-and-gentlemen/sheets.mjs')
+ const sheetView=actor.sheet=new Dossier()
+ sheetView.isEditable=true;sheetView.actor=actor
+ const root=sheetView.element=document.createElement('div')
+ root.className='lng-window';root.style.cssText='height:720px;width:min(860px,100%)'
+ document.body.append(root)
+ const field=s=>root.querySelector(s)
+ await sheetView.render()
+ check(field('.lng-title').readOnly&&!field('[data-action=editImage]'),'Play mode locks identity')
+ field('[data-lng=mode]').click()
+ await wait(()=>field('[data-action=editImage]')&&!field('.lng-title').readOnly,'Edit mode')
+ field('[data-lng=mode]').click()
+ await wait(()=>field('.lng-title').readOnly,'Play mode')
+ field('[data-lng=tab][data-arg=skills]').click()
+ await wait(()=>field('[data-find]'),'Skills tab')
+ check(field('[name="system.skills.channel"]').readOnly&&!field('[data-find]').readOnly,'Editable search and locked ratings')
+ check(field('[data-lng=addSkill]').hidden,'Hide destructive changes in play')
+ const search=field('[data-find]')
+ search.value='Channeling';search.dispatchEvent(new Event('input'))
+ const channel=field('[data-lng=check][data-arg=channel]')
+ check(!channel.disabled&&!channel.closest('.lng-ability').hidden,'Channeling available')
+ inputs.push({diff:1,mod:0})
+ channel.click()
+ await wait(()=>chat.length===1,'D100 card')
+ check(chat[0].content.includes('data-result="critical"')&&chat[0].content.includes('Channeling'),'Skill roll result')
+ root.hidden=true
+ const {initHUD,refresh}=await import('/systems/ladies-and-gentlemen/dashboard.mjs')
+ initHUD()
+ const hud=document.querySelector('#lng-dashboard'),action=(name,arg)=>hud.querySelector('[data-lng="'+name+'"]'+(arg?'[data-arg="'+arg+'"]':''))
+ check(!action('page','gm')&&action('check','channel'),'Player HUD and favorite')
+ action('page','powers').click()
+ await wait(()=>action('power','tele'),'Telekinesis shortcut')
+ const focus=actor.system.focus.value
+ inputs.push({diff:1,mod:0})
+ action('power','tele').click()
+ await wait(()=>chat.length===2,'Gift roll')
+ check(actor.system.focus.value===focus-2,'Gift cost deducted once')
+ action('page','pack').click()
+ await wait(()=>action('gear')&&hud.querySelector('.lng-held'),'Ready equipment')
+ inputs.push({scale:115,opacity:70,slots:2})
+ action('zoom').click()
+ await wait(()=>Number(hud.style.zoom)===1.15,'Dashboard settings')
+ action('page','skills').click()
+ await wait(()=>hud.querySelectorAll('.lng-pins button').length===2,'Pinned skill limit')
+ check(Object.values(actor.system.favorites).filter(Boolean).length===5,'Hidden pins preserved')
+ game.user.isGM=true;refresh()
+ await wait(()=>action('page','gm'),'GM tab')
+ action('page','gm').click()
+ await wait(()=>action('secret')&&action('roster')&&action('evidence'),'GM controls')
+ action('secret').click()
+ await wait(()=>notes.length===1,'Private roll')
+ check(chat.length===2,'Private rolls stay out of chat')
+ inputs.push({effect:'fog',clues:3})
+ action('desk').click()
+ await wait(()=>document.querySelector('#lng-air[data-effect=fog]')&&action('desk').textContent.includes('3 clues'),'Clue and mist settings')
+ inputs.push({effect:'clear',clues:3})
+ action('desk').click()
+ await wait(()=>!document.querySelector('#lng-air'),'Clear atmosphere')
+}

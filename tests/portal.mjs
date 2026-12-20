@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 
+if(process.argv.includes('--ci')&&!process.env.GITHUB_ACTIONS)process.exit(0)
 const chrome=[process.env.CHROME_PATH,process.env.CHROME_BIN,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -19,8 +20,9 @@ if(!chrome){
   process.exit(0)
 }
 const root=fileURLToPath(new URL('../website/dist/',import.meta.url))
+const system=fileURLToPath(new URL('../foundry-system/',import.meta.url))
 const base='/ladies-and-gentlemen/'
-const types={'.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.html':'text/html'}
+const types={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.html':'text/html'}
 function exercise(){
  const q=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
  const original=window.fetch.bind(window)
@@ -134,6 +136,10 @@ function exercise(){
    check(q('.entry .stamp')?.textContent==='PH','Cebu branch')
    await route('bulletin','.opening-edition')
    fits('Gazette')
+   await route('home','.hero')
+   fits('Home page')
+   const {exerciseTable}=await import('/table-browser.mjs')
+   await exerciseTable(sheet,check,wait)
    finish()
   }catch(e){finish(location.hash+' '+e.message+' '+(q('[role=alert]')?.textContent||''))}
  })
@@ -157,6 +163,15 @@ async function run(width){
    return
   }
   if(path===base)return html(entry)
+  if(path==='/table-browser.mjs'){
+   response.writeHead(200,{'Content-Type':'text/javascript'})
+   return response.end(readFileSync(new URL('./table-browser.mjs',import.meta.url)))
+  }
+  const modulePath=/^\/systems\/ladies-and-gentlemen\/((?:assets\/|maps\/)?[\w.-]+\.(?:mjs|css|svg|json|png|woff2))$/.exec(path)
+  if(modulePath&&existsSync(join(system,modulePath[1]))){
+   response.writeHead(200,{'Content-Type':types[extname(path)]})
+   return response.end(readFileSync(join(system,modulePath[1])))
+  }
   const file=resolve(root,decodeURIComponent(path.slice(base.length)))
   if(path.startsWith(base)&&file.startsWith(resolve(root)+sep)&&existsSync(file)){
    response.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'})
@@ -170,7 +185,7 @@ async function run(width){
   browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
-  console.log('Passed at '+width+'px · creation, skills, journal, save, JSON and PNG, dashboard, collection, manual, bestiary, atlas and gazette')
+  console.log('Passed at '+width+'px · creation, skills, journal, save, JSON and PNG, dashboard, collection, manual, bestiary, atlas, gazette, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
   if(browser?.pid&&browser.exitCode===null&&browser.signalCode===null){const ended=once(browser,'exit');browser.kill();await ended}
