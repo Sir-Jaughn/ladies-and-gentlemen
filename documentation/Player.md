@@ -1,8 +1,18 @@
 # Agent field guide
 
+## Getting around the Grand Registry
+
+**Dashboard** lets you switch assignments and resume a draft. **My Dossiers** holds the searchable register, JSON import and export. Character creation saves a draft as you go. Finish all six chapters and use **Save sheet** to file the dossier. Until then, keep the same browser and account.
+
+The website opens a saved sheet for reading. **Edit sheet** changes its fields. Stars pin skills and checks mark them for a GM review. The Journal records agreed changes, talents, allies and rivals. Save before leaving. **More → Service card** creates a printable keepsake with your character portrait and branch. **Export JSON** includes notes and inventory for Foundry.
+
+On the Foundry sheet use **Edit** to change fields and **Done** to return to play. Roll by clicking a skill name. Selecting **Gear** on the dashboard gives access to ready weapons, ammunition and favorite items. The sliders adjust dashboard size, opacity and how many pinned skills appear. Drag a pin to change its order.
+
+In the Compendium, choose **Compare +** in two entries, close the entry and choose **Compare entries**. In the Bestiary use **Field notes** to track discoveries. The full public catalogue remains accessible in Browse. Reading progress, bookmarks and personal discoveries stay in the current browser.
+
 ## First evening at the inn
 
-Open [My Dossiers](https://sir-jaughn.github.io/ladies-and-gentlemen/#characters) and choose **Create a character**. Choose a calling and portrait. A Medium can channel. An Investigator starts with the ordinary kit. Follow the guided steps and select **Confirm & open dossier**, review characteristics and equipment, then **Save sheet**.
+Open [My Dossiers](https://sir-jaughn.github.io/ladies-and-gentlemen/#characters) and choose **Create an Agent**. Choose a calling and portrait. A Medium can channel. An Investigator starts with the ordinary kit. Follow the guided steps and select **Confirm & open dossier**, review characteristics and equipment, then **Save sheet**.
 
 Guests save locally to this browser. Clearing site data removes local files. Export a JSON before switching browser, account or device. For a cloud roster, register under Sign in, verify your address and log in. Import the local JSON and save. A local save never silently uploads your roster.
 

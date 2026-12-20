@@ -6,7 +6,7 @@ export const version=manifest.version
 import React,{useState,useRef} from 'react'
 import {Sound} from './Collection.jsx'
 import {site,repo} from '../services/database.js'
-export const pages={home:'Home',dashboard:'Dashboard',characters:'My Dossiers',map:'World Atlas',create:'Character Creation',sheet:'Character Sheet',rules:'Rulebook',compendium:'Compendium',bestiary:'Bestiary',case:'Case Files',evidence:'Evidence Board',archive:'World Archive',journal:'Journal',gm:'GM Panel',admin:'Admin Panel',downloads:'Downloads',news:'Patch Notes',login:'Account'}
+export const pages={home:'Home',dashboard:'Dashboard',characters:'My Dossiers',map:'World Atlas',create:'Character Creation',sheet:'Character Sheet',rules:'Rulebook',compendium:'Compendium',bestiary:'Bestiary',case:'Case Files',evidence:'Evidence Board',archive:'World Archive',journal:'Journal',gm:'GM Panel',admin:'Admin Panel',downloads:'Downloads',bulletin:'Agency gazette',news:'Patch Notes',login:'Account'}
 export const artFile=n=>import.meta.env.BASE_URL+'art/portrait-'+n+'.png'
 export function Clock(){return <span className="lg-clock" aria-hidden="true"/>}
 const numerals=['I','II','III','IV','V','VI']
@@ -60,6 +60,7 @@ export function Home({announcements}){
   const gallery=useRef(null)
   return <main tabIndex={-1} id="content">
     <section className="hero">
+      <div className="lamplight" aria-hidden="true"/><div className="mist" aria-hidden="true"/>
       <div className="intro">
         <div className="eyebrow">Blackwood <i aria-hidden="true">◆</i> 1932</div>
         <Wordmark/>
@@ -81,14 +82,14 @@ export function Home({announcements}){
       <div className="invitation"><small>Case file No. 01</small>
         <h2>The Thirteenth Chime</h2>
         <p>A room key lies on the empty reception desk. The night clerk swears its owner never checked in. Where will you look first?</p>
-        <a href="#case">Open the case <Mark name="arrow"/></a>
+        <div className="desk-links"><a href="#case">Open the case <Mark name="arrow"/></a><a href="#bulletin">Read the gazette <Mark name="arrow"/></a></div>
       </div>
       <div><small>Foundry VTT · D100</small><h2>Bring your Agent to the table</h2>
         <p>Save a dossier here, export it as JSON and import it into your Foundry game. You can start without an account.</p>
         <div className="desk-links"><a href="#rules/23">Transfer guide <Mark name="arrow"/></a><a href="#downloads">Get the system <Mark name="arrow"/></a></div>
       </div>
     </section>
-    {announcements&&<section className="inn-news"><h2>Agency notices</h2>{announcements}</section>}
+    {announcements&&<section className="inn-news">{announcements}</section>}
   </main>
 }
 function Downloads(){
@@ -124,8 +125,16 @@ export function Reference({page}){
  const library={
  archive:[['Blackwood','The private line to town has been disconnected for twenty years. On wet nights the receiver still rings.'],['Ladies & Gentlemen','Established in 1932, the inn offers meals, shelter and confidential assistance to guests with inexplicable problems.'],['The Agency','Agents keep their trade and travel under their own names. A stopped watch is the only credential the night staff will ask to see.'],['The Veil','Supernatural traces persist in objects long after their owners are gone. Mediums risk their own memories to read them.']],
  case:[['The Thirteenth Chime','Starter case · Locate a vanished guest. Begin at the foyer clock. Find a witness, identify what changed at midnight and return the guest before the next chime.']],
- news:[['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
+ news:[['0.7.0 · The Grand Registry','Six chapters now guide you through your first Agent. Carry a printable service card, record advancement and relationships, and review your kit in the illustrated catalogue. Open the Foundry desk to set shortcuts and adjust the dashboard. Back up your world before updating.'],['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
  if(page==='downloads')return <Downloads/>
+ if(page==='bulletin')return <article className="press-room opening-edition">
+  <div className="newshead"><small>Blackwood · October 1932 · No. 1</small><h2>The Blackwood Gazette</h2></div>
+  <div className="news-columns">
+   <section><small>From the port of Cebu</small><h3>Ferry bell heard at low tide</h3>
+    <div className="branch-plate" style={{backgroundImage:'url("'+import.meta.env.BASE_URL+'art/offices.png")',backgroundPosition:'100% 0%'}}/>
+    <p>The Cebu office reports a bell beneath its floorboards. The harbor master insists the ferry never left its berth. Nine passengers are still missing.</p><a href="#map/PH">Read the dispatch →</a></section>
+   <section><small>Local affairs</small><h3>One key left unclaimed</h3><p>A night clerk found a solitary key on the reception desk. The register contains no entry for the room it opens.</p><a href="#case">Read the briefing →</a></section>
+  </div></article>
  const entries=library[page]
  if(!entries)return null
  const matches=entries.filter(row=>row.join(' ').toLowerCase().includes(q.trim().toLowerCase()))

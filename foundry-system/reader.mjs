@@ -23,7 +23,10 @@ function values(e,k){
  return e.facts?.[k]
 }
 const callInfo=e=>e.group==='Callings'
+const plates=['Weapons','Ammunition','Armor','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals']
 function visual(e,art){
+ const n=plates.indexOf(e.group)
+ if(n>=0)return '<span aria-hidden="true" class="catalog-plate" style="background-image:url('+art+'catalog.png);background-position:'+((n%3)*50)+'% '+(Math.floor(n/3)*50)+'%"></span>'
  return e.portrait===undefined?emblem(e.group):'<img src="'+art+'portrait-'+e.portrait+'.png" alt="">'
 }
 const related=e=>index.filter(i=>i!==e&&i.item&&i.skills.some(k=>e.skills?.includes(k)||e.group==='Skills'&&e.key===k)).slice(0,4).map(x=>'<a class="taglet" href="'+url(x)+'">'+esc(x.name)+'</a>').join('')
@@ -47,11 +50,26 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  <div class="volume"><select class="narrow-genre" aria-label="Category">${choices.map(g=>'<option value="'+g+'">'+labels(g)+' ('+bookGroups[g].length+')</option>').join('')}</select>
  <div class="sect-head"><h3></h3><select aria-label="Skill category"><option value="">All skills</option>${Object.keys(groups).map(g=>'<option>'+g+'</option>').join('')}</select></div>
  <div class="links controlbar"><select aria-label="Layout" data-view><option>Cards</option><option>Compact</option><option>List</option></select><select aria-label="Collection" data-set><option>Browse</option><option>Bookmarks</option><option>Recent</option><option>Compare</option></select><select data-by aria-label="Filter by"><option value="">Filter by…</option>${fields.map(k=>'<option>'+k+'</option>').join('')}</select><select data-what hidden aria-label="Filter value"></select></div>
- <div class="volume-grid"></div></div></div><dialog class="page-leaf"><button class="shut" aria-label="Close entry">×</button><section></section></dialog>`
+ <div class="collection-status"></div><div class="volume-grid"></div></div></div><dialog class="page-leaf"><button class="shut" aria-label="Close entry">×</button><section></section></dialog>`
  const get=s=>el.querySelector(s),dialog=get('dialog'),section=get('section'),q=get('input'),sub=get('.sect-head select'),which=get('.narrow-genre')
  const starred=getPref('stars',[]),recent=getPref('recent',[]),compare=getPref('compare',[]),view=get('[data-view]'),set=get('[data-set]'),by=get('[data-by]'),what=get('[data-what]')
  view.value=getPref('view','Cards')
  let size=24
+ const clues=getPref('sightings',{})
+ const stage=e=>reports[e.key]?.stage||clues[e.key]||'Undiscovered'
+ const sheet=e=>page&&set.value==='Field notes'&&stage(e)!=='Fully researched'
+ const disclosed=e=>!sheet(e)?e:stage(e)==='Partially discovered'?
+  {...e,detail:'Record further evidence to reveal the full report.',facts:{Designation:e.facts.Designation},skills:[],tag:'Partial sighting'}:
+  {group:e.group,key:e.key,name:e.facts.Designation,description:reports[e.key]?.note||'Identify the subject during play.',detail:'The full file is sealed.',tag:stage(e)}
+ if(page){
+  set.add(new Option('Field notes','Field notes'))
+  if(Object.keys(reports).length)set.value='Field notes'
+ }
+ function comparison(rows){
+  const labels=[...new Set(rows.flatMap(r=>Object.keys(r.facts||{})))]
+  return '<div class="contrast-table" tabindex="0"><table><caption>Compare selected entries</caption><thead><tr><th>Entry</th>'+rows.map(r=>'<th><button data-entry="'+index.indexOf(r)+'">'+esc(r.name)+'</button><button data-drop="'+index.indexOf(r)+'" aria-label="Remove '+esc(r.name)+'">×</button></th>').join('')+'</tr></thead><tbody>'+
+   ['Description',...labels].map(k=>'<tr><th scope="row">'+esc(k)+'</th>'+rows.map(r=>'<td>'+esc(k==='Description'?r.description:r.facts?.[k]??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'
+ }
  const controls=()=>{get('[data-star]').textContent=starred.includes(url(current))?'★ Bookmarked':'☆ Bookmark';get('[data-compare]').textContent=compare.includes(url(current))?'Remove comparison':'Compare +'}
  function filters(){
  const k=by.value,options=[...new Set(index.flatMap(e=>String(values(e,k)||'').split(', ')).filter(Boolean))].sort()
@@ -61,8 +79,9 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  what.onchange=set.onchange=()=>{size=24;draw()}
  view.onchange=()=>{put('view',view.value);draw()}
  const remember=(key,category=group)=>history.replaceState(null,'','#'+(page?'bestiary':'compendium')+'/'+encodeURIComponent(category)+(key?'/'+encodeURIComponent(key):''))
- function open(e){
- current=e
+ function open(source){
+ const e=disclosed(source)
+ current=source
  remember(e.key,e.group)
  put('recent',[url(e),...getPref('recent',[]).filter(k=>k!==url(e))].slice(0,24))
  const kit=callInfo(e)?career(e.name):null,p=e.power?powers[e.key]:null
@@ -72,16 +91,19 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  ${kit?'<h4>Starter equipment</h4><div class="links">'+e.kit.map(k=>{const item=index.find(x=>x.key===k&&x.item);return '<a class="taglet" href="'+url(item)+'">'+esc(item.name)+'</a>'}).join('')+'</div><p>Optional career training adds 20 points to the first two skills and 10 to the next three, up to 99.</p>':''}
  ${p?'<h4>Channeling · Regular</h4><p>'+esc([p.failure,p.critical,p.backlash].join(' '))+'</p>':''}
  ${facts(e)}
- ${!kit&&related(e)?'<h4>Related equipment</h4><div class="links">'+related(e)+'</div>':''}
- ${connections(e)}
+ ${!sheet(source)&&!kit&&related(e)?'<h4>Related equipment</h4><div class="links">'+related(e)+'</div>':''}
+ ${sheet(source)?'':connections(e)}
  ${e.group==='Skills'?'<a href="#rules/8/'+e.key+'">Practice this check →</a>':''}
- ${reports[e.key]&&e.facts?.Threat?'<p class="hint">'+esc(reports[e.key].stage)+' · '+esc(reports[e.key].note)+'</p>':''}
+ ${source.facts?.Threat&&reports[source.key]?'<p class="hint">'+esc(stage(source))+' · '+esc(reports[source.key].note)+'</p>':''}
+ ${page&&source.facts?.Threat&&!reports[source.key]?'<div class="links"><label>Discovery on this device <select data-discovery>'+['Undiscovered','Partially discovered','Fully researched'].map(k=>'<option '+(stage(source)===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label></div>':''}
  ${e.power?'<p>Supernatural · Medium or Entity. Spend Focus on the attempt. Improve Channeling during advancement.</p>':''}
- <div class="links"><button data-star></button><button data-compare></button>${editThreat&&e.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
+ <div class="links"><button data-star></button><button data-compare></button>${editThreat&&source.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
   <div class="links endlinks">${e.branch?'<a class="primary-link" href="#map/'+e.key+'">Locate on Earth →</a>':''}
  ${kit&&web?'<a class="primary-link" href="#create/'+e.name+'">Create '+(e.name==='Enforcer'||e.name==='Investigator'?'an ':'a ')+e.name+' →</a>':''}
  ${e.item&&pick?'<button data-pick>Add to an Agent</button>':''}
  <a href="#rules/'+(kit?6:p?16:e.group==='Skills'?7:e.item?12:e.branch?20:e.group==='Conditions'?18:e.group==='Rituals'?17:e.group==='Abilities'?6:21)+'">Read related rules →</a></div>`
+ const discovery=get('[data-discovery]')
+ if(discovery)discovery.onchange=()=>{clues[source.key]=discovery.value;put('sightings',clues);draw();open(source)}
  controls()
  if(!dialog.open)dialog.showModal()
  dialog.scrollTop=0
@@ -89,15 +111,18 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  function draw(){
  const term=fold(q.value)
  const collection={Recent:getPref('recent',[]),Bookmarks:starred,Compare:compare}[set.value]
- const results=(collection?collection.map(path=>index.find(e=>url(e)===path)).filter(Boolean):term||what.value?index:bookGroups[group]).filter(e=>choices.includes(e.group)&&(!what.value||String(values(e,by.value)).split(', ').includes(what.value))).filter(e=>term?choices.includes(e.group)&&fold([e.group,e.key,e.name,e.description,e.tag,e.detail,...Object.values(e.facts||{})].join(' ')).includes(term):collection||what.value||group!=='Skills'||!sub.value||e.category===sub.value)
+ const results=(collection?collection.map(path=>index.find(e=>url(e)===path)).filter(Boolean):term||what.value?index:bookGroups[group]).filter(e=>choices.includes(e.group)&&(!what.value||String(values(e,by.value)).split(', ').includes(what.value))).map(e=>({source:e,shown:disclosed(e)})).filter(({shown:e})=>term?choices.includes(e.group)&&fold([e.group,e.key,e.name,e.description,e.tag,e.detail,...Object.values(e.facts||{})].join(' ')).includes(term):collection||what.value||group!=='Skills'||!sub.value||e.category===sub.value).map(({source})=>source)
  if(term)results.sort((a,b)=>+fold(b.name).startsWith(term)- +fold(a.name).startsWith(term))
  get('.volume-grid').className='volume-grid '+(set.value==='Compare'?'Compare':view.value)
  which.value=group;sub.hidden=!!term||!!collection||!!what.value||group!=='Skills'
  el.querySelectorAll('[data-genre]').forEach(b=>b.setAttribute('aria-pressed',String(!term&&b.dataset.genre===group)))
  get('h3').textContent=(collection?set.value:term||what.value?'Search results':labels(group))+' · '+results.length
- get('.volume-grid').innerHTML=(group==='Branches'&&!term&&!collection&&!what.value?'<a href="#map" class="map-link">'+emblem('Branches')+' Explore the world map →</a>':'')+results.slice(0,size).map(e=>`<button class="folio" data-entry="${index.indexOf(e)}"><div class="cover-art">${visual(e,art)}</div><div><span class="kicker">${esc(term||what.value?e.group:e.tag)}</span><strong>${esc(e.name)}</strong><span class="blurb">${esc(e.description)}</span>${set.value==='Compare'?facts(e):''}</div><i>↗</i></button>`).join('')+(results.length>size?'<button data-more>Show more · '+(results.length-size)+' remaining</button>':'')+(!results.length?'<p>No entries here. Open an entry to bookmark or compare it, or clear your search.</p>':'')
+ const status=get('.collection-status')
+ status.innerHTML=set.value==='Field notes'?'<p>Discover subjects as you play. Your marks stay on this device. Campaign reports take priority. Browse shows the published reference.</p>':compare.length?'<button data-compare-now>Compare entries · '+compare.length+'</button>':''
+ if(set.value==='Compare'&&results.length){status.innerHTML='<button data-browse>← Browse catalogue</button>';get('.volume-grid').innerHTML=comparison(results);return}
+ get('.volume-grid').innerHTML=(group==='Branches'&&!term&&!collection&&!what.value?'<a href="#map" class="map-link">'+emblem('Branches')+' Explore the world map →</a>':'')+results.slice(0,size).map(source=>{const e=disclosed(source);return `<button class="folio" data-entry="${index.indexOf(source)}"><div class="cover-art">${visual(e,art)}</div><div><span class="kicker">${esc(term||what.value?e.group:e.tag)}</span><strong>${esc(e.name)}</strong><span class="blurb">${esc(e.description)}</span>${e.facts?.Rarity?'<span class="rarity" data-level="'+esc(e.facts.Rarity)+'">'+esc(e.facts.Rarity)+' · '+esc(e.facts.Price)+'</span>':''}${page?'<span class="rarity">'+esc(stage(source))+'</span>':''}</div><i>↗</i></button>`}).join('')+(results.length>size?'<button data-more>Show more · '+(results.length-size)+' remaining</button>':'')+(!results.length?'<p>No entries here. Open an entry to bookmark or compare it, or clear your search.</p>':'')
  }
- function genre(g){group=g;size=24;by.value='';filters();set.value='Browse';q.value='';sub.value='';remember();draw()}
+ function genre(g){group=g;size=24;by.value='';filters();if(set.value!=='Field notes')set.value='Browse';q.value='';sub.value='';remember();draw()}
  q.oninput=sub.onchange=()=>{size=24;draw()}
  which.onchange=()=>genre(which.value)
  el.onclick=ev=>{
@@ -105,6 +130,9 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  if(ev.target===dialog||t?.classList.contains('shut'))return dialog.close()
  if(!t)return
  const d=t.dataset
+ if('compareNow' in d){q.value='';by.value='';filters();set.value='Compare';draw()}
+ if('browse' in d){set.value='Browse';genre(group)}
+ if('drop' in d){toggle(compare,url(index[d.drop]));put('compare',compare);if(!compare.length)set.value='Browse';draw()}
  if(d.genre)genre(d.genre)
  if(d.entry!==undefined)open(index[d.entry])
  if('more' in d){size+=36;draw()}
@@ -156,12 +184,15 @@ function practice(el,key){
 export function manual(el,route,web){
  const n=Math.max(0,Math.min(24,parseInt(route[1],10)||0))
  const [title,...lines]=reading[n],seen=+getPref('progress',0),marks=getPref('marks',[])
+ const finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
+ let savedOnly=false
  const nav=(i,s)=>'<a class="taglet" href="#rules/'+i+'">'+esc(s)+'</a>'
  el.innerHTML=`<div class="ref-heading"><div><span class="kicker">The field manual　/　24 chapters</span><h2>Rulebook</h2></div><input type="search" placeholder="Search the rulebook…" aria-label="Search the rulebook"></div>
  <div class="journeys">${learn.map((s,i)=>nav(starts[i],s)).join('')}${seen>0&&seen<=24&&!route[1]?nav(seen,'Resume · '+num(seen)):''}</div>
  <div class="read-columns"><div class="contents"></div><article>
  <div class="links controls"><button data-fold>Contents</button><button data-mark></button><button data-light>Paper / dark</button><button data-font="-1">A−</button><button data-font="1">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div>
- <div class="ruler"><div style="width:${(n+1)*4}%"></div></div>
+ <div class="read-tracker"><button data-saved>Bookmarks</button><span data-progress></span>${n?'<button data-complete></button>':''}</div>
+ <div class="ruler"><div></div></div>
  <div class="bookplate">${emblem(n===20?'Branches':n===16?'Abilities':n===12?'Equipment':n===9?'Tools':'Book')}<span class="kicker">${n?'Chapter '+num(n)+' of 24':'New player guide'}</span></div>
  <h2>${esc(title)}</h2>${lines.map((line,i)=>'<p class="'+(line.startsWith('House')?'house':line.startsWith('Example')?'example':i===0&&/^[A-Z]/.test(line)?'drop-cap':'')+'">'+linked(line)+'</p>'+(n===8&&i===0?'<fieldset class="practice"></fieldset>':'')).join('')}
  ${n===24?tables.map(([head,...rows])=>'<div class="tablewrap"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join(''):''}
@@ -174,20 +205,27 @@ export function manual(el,route,web){
  function menu(){
  const term=fold(q.value)
  toc.innerHTML=reading.map(([title,...lines],i)=>{
+ if(savedOnly&&!marks.includes(i))return ''
  const line=lines.find(x=>fold(x).includes(term))
  if(term&&!line&&!fold(title).includes(term)&&!(i===24&&fold(tables.flat(2).join(' ')).includes(term)))return ''
  return ((!term&&parts[i])?'<span class="kicker">'+parts[i]+'</span>':'')+'<a href="#rules/'+i+'" aria-current="'+(n===i?'page':'false')+'"><em>'+num(i)+'</em>'+esc(title)+(marks.includes(i)?' ★':'')+'</a>'
- }).join('')||'<p>No chapters match. Try “Dodge”.</p>'
+ }).join('')||(savedOnly?'<p>Save a chapter to keep it here.</p>':'<p>No chapters match. Try “Dodge”.</p>')
+ get('[data-progress]').textContent=finished.length+' of 24 read'
+ get('.ruler>div').style.width=(finished.length/24*100)+'%'
+ get('[data-saved]').textContent=savedOnly?'All chapters':'Bookmarks · '+marks.length
+ if(n){get('[data-complete]').textContent=finished.includes(n)?'✓ Read':'Mark as read';get('[data-complete]').setAttribute('aria-pressed',String(finished.includes(n)))}
  if(!term)toc.scrollTop=Math.max(0,(toc.querySelector('[aria-current=page]')?.offsetTop||0)-toc.clientHeight/2)
  get('[data-mark]').textContent=marks.includes(n)?'★ Saved':'☆ Save'
  out.classList.toggle('paper',paper);out.style.fontSize=size+'px'
  }
  split.classList.toggle('folded',matchMedia('(max-width:800px)').matches)
- q.oninput=()=>{split.classList.remove('folded');menu()}
+ q.oninput=()=>{savedOnly=false;split.classList.remove('folded');menu()}
  q.onkeydown=e=>{if(e.key==='Enter')toc.querySelector('a')?.click()}
  el.onclick=e=>{
  const t=e.target.closest('button');if(!t)return
  const d=t.dataset
+ if('complete' in d&&n){toggle(finished,n);put('chapters',finished)}
+ if('saved' in d){savedOnly=!savedOnly;q.value='';split.classList.remove('folded')}
  if('fold' in d)split.classList.toggle('folded')
  if('print' in d)window.print()
  if('mark' in d){toggle(marks,n);put('marks',marks)}

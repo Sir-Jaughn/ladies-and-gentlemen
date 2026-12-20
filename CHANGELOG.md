@@ -1,5 +1,14 @@
 # Version history
 
+## 0.7.0 · The Grand Registry · 20 December 2026
+
+- Six creation chapters preserve existing drafts, with a live preview, service cards, branch seals and cleaner read and edit views. The dashboard now opens a selected dossier. My Dossiers keeps import, search and export.
+- Added the Blackwood Gazette, reversible filing of closed case records, relationship and advancement notes, and a roster on the account page. No new roles or database migration.
+- Added illustrated equipment categories and branch scenery, comparison tables, Field notes and manual reading progress. Mr... has an unknown threat rating.
+- Foundry sheets now open in play mode with edit controls, named skill thresholds and marked skills in Journal. Dashboard options include pinned skill count, size and idle opacity. Gear shortcuts follow the same checks as inventory.
+- Added private local D100 rolls, roster, atmospheric effects, a shared clue count and a scene evidence journal for GMs. Kept schema 1 exports and existing roll calculations.
+- Added browser checks for the built site, including narrow screens and local export, and template tests for the four actor types.
+
 ## 0.6.0 · 20 December 2026
 
 - Framed the original inn and title in a brass dial. Updated the portal navigation, class selection, dossier, reference cards and reading views for desktop and mobile.

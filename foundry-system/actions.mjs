@@ -1,4 +1,5 @@
-import {talentFor} from './library.mjs'
+import {catalog} from './ledger.mjs'
+import {gear,talentFor} from './library.mjs'
 import {effect} from './operations.mjs'
 import {attack} from './combat.mjs'
 import {ID,skills,powers,gifted,powerStatus,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
@@ -75,7 +76,8 @@ export async function roll(a,key,params={}){
   if(r.success&&power.healing){const healing=await new Roll(power.healing).evaluate();await healing.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor:a}),flavor:'Healing · GM applies'})}
  }
  const mode=game.settings.get('core','messageMode'),speaker=foundry.documents.ChatMessage.getSpeaker({actor:a})
- const card=`<div class="lng-card"><small>${esc(a.name)} · ${esc(name)}</small><h3>${esc(title)}</h3><strong class="${r.success?'pass':'miss'}">${r.n} / ${r.target} · ${r.label}</strong>
+ const signal=r.n===100?'fumble':!r.success?'failure':r.n===1?'critical':'success'
+ const card=`<div class="lng-card lng-signal" data-result="${signal}"><small>${esc(a.name)} · ${esc(name)}</small><h3>${esc(title)}</h3><strong class="${r.success?'pass':'miss'}">${r.n} / ${r.target} · ${r.label}</strong>
  ${mod?'<p>Shared units · '+values.join(' / ')+'</p>':''}
  ${target?'<p>Target · '+esc(target.name)+'</p>':''}${cost?'<p>−'+cost+' Focus</p>':''}
  ${power?'<p>'+esc([!r.success?power.failure:'',r.n===100?power.backlash:r.n===1&&r.success?power.critical:'',power.sanityCost?'Sanity cost '+power.sanityCost:''].filter(Boolean).join(' · '))+'</p>':''}
@@ -131,4 +133,18 @@ export async function combatAction(action){
  }else if(action==='next'&&c.started)await c.nextTurn()
  else if(action==='end')await c.endCombat()
 }
-
+
+
+export async function usePackItem(a,k){
+ if(!a?.isOwner)return
+ const item=a.items.get(k)
+ if(!item)return
+ if(item?.type==='weapon')return attack(a,{id:k})
+ if(item?.type==='gear'&&Object.values(gear).some(g=>g.category==='Healing items'&&g.name===item.name)&&catalog[item.system.skill]){
+ if(!item.system.quantity)return warn('No uses remaining.')
+ if(!await dialogs().confirm({window:{title:'Use '+item.name+'?'},content:'<p>'+esc(item.system.desc)+'</p><p>Spend one use for a '+esc(catalog[item.system.skill].name)+' check. The GM applies recovery through Adjust.</p>',rejectClose:false}))return
+ const result=await roll(a,item.system.skill)
+ if(result)return item.update({'system.quantity':Math.max(0,item.system.quantity-1)})
+ return}
+ return useItem(a,k)
+}

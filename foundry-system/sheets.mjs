@@ -7,7 +7,7 @@ import {tokenPage,tokenAction,prop} from './tokens.mjs'
 import {confidential,psyche,tactical,transfer,book,bridge} from './operations.mjs'
 import {attack,reload,equip,readyWeapon} from './combat.mjs'
 import {ROOT,roles,skills,powers,gifted,powerStatus,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,damageOK} from './rules.mjs'
-import {roll,adjust,useItem} from './actions.mjs'
+import {roll,adjust,usePackItem} from './actions.mjs'
 const {api,sheets}=foundry.applications
 const num=(k,v,min=0,max=999,label='')=>`<input type="number"${label?' aria-label="'+esc(label)+'"':''} name="system.${k}" data-dtype="Number" value="${Number(v)}" min="${min}" max="${max}" required>`
 const field=(name,v,label)=>`<label>${label}<input name="system.${name}" value="${esc(v)}"></label>`
@@ -38,10 +38,10 @@ function bio(a){
 }
 function skillsTab(a){
  const s=a.system,suggested=recommendations(a)
- return '<div class="lng-row lng-find"><input type="search" data-find placeholder="Find a skill" aria-label="Search skills"><select data-group aria-label="Skill filter">'+options(['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(n=>[n,n]),'All')+'</select>'+b('addSkill','Add skill','plus')+'</div><p>Regular / Hard / Extreme · Star to pin a skill. Mark a check for advancement.</p>'+
+ return '<div class="lng-row lng-find"><input type="search" data-find placeholder="Find a skill" aria-label="Search skills"><select data-group aria-label="Skill filter">'+options(['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(n=>[n,n]),'All')+'</select>'+b('addSkill','Add skill','plus')+'</div><p>Regular / Hard / Extreme · Roll the skill name. Star to pin. Check to review after the case.</p>'+
  Object.entries(statsFor(a)).filter(([k])=>!(k in traits)&&k!=='san').map(([k,[n,v,i]])=>{
  const c=catalog[k],fav=s.favorites?.[k],mark=s.trained?.[k]
- return '<div class="lng-ability" data-calling="'+suggested.includes(k)+'" data-grouping="'+(c?.category||'Custom')+'" data-fav="'+!!fav+'" data-train="'+!!mark+'" title="'+esc(c?.description||n)+'">'+b('check',n,i,k)+num(c?'skills.'+k:'extra.'+k+'.value',v,1,99,n)+'<small>'+thresholds(v).join(' / ')+'</small>'+b('favorites',(fav?'Unpin ':'Pin ')+n,'star',k,fav?'icon-only active':'icon-only')+b('trained',(mark?'Clear advancement for ':'Mark advancement for ')+n,'check',k,mark?'icon-only active':'icon-only')+(c?'':b('delSkill','Remove','trash',k,'icon-only'))+'</div>'
+ return '<div class="lng-ability" data-calling="'+suggested.includes(k)+'" data-grouping="'+(c?.category||'Custom')+'" data-fav="'+!!fav+'" data-train="'+!!mark+'" title="'+esc(c?.description||n)+'">'+b('check',n,i,k)+num(c?'skills.'+k:'extra.'+k+'.value',v,1,99,n)+'<small class="lng-breakdown">'+thresholds(v).map((n,j)=>'<span><em>'+['Reg','Hard','Ext'][j]+'</em>'+n+'</span>').join('')+'</small>'+b('favorites',(fav?'Unpin ':'Pin ')+n,'star',k,fav?'icon-only active':'icon-only')+b('trained',(mark?'Clear advancement for ':'Mark advancement for ')+n,'check',k,mark?'icon-only active':'icon-only')+(c?'':b('delSkill','Remove','trash',k,'icon-only'))+'</div>'
  }).join('')+'<p data-no-skills role="status" hidden>No matching skills. Clear the search or choose All.</p>'
 }
 function tactics(a){
@@ -67,7 +67,7 @@ function inventory(a,type){
  return Array.from(a.items).filter(i=>type?i.type===type:i.type!=='power').sort((a,b)=>a.sort-b.sort).map(i=>{
  const s=i.system,w=i.type==='weapon',p=i.type==='power',shot=w&&ranged(s.skill)
  const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?s.ammo+'/'+s.capacity+' · '+s.reserve+' spare · '+s.range+' ft':s.reach+' ft reach'):'× '+s.quantity
- return '<section class="lng-cargo" draggable="true" data-cargo="'+i.id+'" data-type="'+i.type+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
+ return '<section class="lng-cargo" title="'+esc(s.desc||desc)+'" draggable="true" data-cargo="'+i.id+'" data-type="'+i.type+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
  (i.img&&!i.img.startsWith('icons/svg/')?'<img src="'+esc(i.img)+'" alt="">':emblem(Object.values(gear).find(x=>x.name===i.name)?.category||(w?'Weapons':p?'Abilities':'Equipment')))+'<div><strong>'+esc(i.name)+'</strong><small>'+esc(desc)+(s.equipped&&!p?' · Equipped':'')+'</small></div>'+
  (w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
  (!p?b('dress',s.equipped?'Unequip':'Equip','',i.id):'')+b('pin','Favorite','star',i.id,s.favorite?'icon-only active':'icon-only')+'</div>'+
@@ -81,7 +81,7 @@ function actions(a){
  '<details><summary>Signature weapon &amp; tactics</summary>'+field('weapon',s.weapon,'Weapon or attack')+firingFields(s,'attack')+
  '<div class="lng-row">'+(s.weapon.toLowerCase()==='unarmed'?'':b('attack','Unarmed','hand-fist','fists'))+b('pace','Quick attacks')+b('pace','Tactical attacks','','tactical')+b('check','First Aid','kit-medical','aid')+'</div>'+tactics(a)+'</details>'+
  '<div class="lng-row lng-find"><input type="search" data-pack aria-label="Search inventory" placeholder="Find equipment"><select data-sort aria-label="Inventory filter">'+options([['','All items'],['weapon','Weapons'],['gear','Gear'],['star','Favorites'],['equipped','Equipped']],'')+'</select>'+b('supply','Add from catalog','plus')+'</div>'+
- '<small>Pack · '+Number(lbs.toFixed(2))+' / '+derive(s,a.items).carry+' lb · Drag to reorder</small>'+
+ '<small>Pack · '+Number(lbs.toFixed(2))+' / '+derive(s,a.items).carry+' lb · Edit to reorder or remove items</small>'+
  (inventory(a)||'<p>Your pack is empty. Add equipment from the catalog.</p>')+'<details><summary>Custom items &amp; notes</summary><div class="lng-row">'+b('create','Firearm','plus','weapon')+b('create','Close weapon','plus','close')+b('create','Gear','plus','gear')+'</div>'+area('pack',s.pack,'Inventory notes')+'</details>'
 }
 function calling(a){
@@ -101,26 +101,33 @@ function magic(a){
 }
 const setup={classes:['lng-window'],position:{width:860,height:750},window:{resizable:true},form:{submitOnChange:true,closeOnSubmit:false}}
 const parts={main:{template:ROOT+'sheet.hbs',scrollable:['.lng-scroll']}}
+function serviceLog(a){
+ const marked=Object.entries(statsFor(a)).filter(([k])=>a.system.trained?.[k]).map(([,v])=>esc(v[0])+' '+v[1]+'%')
+ return '<h3 class="lg-rule">After the case</h3><p class="lng-review">'+(marked.length?'Marked for review · '+marked.join(' · '):'Mark skills for review with the check beside a roll.')+'</p>'+
+ '<div class="lng-two">'+prose(a.system,{advancement:'Experience and skill changes',talentLog:'Talents earned'})+'</div>'
+}
 export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
  static DEFAULT_OPTIONS=setup
  static PARTS=parts
  page='bio'
+ editing=false
  async _prepareContext(opts){
  const ctx=await super._prepareContext(opts),a=this.actor,s=a.system
- const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+prose(s,{clues:'Clues and evidence',links:'Relationships'})+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
+ const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
- ctx.body=`<section class="lng-frame ${a.type}"><div class="lng-id">${portrait(a)}
+ ctx.body=`<section class="lng-frame ${a.type}" data-mode="${this.editing?'edit':'play'}"><div class="lng-id">${this.editing?portrait(a):'<img class="lng-photo" src="'+esc(a.img)+'" alt="'+esc(a.name)+'">'} 
  <div class="lng-profile"><small>Ladies &amp; Gentlemen &nbsp; ◆ &nbsp; ${roles[a.type]}</small>${title(a)}
  <div class="lng-post">${call}${s.group?'<span title="'+esc(s.group)+'">'+esc(s.group)+'</span>':''}${s.condition?b('conditions',s.condition,'heart-pulse'):''}</div></div>
  <div class="lng-credentials"><div class="lng-luck"><i class="lg-clock" aria-hidden="true"></i><span>Luck <strong>${s.luck}</strong></span></div>
- <div>${b('tab','Token settings','image','token')}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
+ <div>${this.isEditable&&a.isOwner?b('mode',this.editing?'Done':'Edit',this.editing?'check':'pen','','lng-mode'):''}${b('tab','Token settings','image','token','icon-only')}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
  <div class="lng-attrs">${track(a,'health','Hit points')}${track(a,'sanity',a.type==='entity'?'Stability':'Sanity')}${track(a,'focus','Focus')}</div>
  <div class="lng-tabs">${Object.entries(tabs).filter(([k])=>k!=='token').map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
  <div class="lng-scroll" data-section="${this.page}">${tabs[this.page][1](a)}</div></section>`
  return ctx
  }
  async _processSubmitData(e,form,data,opts){
+ if(!this.editing)return
  const s=data.system
  if(s?.capacity!=null&&s.ammo!=null)s.ammo=Math.min(s.ammo,s.capacity)
  if(s?.damage&&!damageOK(s.damage))return warn('Use damage such as 1d8 or 2d6+1.')
@@ -130,6 +137,16 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  async _onRender(ctx,opts){
  await super._onRender(ctx,opts)
  const el=this.element.querySelector('.lng-sheet')
+ if(!this.editing){
+  el.querySelectorAll('input[name],select[name],textarea[name],[data-office],[data-prop]').forEach(t=>{
+   if(t.matches('textarea,input:not([type=checkbox])'))t.readOnly=true
+   else t.disabled=true
+  })
+  el.querySelectorAll('[data-cargo]').forEach(row=>row.draggable=false)
+  for(const cmd of ['create','open','delete','addSkill','delSkill','stack','stats','adopt','portrait','token','resetToken','art','sync','syncAll']){
+   el.querySelectorAll('[data-lng="'+cmd+'"]').forEach(t=>t.hidden=true)
+  }
+ }
  el.querySelectorAll('[data-lng=tab]').forEach(t=>t.disabled=false)
  el.querySelectorAll('[data-prop]').forEach(t=>t.onchange=e=>{e.stopPropagation();safe(()=>prop(this.actor,t))})
  const q=el.querySelector('[data-find]'),g=el.querySelector('[data-group]')
@@ -153,7 +170,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  const filter=()=>{this.findKit=finder.value;this.kitSort=order.value
  for(const row of rows)row.hidden=!row.textContent.toLowerCase().includes(finder.value.toLowerCase())||!!order.value&&order.value!==row.dataset.type&&row.dataset[order.value]!=='true'}
  finder.oninput=order.onchange=filter;filter()
- if(this.isEditable)for(const row of rows){
+ if(this.isEditable&&this.editing)for(const row of rows){
  row.ondragstart=e=>{this.dragged=row.dataset.cargo;e.dataTransfer.setData('text/plain',this.dragged);e.stopPropagation()}
  row.ondragover=e=>{if(this.dragged)e.preventDefault()}
  row.ondragend=()=>{this.dragged=null}
@@ -169,6 +186,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(cmd==='tab'){this.page=k;return this.render()}
  if(cmd==='open')return a.items.get(k).sheet.render({force:true})
  if(!this.isEditable||!a.isOwner)return warn('You need permission to edit this sheet.')
+ if(cmd==='mode'){this.editing=!this.editing;return this.render({force:true})}
  if(cmd==='library')return window.open(ROOT+'rulebook.html#compendium','_blank','noopener')
  if(cmd==='pace'){setPace(k);return ui.notifications.info('Attack mode · '+pace())}
  if(cmd==='conditions'){
@@ -218,16 +236,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(cmd==='power')return roll(a,'channel',{power:k})
  if(cmd==='reload')return reload(a,k)
  if(cmd==='attack')return attack(a,{id:k})
- if(cmd==='use'){
- const item=a.items.get(k)
- if(item?.type==='weapon')return attack(a,{id:k})
- if(item?.type==='gear'&&Object.values(gear).some(g=>g.category==='Healing items'&&g.name===item.name)&&catalog[item.system.skill]){
- if(!item.system.quantity)return warn('No uses remaining.')
- if(!await dialogs().confirm({window:{title:'Use '+item.name+'?'},content:'<p>'+esc(item.system.desc)+'</p><p>Spend one use for a '+esc(catalog[item.system.skill].name)+' check. The GM applies recovery through Adjust.</p>',rejectClose:false}))return
- const result=await roll(a,item.system.skill)
- if(result)return item.update({'system.quantity':Math.max(0,item.system.quantity-1)})
- return}
- return useItem(a,k)
+ if(cmd==='use'){ return usePackItem(a,k)
  }
  if(cmd==='create'){
  const close=k==='close'
@@ -262,4 +271,4 @@ export class PropertySheet extends api.HandlebarsApplicationMixin(sheets.ItemShe
  return super._processSubmitData(e,form,data,opts)
  }
 }
-
+

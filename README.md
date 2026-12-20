@@ -6,6 +6,12 @@ A 1932 supernatural investigation game for Foundry VTT 14, with a React companio
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
+## The Grand Registry · 0.7.0
+
+Start with [Create an Agent](https://sir-jaughn.github.io/ladies-and-gentlemen/#create) or reopen an assignment on the [Dashboard](https://sir-jaughn.github.io/ladies-and-gentlemen/#dashboard). Choose **More → Service card** on a dossier to print a card or save it as a PNG. Use **Export JSON** for the Foundry transfer.
+
+The companion and system share illustrated reference plates, comparison tables and a 24-chapter field manual. Foundry opens in play mode. Select **Edit** to change ratings and **Done** to return to play. The dashboard has separate Skills, Abilities (when available), Gear and Dice tabs, plus scene and evidence tools for GMs.
+
 ## The Blackwood Register · 0.6.0
 
 The website and Foundry use the same brass clock, paper dossiers and resource symbols. On the web, choose **Create an Agent** to compare class talents, or **My Dossiers** to reopen a sheet. In Foundry, open the sheet for a service record, or use the movable dashboard for a quick roll. The five tabs, token settings, play rules and schema 1 files carry over from 0.5.0.

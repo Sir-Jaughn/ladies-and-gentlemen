@@ -199,7 +199,7 @@ const habitats=['Fountains at dusk','Archives after the last page is read','Empt
 index.filter(e=>['Monsters','Spirits','Entities','Creatures','Eldritch gods'].includes(e.group)).forEach((e,i)=>{
  const cosmic=e.group==='Eldritch gods',severity=cosmic?6:e.group==='Entities'?5:e.group==='Monsters'?2+i%3:i%2
  const b=branches[(i*13+4)%branches.length]
- e.tag='Class '+ranks[severity]
+ e.tag=e.key==='mr'?'Unknown':'Class '+ranks[severity]
  e.facts={Threat:e.tag,Classification:kinds[i],Designation:'LG–'+(101+i),Report:b.city+' · '+(1902+i)+' · File '+(210+i),Manifestation:habitats[i],Exposure:severity===0?'Observe quietly':'GM may call for a Sanity check',Response:cosmic?'Prevent the awakening. Ordinary damage cannot destroy this presence.':'Document its tell, withdraw witnesses and isolate the anchor.'}
  if(cosmic)Object.assign(e.facts,{Symbol:['Thorn ring','Salt spiral','Broken signature','Twin suns'][i-10],Cult:['Red Votaries','The Drowned Calendar','Ink Brotherhood','Followers of Noon'][i-10],Relic:['Reliquary of the promise','Brine clock','Unfinished deed','Morning glass'][i-10],Omen:['Each broken vow opens another seal.','A harbor forgets the shore.','A city vanishes from every birth record.','Night disappears from every mirror.'][i-10]})
 })

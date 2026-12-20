@@ -1,3 +1,4 @@
+import {FieldDesk} from '../components/Service.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,request,storage} from '../services/database.js'
@@ -14,6 +15,8 @@ import '../../foundry-system/deco.css'
 import '../../foundry-system/bindings.css'
 import '../styles/blackwood.css'
 import '../styles/register.css'
+import '../../foundry-system/plates.css'
+import '../styles/registry.css'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -23,6 +26,11 @@ function App(){
  const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
  const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
  const [finding,Find]=useState(false)
+ useEffect(()=>{
+  if(!notice.startsWith('Saved '))return
+  const timeout=setTimeout(()=>N(''),4500)
+  return ()=>clearTimeout(timeout)
+ },[notice])
  useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();H(false);Find(true)}if(e.key==='Escape'){Find(false);H(false)}};window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)},[])
  const collection=['rules','compendium','map','bestiary'].includes(page)
  const revision=useRef(0),saving=useRef(false)
@@ -116,7 +124,7 @@ function App(){
  F(v);await refresh()
  }
  if(row.draft)localStorage.removeItem(row.draft)
- G(false);V([]);N(uid?'Saved to your cloud roster.':'Saved in this browser. Export a copy for safekeeping.')
+ G(false);V([]);N(uid?'Saved to your cloud roster.':'Saved in this browser. Export JSON for a backup.')
  }).finally(()=>{saving.current=false;W(false)})
  }
  const restore=()=>run(async()=>{
@@ -129,24 +137,27 @@ function App(){
  {roster.filter(x=>x.owner===uid).map(x=><div className="bar" key={x.id}><button onClick={()=>{if(confirm('Send the entire saved sheet for '+x.sheet.name+' including notes and artwork to '+peer+'?')){window.opener.postMessage({cmd:'pull',nonce,sheet:character(x.sheet)},peer);Peer('');N('Return to your table to review the import.')}}}>Send {x.sheet.name} to Foundry</button></div>)}</>}</section>
  const desk=<>{link}<Register {...{roster,uid,run,open,refresh,importFile}}
    exportFile={c=>download(character(c),c.name)}/></>
- const auth=<Account {...{user,recover,run,notify:N,role,refresh}}/>
+ const auth=<Account {...{user,roster,open,recover,run,notify:N,role,refresh}}/>
  const portal=()=>{
  if(page==='login'||recover)return auth
  if(role==='suspended')return <p>Account access is suspended.</p>
- if(page==='dashboard')return <>{desk}<h2 className="lg-rule desk-heading">Field desk</h2><div className="bar">{['map','rules','case','journal'].map(k=><a className="btn" key={k} href={'#'+k}>{pages[k]}</a>)}</div>{record('announcement')}{record('settings')}</>
+ if(page==='dashboard')return <>{link}<FieldDesk {...{roster,open,user,run}}/>{record('announcement')}{record('settings')}</>
  if(page==='characters')return desk
+ if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
- if(page==='sheet')return row?<>{versions.length>0&&<div className="panel">Load a previous revision, review, then save. {versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet {...{row,update:r=>{F(r);G(true)},save,backup:()=>run(()=>download(character(row.sheet),row.sheet.name)),restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
+ if(page==='sheet')return row?<>{versions.length>0&&<div className="panel">Load a previous revision, review, then save. {versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet key={row.sheet.uid} {...{row,dirty,update:r=>{N('');F(r);G(true)},save,backup:()=>run(()=>download(character(row.sheet),row.sheet.name)),restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
  if(page==='gm'||page==='admin')return (page==='gm'?manager:admin)?<Office {...{admin,adminPage:page==='admin',cid,campaigns,canManage,write,run,people:data.people,members:data.members,logs:data.logs,record}}/>:<p>This area requires an assigned role.</p>
  if(collection)return <><Collection key={page+cid+uid} {...{page,uid,cid,canManage,records,write,run,roster,open}}/>{page!=='map'&&record(page==='rules'?'rule':page)}</>
  return <><Reference key={page} page={page}/>{['journal','case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
  }
  return <><Masthead {...{page,uid,nav,menu}} toggle={H} search={()=>Find(true)}/>
  {finding&&<Finder close={()=>Find(false)}/>}
- {notice&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
+ {notice&&page!=='sheet'&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
  {!recover&&page==='home'?<Home announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>
  <div className="crumbs"><a href="#home">Home</a>{['create','sheet'].includes(page)&&<a href="#characters">My Dossiers</a>}<span>{pages[page]}</span></div>{!collection&&!(page==='sheet'&&row)&&<h1 className="lg-rule">{page==='sheet'&&!row?pages.characters:pages[page]}</h1>}{page==='sheet'&&row&&dirty&&<span className="unsaved" role="status">Unsaved changes</span>}</div>
- {campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}</div>{ready?portal():<p role="status">Opening the register…</p>}</main>}
+ {campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}</div>
+ {notice&&page==='sheet'&&<div className={'sheet-message'+(notice.startsWith('Saved ')?' saved':'')} role={notice.startsWith('Saved ')?'status':'alert'}>{notice}<button aria-label="Dismiss message" onClick={()=>N('')}>×</button></div>}
+ {ready?portal():<p role="status">Opening the register…</p>}</main>}
  <footer><a className="footer-brand" href="#home">Ladies <i>&amp;</i> Gentlemen</a><span className="foot-line"/>
  <a href="#rules/0">Start here</a><a href="#rules/23">Foundry transfer</a><a href="#downloads">Downloads</a><a href="#news">v{version}</a></footer></>
 }

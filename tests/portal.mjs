@@ -1,0 +1,181 @@
+// Exercise the production build in a disposable Chrome profile. All cloud reads are stubbed.
+import {createServer} from 'node:http'
+import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs'
+import {spawn} from 'node:child_process'
+import {tmpdir} from 'node:os'
+import {join,resolve,sep,extname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {randomUUID} from 'node:crypto'
+import {once} from 'node:events'
+
+const chrome=[process.env.CHROME_PATH,process.env.CHROME_BIN,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome','/usr/bin/chromium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(f=>f&&existsSync(f))
+if(!chrome){
+  if(process.env.GITHUB_ACTIONS)throw Error('A browser is required for the release checks.')
+  console.log('To run the portal checks set CHROME_PATH to Chrome.')
+  process.exit(0)
+}
+const root=fileURLToPath(new URL('../website/dist/',import.meta.url))
+const base='/ladies-and-gentlemen/'
+const types={'.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.html':'text/html'}
+function exercise(){
+ const q=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
+ const original=window.fetch.bind(window)
+ window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
+  Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
+ const wait=async(fn,msg)=>{
+  for(let i=0;i<120;i++){if(fn())return;await new Promise(r=>setTimeout(r,35))}
+  throw Error('Waiting for '+msg)
+ }
+ const check=(pass,msg)=>{if(!pass)throw Error(msg)}
+ const button=label=>all('button').find(b=>b.textContent.trim()===label)
+ const route=async(hash,selector)=>{
+  location.hash=hash
+  await wait(()=>q(selector),selector)
+ }
+ const fits=stage=>{
+  const w=document.documentElement.scrollWidth
+  if(w>innerWidth+2){
+   const culprit=all('main *').find(n=>n.getBoundingClientRect().right>innerWidth+5)
+   throw Error(stage+' has horizontal scroll at '+innerWidth+'px. Content '+w+'px, first excess at '+culprit?.tagName+'.'+culprit?.className)
+  }
+ }
+ const read=k=>JSON.parse(localStorage.getItem(k))
+ const capture={}
+ const click=HTMLAnchorElement.prototype.click
+ HTMLAnchorElement.prototype.click=function(){
+  if(this.download){capture[this.download.slice(-3)]=this.href;return}
+  return click.call(this)
+ }
+ let done=false
+ function finish(reason){
+  if(done)return
+  done=true
+  parent.postMessage({width:innerWidth,error:reason||''},location.origin)
+ }
+ addEventListener('error',e=>{if(e.message)finish(e.message+' '+location.hash)})
+ addEventListener('unhandledrejection',e=>finish(String(e.reason)+' '+location.hash))
+ addEventListener('load',async()=>{
+  try{
+   await wait(()=>q('.wizard .chapter input'),'first chapter')
+   check(all('.steps button').length===6,'Expected six chapters')
+   const field=q('.chapter .fields input')
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'Agent Vale')
+   field.dispatchEvent(new Event('input',{bubbles:true}))
+   await wait(()=>q('.live-file').textContent.includes('Agent Vale'),'preview name')
+   for(let i=0;i<6;i++){
+    await wait(()=>q('.steps button[aria-current="step"]')===all('.steps button')[i],'chapter '+(i+1))
+    if(i===3){
+     check(all('.training-row').length===5,'Five distinct slots')
+     check(q('.training').textContent.includes('Medium'),'Medium training')
+    }
+    fits('Chapter '+(i+1))
+    const go=q('.chapter-advance .gold')
+    check(go&&!go.disabled,'Cannot proceed past chapter '+(i+1))
+    go.click()
+   }
+   await wait(()=>q('.dossier.view-mode')&&button('Save sheet'),'read mode')
+   fits('Dossier')
+   button('Skills').click()
+   await wait(()=>q('[aria-label="Mark Channeling"]'),'skill flags')
+   fits('Skill rows')
+   q('[aria-label="Mark Channeling"]').click()
+   button('Journal').click()
+   await wait(()=>q('.marked-list')?.textContent.includes('Channeling'),'review list')
+   button('Edit sheet').click()
+   await wait(()=>q('.case-review textarea'),'edit journal')
+   const note=q('.case-review textarea')
+   Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(note,'Keep the brass key.')
+   note.dispatchEvent(new Event('input',{bubbles:true}))
+   await wait(()=>note.value==='Keep the brass key.','journal update')
+   button('View sheet').click()
+   await wait(()=>q('.dossier.view-mode'),'view journal')
+   button('Save sheet').click()
+   await wait(()=>!button('Save sheet')&&read('lng-v3-local')?.length===1,'save guest copy')
+   check(!read('lng-draft-guest'),'draft cleared on save')
+   button('Export JSON').click()
+   await wait(()=>capture.son,'exported document')
+   const sheet=await (await original(capture.son)).json()
+   check(sheet.format==='lng-agent'&&sheet.schema===1&&sheet.system.calling==='Medium'&&sheet.system.bio.branch==='PH','Foundry JSON contract')
+   check(sheet.system.trained.channel&&sheet.system.bio.advancement==='Keep the brass key.','Export review fields')
+   q('.file-more summary').click()
+   button('Service card').click()
+   await wait(()=>q('.card-case[open]'),'service card')
+   button('Download PNG').click()
+   await wait(()=>capture.png?.startsWith('data:image/png'),'PNG')
+   button('Close card').click()
+   await route('dashboard','.field-desk')
+   check(q('.desk-feature').textContent.includes('Agent Vale'),'Dashboard selection')
+   fits('Dashboard')
+   await route('characters','.file-cover')
+   fits('My Dossiers')
+   q('.file-cover').click()
+   await wait(()=>q('.view-mode'),'reopen saved dossier')
+   await route('compendium/Weapons','.catalog-plate')
+   for(let i=0;i<2;i++){
+    all('.volume-grid .folio')[i].click()
+    q('[data-compare]').click()
+    q('.page-leaf .shut').click()
+   }
+   q('[data-compare-now]').click()
+   check(all('.contrast-table thead th').length===3,'Side-by-side comparison')
+   fits('Comparison')
+   await route('rules/8','[data-complete]')
+   q('[data-complete]').click();q('[data-mark]').click();q('[data-saved]').click()
+   check(q('[data-progress]').textContent==='1 of 24 read'&&all('.contents a').length===1,'Manual reading progress and bookmark')
+   await route('bestiary','.volume-grid .folio')
+   q('[data-set]').value='Field notes'
+   q('[data-set]').dispatchEvent(new Event('change',{bubbles:true}))
+   check(q('.folio strong').textContent.includes('LG'),'Field note designation')
+   await route('map/PH','.entry .branch-plate')
+   check(q('.entry .stamp')?.textContent==='PH','Cebu branch')
+   await route('bulletin','.opening-edition')
+   fits('Gazette')
+   finish()
+  }catch(e){finish(location.hash+' '+e.message+' '+(q('[role=alert]')?.textContent||''))}
+ })
+}
+async function run(width){
+ const dir=mkdtempSync(join(tmpdir(),'registry-')),id=randomUUID()
+ const entry=readFileSync(join(root,'index.html'),'utf8').replace('<head>','<head><script>('+exercise.toString()+')()</script>')
+ let receive,timer,browser
+ const complete=new Promise((resolve,reject)=>{
+  receive=resolve
+  timer=setTimeout(()=>reject(Error('Timed out at '+width+'px')),55000)
+ })
+ const server=createServer((request,response)=>{
+  const path=new URL(request.url,'http://localhost').pathname
+  const html=body=>{response.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});response.end(body)}
+  if(path==='/')return html('<script>addEventListener("message",e=>{if(e.origin===location.origin)fetch("/'+id+'",{method:"POST",body:JSON.stringify(e.data)})})</script><iframe width="'+width+'" height="900" style="border:0" src="'+base+'#create/Medium/PH"></iframe>')
+  if(path==='/'+id&&request.method==='POST'){
+   let result=''
+   request.on('data',chunk=>result+=chunk)
+   request.on('end',()=>{response.end('ok');receive(result)})
+   return
+  }
+  if(path===base)return html(entry)
+  const file=resolve(root,decodeURIComponent(path.slice(base.length)))
+  if(path.startsWith(base)&&file.startsWith(resolve(root)+sep)&&existsSync(file)){
+   response.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'})
+   return response.end(readFileSync(file))
+  }
+  response.writeHead(404);response.end()
+ })
+ try{
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
+  const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
+  if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
+  console.log('Passed at '+width+'px · creation, skills, journal, save, JSON and PNG, dashboard, collection, manual, bestiary, atlas and gazette')
+ }finally{
+  clearTimeout(timer)
+  if(browser?.pid&&browser.exitCode===null&&browser.signalCode===null){const ended=once(browser,'exit');browser.kill();await ended}
+  server.close();server.closeAllConnections()
+  try{rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch{console.warn('Chrome profile still closing in the temporary directory.')}
+ }
+}
+for(const width of [1366,375])await run(width)

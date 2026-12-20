@@ -1,3 +1,4 @@
+import {Badge,serial} from './Service.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {Mark} from './Mark.jsx'
 import {fold} from '../../foundry-system/branches.mjs'
@@ -10,7 +11,7 @@ const sections=[
   ['Agent desk',['dashboard','characters','create','journal']],
   ['Field library',['rules','compendium','map','bestiary','archive']],
   ['Cases',['case','evidence','gm','admin']],
-  ['At the table',['downloads','news']]
+  ['At the table',['downloads','bulletin','news']]
 ]
 function Directory({nav,close}){
   const dialog=useRef(null)
@@ -69,7 +70,7 @@ export function Register({roster,uid,run,open,refresh,importFile,exportFile}){
   const input=useRef(null)
   const [query,setQuery]=useState('')
   const term=fold(query.trim())
-  const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group].join(' ')).includes(term))
+  const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group,s.bio?.branch].join(' ')).includes(term))
   return <section className="register" aria-label="Dossiers">
     <div className="register-tools">
       <div className="register-location">
@@ -92,11 +93,12 @@ export function Register({roster,uid,run,open,refresh,importFile,exportFile}){
         {matches.map(x=>{
           const {sheet:c}=x
           return <article key={x.id} className="agent-file">
+            <div className="folder-tab">File {serial(c)}</div>
             <button className="file-cover" onClick={()=>run(()=>open(x))}>
               <img src={image(c.img)||artFile(0)} alt=""/>
               <span><small>{roles[c.type]||c.type}{c.type==='agent'?' · '+c.system.calling:''}</small>
               <strong>{c.name}</strong><span>{c.system.group||c.system.occupation||'Unassigned'}</span></span>
-              <Mark name="arrow"/>
+              <Badge c={c}/>
             </button>
             <div className="file-foot"><span>Revision {x.version}</span>
               <button aria-label={'Export '+c.name+' as JSON'} onClick={()=>run(()=>exportFile(c))}><Mark name="export"/>Export JSON</button>

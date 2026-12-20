@@ -1,0 +1,32 @@
+/* Shared folios for the portal and offline manual */
+.reader .cover-art:has(.catalog-plate){width:100%;margin:0}
+.reader .List .cover-art:has(.catalog-plate){width:78px;height:auto}
+.reader .item-art:has(.catalog-plate){width:min(43%,225px)}
+.catalog-plate,.branch-plate{display:block;width:100%;aspect-ratio:1.5;background-repeat:no-repeat;background-size:300% 300%;background-color:#101915;box-shadow:inset 0 0 0 1px #c9a7667a,inset 0 0 15px #140e095c}
+.reader .entry>div:last-child{flex:1;min-width:0}
+.branch-plate{aspect-ratio:2.25;background-size:200% 300%;margin:18px 0;max-width:680px}
+.reader .rarity{display:block;font:600 12px/1.5 'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;border-top:var(--line);margin-top:12px;padding-top:9px;color:#ccc2ab}
+.reader .rarity[data-level="Uncommon"]{color:#a7dbbe}
+.reader .rarity:is([data-level="Rare"],[data-level="Restricted"]){color:#f4c979}
+.reader .rarity[data-level="Unique"]{color:#e3b8fc}
+.reader .collection-status:not(:empty){margin:10px 0 18px}
+.reader .volume-grid.Compare{grid-template-columns:minmax(0,1fr)}
+.reader .contrast-table{grid-column:1/-1;overflow:auto;max-height:68vh;border:var(--line)}
+.reader .contrast-table table{margin:0;line-height:1.55}
+.reader .contrast-table caption{padding:14px;font:22px Georgia;color:#efd6a1;text-align:left}
+.reader .contrast-table :is(th,td){min-width:195px;vertical-align:top;padding:12px;border-right:var(--line);overflow-wrap:anywhere}
+.reader .contrast-table th{color:#ebce98;background:#16241f;position:sticky;top:0;z-index:1}
+.reader .contrast-table th:first-child{left:0;min-width:105px;width:14%;max-width:20ch}
+.reader .contrast-table tbody th{top:auto}
+.reader .contrast-table thead th:first-child{z-index:2}
+.reader .contrast-table tr:nth-child(even){background:#ccb27e09}
+.reader .contrast-table button{font-weight:600;padding:7px;min-height:36px}
+.reader .read-tracker{display:flex;flex-wrap:wrap;align-items:center;gap:9px;font:15px 'Segoe UI',sans-serif}
+.reader .read-tracker span{margin-right:auto;font-variant-numeric:tabular-nums}
+.reader .read-tracker button{font-size:14px;padding:7px 10px}
+.reader .paper .read-tracker button{background:#fffbeb55;color:#472d22;border:1px solid #97784a}
+.reader .paper .read-tracker button:is(:hover,[aria-pressed=true]){background:#24483b;color:#fff2d0}
+.reader .read-columns article{border-left:7px double #ac7843;box-shadow:-5px 0 #491d19,-7px 0 #967141,0 14px 38px #0004}
+.reader .ruler>div{background:#a57a3a}
+@media(max-width:550px){.reader .item-art:has(.catalog-plate){float:none;width:100%;margin:0 0 12px}.reader .contrast-table :is(th,td){min-width:153px;padding:9px}.reader .contrast-table th:first-child{min-width:80px;max-width:89px}.reader .contrast-table th{font-size:13px}.reader .read-columns article{box-shadow:none;border-width:4px}}
+@media print{.reader .read-tracker{display:none}.reader .read-columns article{box-shadow:none;border:0}}

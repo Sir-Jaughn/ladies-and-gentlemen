@@ -12,7 +12,7 @@ import {catalog} from './ledger.mjs'
 const regions=[...new Set(branches.map(x=>x.region))].sort()
 const limit=(v,a,b)=>Math.min(b,Math.max(a,v))
 const dial='<g stroke="#c4a87b" fill="none" opacity=".83" transform="translate(985 421)"><circle r="28"/><circle r="24"/><path d="M0 -39L5 -5L35 0L5 5L0 35L-5 5L-35 0L-5 -5Z"/><path d="M0 -39L0 0L-5 -5Z M35 0L0 0L5 -5Z M0 35L0 0L5 5Z M-35 0L0 0L-5 5Z" fill="#c4a87b"/><text y="-46" stroke="none" fill="#ead4ab" text-anchor="middle" font-size="13">N</text></g>'
-export function atlas(el,code,{web=false,files={},editBranch}={}){
+export function atlas(el,code,{web=false,files={},editBranch,art='assets/'}={}){
  let active=byCode[code]||byCode.PH,zoom=1,cx=600,cy=275,drag=null,matched=branches
  el.innerHTML=`<div class="atlas">
  <div class="atlas-top"><div><span class="kicker">Ladies &amp; Gentlemen</span><h2>World branches</h2></div><span class="count">October 1932 · ${branches.length} offices</span></div>
@@ -55,7 +55,9 @@ export function atlas(el,code,{web=false,files={},editBranch}={}){
  function focus(z){zoom=z;cx=active.x;cy=active.y;camera()}
  function detail(){
  const b=active,p=profile(b),v=status(b),file=files[b.code]
+ const plate=({GB:0,PH:1,US:2,EG:3,JP:4,IN:3,SG:1,AU:5})[b.code]??({Europe:0,Asia:4,Africa:3,'North America':2,'South America':5,Oceania:1})[b.region]??5
  get('.entry').innerHTML=matched.length?`<div class="stamp">${b.code}</div><div><span class="kicker">${esc(p.period)}　·　${esc(p.city)}　/　${p.role}</span><h3>${esc(p.alias)}</h3><span class="status" style="border-color:${colors[v]}">${statuses[v]}</span>
+ <div class="branch-plate" role="img" aria-label="Illustrative agency office" style="background-image:url(${art}offices.png);background-position:${(plate%2)*100}% ${Math.floor(plate/2)*50}%"></div>
  <p><strong>The ${esc(b.house)}</strong> · Est. ${p.year} · Director ${p.director}</p>
  ${file?'<p class="hint">Campaign dispatch · '+esc(file.note)+'</p>':''}
  ${editBranch?'<button data-manage>Manage campaign report</button>':''}
@@ -63,7 +65,7 @@ export function atlas(el,code,{web=false,files={},editBranch}={}){
  <p>Founded after ${p.founding}. ${p.incident} Local agents tell this story about the house. ${p.rumor}</p>
  <p><strong>${p.tier}</strong> · ${p.focus} · ${p.contact}. Reported presence · ${p.hazard}.</p>
  <p>${p.kit}. ${p.lock} · Agent clearance for the front office, director approval for sealed holdings.</p>
- <a href="#map/${p.partner.code}">Partner office · ${esc(p.partner.city)} →</a></details><div class="links"><a href="#compendium/Skills/${b.skill}">${catalog[b.skill].name} ↗</a>${web?'<a href="#create/Investigator/'+b.code+'">Create an Agent here →</a>':''}</div></div>`:'<p>No matching offices. Clear your search or select another region.</p>'
+ <a href="#map/${p.partner.code}">Partner office · ${esc(p.partner.city)} →</a></details><div class="links"><a href="#compendium/Skills/${b.skill}">${catalog[b.skill].name} ↗</a>${web?'<a href="#create//'+b.code+'">Create an Agent here →</a>':''}</div></div>`:'<p>No matching offices. Clear your search or select another region.</p>'
  if(get('[data-manage]'))get('[data-manage]').onclick=()=>editBranch(b)
  for(const btn of list.children)btn.setAttribute('aria-pressed',String(btn.dataset.code===b.code))
  }

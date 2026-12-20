@@ -1,5 +1,12 @@
 # Keeper of the register
 
+## The Grand Registry
+
+- **Roster** opens a world actor. For an independent token on a map choose **Tokens**. The displayed threat level comes from matching the actor name in the bestiary. Unmatched threats show Unknown.
+- **Private D100** displays a local notification without a chat entry. **Evidence** opens the current scene’s journal, creating it with no default player access on first use. Check ownership before entering secrets.
+- **Scene** stores a shared clue count and a visual effect on the current scene. Treat both as public. Clear, Low mist, Rain and Embers leave lighting, vision and movement rules intact. **Maps** opens the scene options for lighting and fog.
+- On the portal, **Close & archive** adds a reversible `[Closed] ` prefix to a case title. **Reopen case** removes it. No case is changed automatically. Field notes are a reading aid. Keep campaign secrets in restricted records.
+
 ## Before the session
 
 Back up the world and use a test world first. Import The Thirteenth Chime through the GM dashboard. Check that you see four Agents, Nora Finch, the Night Hound and the Hollow. Assign ownership only on the relevant Agent. Review both maps. Set walls, lighting, fog, hidden tokens and vision before admitting players if the threat should start concealed. Keep the starter journal private.

@@ -182,3 +182,53 @@ test('the Foundry sheets and standalone reader can load their theme offline',()=
   }
  }
 })
+
+test('Grand Registry notes survive a schema 1 round trip and use the same ratings',()=>{
+ const s=defaults()
+ Object.assign(s.bio,{branch:'PH',advancement:'After the lighthouse',talentLog:'Veil',allies:'June',rivals:'Simon',affiliations:'Harbor office'})
+ s.calling='Medium';s.trained.channel=true;s.skills.channel=75
+ const raw={name:'Vale',uid:'lg-test-7',format:'lng-agent',type:'agent',schema:1,items:[],system:s}
+ const file=character(JSON.parse(JSON.stringify(character(raw))))
+ assert.deepEqual(file.system.bio,s.bio)
+ assert.equal(file.system.trained.channel,true)
+ assert.equal(file.system.skills.channel,75)
+ assert.equal(index.find(e=>e.key==='mr'&&e.group==='Entities').facts.Threat,'Unknown')
+ for(const name of ['catalog.png','offices.png']){
+  const png=readFileSync(new URL('../foundry-system/assets/'+name,import.meta.url))
+  assert.equal(png.slice(1,4).toString(),'PNG')
+  assert(png.readUInt32BE(16)>512&&png.readUInt32BE(20)>512)
+ }
+})
+
+test('play and edit modes share six sheet sections across all four actor types',async()=>{
+ const prev={foundry:globalThis.foundry,game:globalThis.game,CONST:globalThis.CONST,localStorage:globalThis.localStorage}
+ try{
+  class Base{async _prepareContext(){return {}} render(){}}
+  globalThis.foundry={dice:{Roll:class{}},applications:{api:{HandlebarsApplicationMixin:x=>x},sheets:{ActorSheetV2:Base,ItemSheetV2:Base}}}
+  globalThis.CONST={TOKEN_DISPLAY_MODES:{}}
+  globalThis.game={user:{id:'self',isGM:true},world:{id:'example'}}
+  globalThis.localStorage={getItem:()=>null}
+  const {Dossier}=await import('../foundry-system/sheets.mjs')
+  const {initHUD}=await import('../foundry-system/dashboard.mjs')
+  assert.equal(typeof initHUD,'function')
+  for(const type of ['agent','monster','entity','npc']){
+   const sheet=new Dossier()
+   sheet.isEditable=true
+   sheet.actor={type,img:'',name:'Vale & Co.',items:[],isOwner:true,system:defaults(),prototypeToken:{}}
+   for(const page of ['bio','skills','powers','inventory','journal','token']){
+    sheet.page=page
+    const {body}=await sheet._prepareContext({})
+    assert.match(body,/data-mode="play"/)
+    assert.match(body,/data-lng="mode"/)
+    assert(!body.includes('>Combat<'))
+    assert.equal((body.match(/<meter /g)||[]).length,3)
+    if(page==='journal'&&type==='agent')assert.match(body,/system.bio.advancement/)
+    if(page==='skills')assert.match(body,/lng-breakdown/)
+   }
+   await sheet.doAction('mode')
+   assert.match((await sheet._prepareContext({})).body,/data-mode="edit"/)
+   await sheet.doAction('mode')
+   assert(!sheet.editing)
+  }
+ }finally{Object.assign(globalThis,prev)}
+})

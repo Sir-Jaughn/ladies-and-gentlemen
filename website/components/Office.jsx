@@ -1,6 +1,7 @@
+import {Membership} from './Service.jsx'
 import React,{useState} from 'react'
 import {db,request,site} from '../services/database.js'
-export function Account({user,recover,run,notify,role,refresh}){
+export function Account({user,roster,open,recover,run,notify,role,refresh}){
  const [mode,M]=useState('Sign in')
  const reset=mode==='Reset password',create=mode==='Register'
  async function submit(e){
@@ -18,7 +19,7 @@ export function Account({user,recover,run,notify,role,refresh}){
  })
  }
  return <form className="panel narrow" onSubmit={submit}><h2>{recover?'Set a new password':user?'Agency credentials':mode}</h2>
- {user&&!recover?<><p>{user.email} · {role}</p><p>Share this ID privately with your GM to join a case.</p><input value={user.id} readOnly onFocus={e=>e.target.select()}/></>:<>
+ {user&&!recover?<><Membership {...{user,roster,open,run}}/><p>{user.email} · {role}</p><p>Share this ID privately with your GM to join a case.</p><input aria-label="Private account ID" value={user.id} readOnly onFocus={e=>e.target.select()}/></>:<>
  {create&&!recover&&<label>Display name<input name="nickname" required maxLength="64"/></label>}
  {!recover&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}
  {(!reset||recover)&&<label>Password<input type="password" required minLength="8" name="password" autoComplete={create||recover?'new-password':'current-password'}/></label>}</>}
@@ -27,13 +28,25 @@ export function Account({user,recover,run,notify,role,refresh}){
 }
 const empty={title:'',body:'',links:[]}
 export function Records({kind,records,admin,canManage,uid,cid,write,run}){
- const [edit,E]=useState(null)
+ const [edit,E]=useState(null),[archive,viewArchive]=useState(false)
  const personal=['journal','roll'].includes(kind),publish=['announcement','settings','bestiary','archive','rule','compendium'].includes(kind)
  const options=personal?['personal',...(cid?['team']:[])]:[...(canManage?['gm','team']:[]),...(publish&&admin?['public']:[])]
  const rows=records.filter(x=>!/^@(office|threat)\//.test(x.title)&&x.kind===kind&&(!x.campaign||x.campaign===cid))
  const create=uid&&options.length&&kind!=='roll'
+ const cases=kind==='case',press=kind==='announcement'
+ const closed=x=>x.title.startsWith('[Closed] ')
+ const shown=cases?rows.filter(x=>closed(x)===archive):rows
+ const classify=x=>run(async()=>{
+   const title=closed(x)?x.title.slice(9):'[Closed] '+x.title
+   if(title.length>140)throw Error('Shorten this case title to 131 characters before filing it.')
+   await write(db.from('records').update({title}).eq('id',x.id).eq('updated_at',x.updated_at).select().single())
+   viewArchive(!closed(x))
+ })
  const change=o=>E({...edit,...o})
- return <section>{create?<button onClick={()=>E({...empty,visibility:options[0]})}>+ New {kind}</button>:null}
+ return <section className={press?'press-room':'records'}>
+ {cases&&<div className="bar case-switch"><button aria-pressed={!archive} onClick={()=>viewArchive(false)}>Open cases</button><button aria-pressed={archive} onClick={()=>viewArchive(true)}>Closed cases · {rows.filter(closed).length}</button></div>}
+ {press&&!!rows.length&&<div className="newshead"><small>International edition · Agency dispatches</small><h2>The Blackwood Gazette</h2></div>}
+ {create?<button onClick={()=>E({...empty,visibility:options[0]})}>+ New {press?'dispatch':kind}</button>:null}
  {edit&&<form className="panel" onSubmit={e=>{e.preventDefault();run(async()=>{
  const data={title:edit.title,body:edit.body,links:edit.links,visibility:edit.visibility,campaign:['team','gm'].includes(edit.visibility)?cid:null}
  await write(edit.id?db.from('records').update(data).eq('id',edit.id).eq('updated_at',edit.updated_at).select().single():db.from('records').insert({...data,kind}));E(null)
@@ -43,9 +56,10 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  <label>Visibility<select value={edit.visibility} onChange={e=>change({visibility:e.target.value})}>{options.map(v=><option key={v}>{v}</option>)}</select></label>
  {kind==='evidence'&&rows.filter(x=>x.id!==edit.id).map(x=><label className="bar" key={x.id}><input type="checkbox" checked={edit.links.includes(x.id)} onChange={e=>change({links:e.target.checked?[...edit.links,x.id]:edit.links.filter(y=>y!==x.id)})}/>Link to {x.title}</label>)}
  <div className="bar"><button className="gold">Save entry</button><button type="button" onClick={()=>E(null)}>Cancel</button></div></form>}
- <div className="cards">{rows.map(x=><article key={x.id} className={'note '+kind}><small>{x.visibility} · {new Date(x.updated_at).toLocaleDateString()}</small><h3>{x.title}</h3><p>{x.body}</p>
+ <div className="cards">{shown.map(x=><article key={x.id} className={'note '+kind}><small>{x.visibility} · {new Date(x.updated_at).toLocaleDateString()}</small><h3>{cases&&closed(x)?x.title.slice(9):x.title}</h3><p>{x.body}</p>
  {rows.filter(y=>x.links.includes(y.id)||y.links.includes(x.id)).map(y=><div key={y.id}>⤷ {y.title}</div>)}
- {(personal?x.owner===uid:x.visibility==='public'?admin:canManage)&&<div className="bar">{kind!=='roll'&&<button onClick={()=>E(x)}>Edit</button>}<button onClick={()=>confirm('Delete this entry?')&&run(()=>write(db.from('records').delete().eq('id',x.id)))}>Delete</button></div>}</article>)}</div>
+ {(personal?x.owner===uid:x.visibility==='public'?admin:canManage)&&<div className="bar">{cases&&<button onClick={()=>classify(x)}>{closed(x)?'Reopen case':'Close & archive'}</button>}{kind!=='roll'&&<button onClick={()=>E(x)}>Edit</button>}<button onClick={()=>confirm('Delete this entry?')&&run(()=>write(db.from('records').delete().eq('id',x.id)))}>Delete</button></div>}</article>)}</div>
+ {cases&&!shown.length&&<p>{archive?'No closed cases in this campaign.':'No campaign briefings on file.'}</p>}
  {!rows.length&&!create&&['journal','evidence','encounter'].includes(kind)&&<p>{!uid?'Sign in to access this collection.':'No visible entries for this campaign.'}</p>}</section>
 }
 export function Office({admin,adminPage,cid,campaigns,canManage,write,run,people,members,logs,record}){
