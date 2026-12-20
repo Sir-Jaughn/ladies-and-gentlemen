@@ -9,19 +9,8 @@
  .mist:before{content:"";position:absolute;inset:0 -35%;background:radial-gradient(ellipse 28% 14% at 65% 70%,#bdc7b527,transparent),radial-gradient(ellipse 38% 10% at 51% 80%,#e9debf16,transparent),radial-gradient(ellipse 25% 22% at 75% 58%,#91acb618,transparent);animation:inn-air 26s ease-in-out infinite alternate}
  .hero .lamplight{inset:0;background:radial-gradient(ellipse 16% 21% at 76% 63%,#ffae4933,transparent),radial-gradient(ellipse 11% 28% at 86% 34%,#ffa03a17,transparent);animation:lamp 6s ease-in-out infinite alternate;mix-blend-mode:screen}
  @keyframes clock-hand{to{transform:rotate(360deg)}}@keyframes inn-air{from{transform:translateX(-12%)}to{transform:translateX(15%)}}@keyframes lamp{0%,63%{opacity:.3}32%,100%{opacity:.83}}
- .desk-feature,.desk-index,.desk-actions,.desk-index a,.file-strip,.sheet-message,.chapter-advance,.marked-list{display:flex;align-items:center;gap:14px}
- .field-desk{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(240px,1fr);gap:clamp(25px,4vw,60px);margin-bottom:38px}
- .desk-feature{background:var(--lg-leather);padding:clamp(26px,3vw,50px);border:1px solid #caa96d9c;outline:1px solid #d1ad6145;outline-offset:-8px;gap:30px;overflow-wrap:anywhere}
- .desk-feature>div,.desk-index,.file-strip>div,.file-name,.member select{min-width:0}
- .desk-feature h2{color:#f7e7c6;margin:10px 0 0}
- .desk-feature p{margin-top:6px}
- .desk-feature img{width:36%;aspect-ratio:4/5;object-fit:cover;border:4px double #dab574}
- .desk-actions{margin-top:20px;flex-wrap:wrap}
- .desk-index{flex-direction:column;align-items:stretch;justify-content:center;gap:0}
- .desk-index a{padding:16px 9px;border-bottom:var(--edge);font:20px var(--lg-roman);overflow-wrap:anywhere}
- .desk-index a:hover{background:#b99c6015}
- .desk-index .symbol{height:30px;width:30px}.desk-index svg,.desk-index .symbol{color:var(--lg-brass)}
- .desk-index a>.mark:last-child{margin-left:auto}
+ .file-strip,.sheet-message,.chapter-advance,.marked-list{display:flex;align-items:center;gap:14px}
+ .file-strip>div,.file-name,.member select{min-width:0}
  .register-shelf{row-gap:50px;margin-top:46px}
  .folder-tab{position:absolute;left:-1px;top:-24px;color:#23180b;background:var(--lg-button);padding:5px 28px 5px 17px;clip-path:polygon(0 0,90% 0,100% 100%,0 100%);font:12px/14px 'Courier New',monospace;letter-spacing:.06em}
  .branch-seal,.file-cover span.branch-seal{font:bold 15px var(--lg-roman);border:3px double currentColor;display:grid;place-items:center;aspect-ratio:1;min-width:43px;border-radius:50%;transform:rotate(-9deg);color:#833828;outline:1px dotted currentColor;outline-offset:2px}
@@ -105,8 +94,7 @@
  .live-file>small,.live-file>strong,.live-file>dl,.live-file .branch-seal{display:none}
 }
 @media screen and (max-width:720px){
- .field-desk{grid-template-columns:1fr;gap:12px}.desk-feature{gap:16px;flex-wrap:wrap}
- .desk-feature img{width:85px}.desk-feature>div{flex:1 1 160px}
+
  .hero .lamplight{background:radial-gradient(ellipse 20% 15% at 71% 32%,#fdb04d38,transparent)}
  .hero .mist{inset:5% 0 40%}
  .lng-portal .steps{grid-template-columns:repeat(6,1fr);display:grid}

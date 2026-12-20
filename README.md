@@ -6,6 +6,16 @@ A 1932 supernatural investigation game for Foundry VTT 14, with a React companio
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
+## The Agent’s Desk · website 0.7.2
+
+Open the [Dashboard](https://sir-jaughn.github.io/ladies-and-gentlemen/#dashboard) to try a class before creating an Agent. Choose a skill, set the difficulty and roll. A Medium with 75% Channeling needs 37 or less for a Hard success. Try a bonus die to see both possible results. Practice uses the same percentile rules as the Foundry system. It never spends Focus, marks a skill or writes rolls to your dossier.
+
+- **Resume** opens a draft on this device at its last chapter. For a saved dossier, the desk remembers your last selection and shows your pinned skills. Use **Skills → Practice D100** to roll while keeping edits open.
+- **Country & branch** accepts a country, city, branch code or zone. Search for *Elba* to find the Rome office, then open the Safe Zone entry for the Fortress Monastery of Veyrus. The office and the territory have separate designations.
+- **Import JSON** on the Dashboard or [My Dossiers](https://sir-jaughn.github.io/ladies-and-gentlemen/#characters) shows the incoming summary. If the ID matches, review the changes or open a separate copy with a new ID. Choose **Save sheet** to keep it. Export a backup before clearing your browser’s storage.
+
+This website release works with Foundry system 0.7.1 and keeps the existing JSON format.
+
 ## The Grand Registry · 0.7.0
 
 Start with [Create an Agent](https://sir-jaughn.github.io/ladies-and-gentlemen/#create) or reopen an assignment on the [Dashboard](https://sir-jaughn.github.io/ladies-and-gentlemen/#dashboard). Choose **More → Service card** on a dossier to print a card or save it as a PNG. Use **Export JSON** for the Foundry transfer.

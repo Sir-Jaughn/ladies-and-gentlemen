@@ -4,20 +4,13 @@ import React,{useState,useEffect} from 'react'
 import {character,defaults,fmt,catalog,identity,history,groups,traits,start,thresholds,derive,measures,trackNames} from '../../foundry-system/ledger.mjs'
 import {ROOT,roles,powers,statsFor,gifted,powerStatus} from '../../foundry-system/rules.mjs'
 import {calls,paths,gear,itemFor,professions,trainingPlan,talentFor,recommendations} from '../../foundry-system/library.mjs'
-import {branches,byCode,profile} from '../../foundry-system/branches.mjs'
+import {byCode,profile} from '../../foundry-system/branches.mjs'
 import {id,artwork,image} from '../services/database.js'
+import {draftFor,draftKey,steps} from '../services/desk.mjs'
+import {Branch} from './Branch.jsx'
+import {PracticeDialog} from './Practice.jsx'
 const portrait=n=>paths[n][5]
 const art=(index,k='portrait')=>ROOT+'assets/'+k+'-'+index+'.png'
-const steps=['Identity','Calling','Traits','Training','Equipment','Review']
-const oldChapter=[0,1,1,2,3,3,4,4,5,5]
-function restoreDraft(key,first){
- try{
-  const draft=JSON.parse(localStorage.getItem(key))
-  if(!draft||!calls.includes(draft.job))return first()
-  const step=draft.layout===7?draft.step:oldChapter[draft.step]
-  return {...draft,layout:7,step:Number.isInteger(step)&&step>=0&&step<steps.length?step:0}
- }catch{return first()}
-}
 const fields={background:'Personal history',motivation:'Motivation',fears:'Fears',people:'Relationships',experience:'Encounter with the Veil'}
 function Gifts({s,type}){
  const actor={type,system:s},talent=talentFor(actor)
@@ -36,9 +29,6 @@ function Gifts({s,type}){
     <a target="_blank" href={'#compendium/Abilities/'+k}>Example and rules ↗</a></details>
   })}</>}</>
 }
-function Branch({value,change}){
- return <label className="branch-field">Country &amp; branch<select value={byCode[value]?value:''} onChange={e=>change(e.target.value)}><option value="">Select a branch</option>{branches.map(b=><option key={b.code} value={b.code}>{b.country} · {profile(b).alias} · {b.city}</option>)}</select></label>
-}
 function Summary({c,all=false}){
  const s=c.system
  return <section className={all?'print-only':''}><h2>{c.name}</h2><p>{s.calling} · {s.occupation} · {s.group} · {s.bio.department}</p>
@@ -49,10 +39,10 @@ function Summary({c,all=false}){
  <p>{talentFor(c)?.name} {gifted(c)&&Object.values(powers).map(p=>p.name).join(' · ')}</p>{all&&<p>{s.notes} {s.pack}</p>}</section>
 }
 export function Builder({manager,user,run,open}){
- const key='lng-draft-'+(user?.id||'guest')
+ const key=draftKey(user?.id)
  const [,calling,branch,extra]=location.hash.split('/')
  const first=()=>{const job=calls.includes(calling)?calling:calls[0];return {step:0,layout:7,name:'',type:'agent',uid:id(),job,idx:portrait(job),bio:{branch:byCode[branch]?branch:'PH',department:'Investigations'},occupation:'',scores:{...start},train:[...paths[job][3]],kit:[...new Set([...paths[job][4],...(itemFor(extra)?[extra]:[])])]}}
- const [d,D]=useState(()=>restoreDraft(key,first))
+ const [d,D]=useState(()=>draftFor(user?.id)||first())
  const [saved,A]=useState(true)
  const [dismissed,dismiss]=useState(false)
  const patch=v=>D(old=>({...old,...v})),bio=(k,v)=>D(old=>({...old,bio:{...old.bio,[k]:v}}))
@@ -131,6 +121,7 @@ export function Builder({manager,user,run,open}){
 const equipment={weapon:{skill:'firearms',damage:'1d8',capacity:6,reserve:18,ammo:6,range:30,reach:5,attacks:2,maxRange:0,malfunction:100,penetration:0,reloadCost:1,equipped:true},gear:{quantity:1,protection:0,equipped:true},power:{cost:2,skill:'channel',damage:'',healing:'',difficulty:1,sanityCost:0,cooldown:0,rounds:0}}
 export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,duplicate,manager}){
  const [editing,setEdit]=useState(false),[card,showCard]=useState(false)
+ const [practice,train]=useState(null)
  const [tab,T]=useState('Overview'),[search,Q]=useState(''),[cat,C]=useState('All')
  const c=row.sheet,s=c.system
  const changed=()=>update({...row,sheet:{...c}})
@@ -143,7 +134,7 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  }
  return <label key={k}>{label}{Array.isArray(model)?<select value={o[k]??model[0]} onChange={e=>edit(o,k,typeof model[0]==='number'?+e.target.value:e.target.value)}>{model.map(n=><option key={n}>{n}</option>)}</select>:typeof model==='boolean'?<input aria-label={aria} type="checkbox" checked={!!val} onChange={e=>edit(o,k,e.target.checked)}/>:typeof model==='number'?<input aria-label={aria} type="number" step={k==='weight'?0.01:1} min={min} max={max} value={val} onChange={e=>edit(o,k,+e.target.value)}/>:model===null?<textarea rows="4" value={val||''} onChange={e=>edit(o,k,e.target.value)}/>:<input value={val} onChange={e=>edit(o,k,e.target.value)}/>}</label>
  }
- const check=(k,label,v)=>catalog[k]?<details><summary>{label}</summary><p>{catalog[k].description} <a href={'#compendium/Skills/'+k} target="_blank">Skill notes ↗</a></p></details>:<span>{label}</span>
+ const check=(k,label,v)=>catalog[k]?<details><summary>{label}</summary><p>{catalog[k].description} <a href={'#compendium/Skills/'+k} target="_blank">Skill notes ↗</a></p><button type="button" onClick={()=>train(k)}>Practice {label}</button></details>:<span>{label}</span>
  const stats=statsFor(c),suggested=recommendations(c)
  const visible=tab!=='Skills'?[]:Object.entries(stats).filter(([k,[n]])=>{
   const def=catalog[k]
@@ -157,6 +148,7 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  function action(fn){return e=>{e.currentTarget.closest('details').open=false;fn()}}
  return <div className={'panel dossier stationery '+(editing?'edit-mode':'view-mode')}>
  <Summary c={c} all/>
+ {practice!==null&&<PracticeDialog c={c} start={practice} close={()=>train(null)}/>}
  {card&&<IDCard c={c} close={()=>showCard(false)} run={run}/>}
  <div className="bar identity-band lg-frame"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/>
  <div className="file-name"><small>{roles[c.type]} · {s.calling}</small><h2>{c.name}</h2><small>{serial(c)} · {s.group||'Unassigned'}</small></div>
@@ -180,7 +172,7 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  <h3>Characteristics</h3><div className="fields">{Object.entries(traits).map(([k,n])=><div className="pair" key={k}>{check(k,n,s[k])}{field(s,k,k.toUpperCase(),1,99,1)}</div>)}</div>
  <h3>Calculated values</h3><div className="fields">{Object.entries(measures).map(([k,n])=><div key={k}>{n} · <strong>{derived[k]}</strong>{manager&&field(s.overrides,k,'Override')}</div>)}</div>
  <p>These limits are projections. Existing resources are preserved.</p></>}
- {tab==='Skills'&&<><div className="bar"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
+ {tab==='Skills'&&<><div className="bar"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button className="gold" onClick={()=>train(visible.length===1?visible[0][0]:'')}>Practice D100</button>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
  <div className="skill-key" aria-hidden="true"><span>Skill</span><span>Regular</span><span>Hard</span><span>Extreme</span><span>Pin</span><span>Mark</span></div>
  {!visible.length&&<p>No skills match. <button onClick={()=>{Q('');C('All')}}>Show all skills</button></p>}
  {visible.map(([k,[n,v]])=><div className="skill" key={k} title={catalog[k]?.description}>{check(k,n,v)}

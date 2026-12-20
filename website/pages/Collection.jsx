@@ -1,6 +1,5 @@
 import {zones,designations,zoneSearch} from '../../foundry-system/zones.mjs'
 import React,{useState,useEffect,useRef} from 'react'
-import {mount} from '../../foundry-system/reader.mjs'
 import {index,gear,itemFor} from '../../foundry-system/library.mjs'
 import {reading} from '../../foundry-system/book.mjs'
 import {fold,statuses,profile} from '../../foundry-system/branches.mjs'
@@ -24,8 +23,12 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  M({x,title,scope,row,office,stage:stages[0],status:office?profile(x).status:0,note:'',...(row?read(row):{})})
  }
  useEffect(()=>{
- function render(){
+ let request=0
+ async function render(){
+ const n=++request
  if(!root.current||location.hash.slice(1).split('/')[0]!==page)return
+ const {mount}=await import('../../foundry-system/reader.mjs')
+ if(!root.current||n!==request||location.hash.slice(1).split('/')[0]!==page)return
  const files={},reports={}
  for(const r of [...rows].reverse().sort((a,b)=>Number(a.visibility==='gm')-Number(b.visibility==='gm'))){
  const [prefix,k]=r.title.split('/')
@@ -35,8 +38,13 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  }
  mount(root.current,{web:true,art:import.meta.env.BASE_URL+'art/',files,reports,editBranch:canManage?edit:null,editThreat:canManage?edit:null,pick:item=>M({item})})
  }
- function move(){close();render()}
- render();window.addEventListener('hashchange',move);return ()=>window.removeEventListener('hashchange',move)
+ function move(){
+  close()
+  render().catch(()=>{if(root.current)root.current.textContent='The field library could not load. Refresh the page to try again.'})
+ }
+ move()
+ window.addEventListener('hashchange',move)
+ return ()=>{request++;window.removeEventListener('hashchange',move)}
  },[records,page,cid,canManage])
  const patch=o=>M({...modal,...o})
  const dialog=modal&&<dialog className="findbox" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}><button onClick={close}>← Back</button>
@@ -50,7 +58,7 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  const data={title,body:JSON.stringify({note,stats:scope==='gm'?modal.stats:undefined,zone,unknown,stage,status}),visibility:scope,campaign:cid}
  await write(row?db.from('records').update(data).eq('id',row.id).eq('updated_at',row.updated_at).select().single():db.from('records').insert({...data,kind:office?'archive':'bestiary'}).select().single());close()
  })}>Save {modal.scope==='gm'?'private record':'campaign dispatch'}</button></>}</dialog>
- return <><div className="reader" ref={root}/>{dialog}</>
+ return <><div className="reader" ref={root}><p role="status">Opening the field library…</p></div>{dialog}</>
 }
 export function Sound(){
  const audio=useRef(),[on,A]=useState(false)

@@ -4,7 +4,6 @@ import {byCode} from '../../foundry-system/branches.mjs'
 import {catalog} from '../../foundry-system/ledger.mjs'
 import {roles,statsFor} from '../../foundry-system/rules.mjs'
 import {talentFor} from '../../foundry-system/library.mjs'
-import {Mark} from './Mark.jsx'
 
 const fallback=import.meta.env.BASE_URL+'art/portrait-0.png'
 const office=c=>byCode[c.system.bio?.branch]
@@ -67,28 +66,6 @@ export function IDCard({c,run,close}){
   </div>
   <div className="bar"><button onClick={()=>run(download)}>Download PNG</button><button onClick={()=>window.print()}>Print card</button><button onClick={close}>Close card</button></div>
  </dialog>
-}
-export function FieldDesk({roster,open,user,run}){
- const own=roster.filter(r=>!user||r.owner===user.id)
- const [choice,pick]=useState('')
- const file=own.find(r=>r.id===choice)||own[0],c=file?.sheet,s=c?.system
- let draft
- try{draft=JSON.parse(localStorage.getItem('lng-draft-'+(user?.id||'guest')))}catch{}
- const links=[['map','World Atlas','Branches'],['rules','Field manual','Book'],['case','Case files','folder'],['journal','Journal','quill']]
- return <div className="field-desk">
-  <section className="desk-feature">
-   {c?<><img alt="" src={image(c.img)||fallback}/><div>
-    <small>On assignment · {serial(c)}</small><h2>{c.name}</h2>
-    <p>{s.calling} · {s.group||'Unassigned'}</p>
-    {own.length>1&&<select aria-label="Active dossier" value={file.id} onChange={e=>pick(e.target.value)}>{own.map(r=><option value={r.id} key={r.id}>{r.sheet.name}</option>)}</select>}
-    <div className="desk-actions"><button className="gold" onClick={()=>run(()=>open(file))}>Open dossier</button><a href="#characters">All dossiers</a></div>
-   </div></>:<div><small>Welcome to the agency</small><h2>Your field desk</h2>
-    <p>Start an Agent or import an existing dossier for your next case.</p>
-    <div className="desk-actions"><a className="btn gold" href="#create">Create an Agent</a><a href="#characters">Import JSON</a></div></div>}
-  </section>
-  <div className="desk-index">{draft&&<a href="#create"><Mark name="quill"/>Resume {draft.name||'draft'}<Mark name="arrow"/></a>}
-    {links.map(([k,n,g])=><a href={'#'+k} key={k}><Mark name={g}/>{n}<Mark name="arrow"/></a>)}</div>
- </div>
 }
 export function Membership({user,roster,open,run}){
  const [selected,change]=useState('')

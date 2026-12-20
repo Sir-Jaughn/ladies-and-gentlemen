@@ -1,12 +1,13 @@
+import {DraftLink,ImportButton} from './Intake.jsx'
+import {branches,fold} from '../../foundry-system/branches.mjs'
 import {Badge,serial} from './Service.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {Mark} from './Mark.jsx'
-import {fold} from '../../foundry-system/branches.mjs'
 import {roles} from '../../foundry-system/rules.mjs'
 import {image} from '../services/database.js'
 import {artFile,Clock,pages} from '../pages/Library.jsx'
 
-const primary=['characters','rules','compendium','map']
+const primary=['dashboard','characters','rules','compendium','map']
 const sections=[
   ['Agent desk',['dashboard','characters','create','journal']],
   ['Field library',['rules','compendium','map','bestiary','archive']],
@@ -34,7 +35,7 @@ function Directory({nav,close}){
       </div>
       <div className="menu-links">
         <a href="#compendium/Callings">Compare classes</a>
-        <a href="#rules/8">Practice a D100 check</a>
+        <a href="#dashboard">Practice a D100 check</a>
         <a href="#rules/23">Transfer to Foundry</a>
       </div>
     </div>
@@ -66,11 +67,11 @@ export function Masthead({page,uid,nav,menu,toggle,search}){
   </>
 }
 
-export function Register({roster,uid,run,open,refresh,importFile,exportFile}){
-  const input=useRef(null)
+const offices=new Map(branches.map(b=>[b.code,b.city+' '+b.country]))
+export function Register({roster,uid,run,open,refresh,exportFile}){
   const [query,setQuery]=useState('')
   const term=fold(query.trim())
-  const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group,s.bio?.branch].join(' ')).includes(term))
+  const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group,s.bio?.branch,offices.get(s.bio?.branch)].join(' ')).includes(term))
   return <section className="register" aria-label="Dossiers">
     <div className="register-tools">
       <div className="register-location">
@@ -79,13 +80,11 @@ export function Register({roster,uid,run,open,refresh,importFile,exportFile}){
       </div>
       <div className="register-buttons">
         <a className="btn gold" href="#create"><Mark name="quill"/>Create an Agent</a>
-        <button onClick={()=>input.current.click()}><Mark name="import"/>Import JSON</button>
-        <input hidden type="file" ref={input} aria-label="Import a dossier" accept=".json" onChange={e=>{
-          const f=e.target.files[0];e.target.value='';if(f)run(()=>importFile(f))
-        }}/>
+        <ImportButton {...{roster,uid,open,run}}/>
         <button className="reload" title="Refresh dossiers" aria-label="Refresh dossiers" onClick={()=>run(()=>refresh())}><Mark name="refresh"/></button>
       </div>
     </div>
+    <DraftLink uid={uid}/>
     {roster.length>0?<>
       <label className="filter-shelf"><Mark name="lens"/><input type="search" aria-label="Find a dossier" placeholder="Find by name, class or branch" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {matches.length===0&&<p role="status">No matching dossiers. <button onClick={()=>setQuery('')}>Clear search</button></p>}

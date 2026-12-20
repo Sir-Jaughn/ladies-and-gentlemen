@@ -1,5 +1,13 @@
 # Version history
 
+## Website 0.7.2 · The Agent’s Desk · 21 December 2026
+
+- Brought the Dashboard into the main navigation. Return to the last dossier or resume a draft from the home page.
+- Added D100 practice on the Dashboard and Skills tab. Try six classes, pinned or custom skills, three difficulties and up to two bonus or penalty dice. Rolls stay in the open tray.
+- Added branch search by city, country, office and zone, with direct links to Safe and Critical Zone entries.
+- Added a Foundry import preview, a separate-copy option for matching IDs and direct JSON export from the Dashboard. The Foundry system stays at 0.7.1.
+- Deferred the field library and atlas until first use and expanded phone and desktop checks.
+
 ## 0.7.1 · 20 December 2026
 
 - Added the first seven Safe and Critical Zones to the World Atlas, Locations compendium and chapter 20. Regional warnings and office conditions are separate.

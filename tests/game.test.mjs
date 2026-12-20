@@ -1,5 +1,6 @@
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
+import {activeFile,example,practiceSkills,practiceRoll} from '../website/services/desk.mjs'
 import {readFileSync,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {catalog,derive,defaults,trauma,injuries,character} from '../foundry-system/ledger.mjs'
@@ -8,6 +9,32 @@ import {loadout,plan,settle,reloadCount} from '../foundry-system/exchange.mjs'
 import {propagate,registerSync} from '../foundry-system/tokens.mjs'
 import {replaceInventory} from '../foundry-system/operations.mjs'
 import {chapters} from '../foundry-system/book.mjs'
+test('Practice follows class training, pinned custom skills and the current owner',()=>{
+ for(const calling of Object.keys(paths)){
+  const c=example(calling)
+  const {picks,stats}=practiceSkills(c)
+  assert.equal(picks.length,5)
+  for(const k of picks)assert.equal(stats[k][1],career(calling).ratings[k])
+ }
+ const c=example('Medium')
+ assert.equal(practiceSkills(c).stats.channel[1],75)
+ c.system.extra.customx={name:'Signal reading',value:47}
+ c.system.favorites.customx=true
+ const snapshot=JSON.stringify(c)
+ const {picks,stats}=practiceSkills(c)
+ assert.deepEqual(picks,['customx'])
+ assert.equal(stats.customx[1],47)
+ assert.equal(JSON.stringify(c),snapshot)
+ const a={id:'a',owner:'owner'},b={id:'b',owner:'other'}
+ assert.deepEqual(activeFile('owner',[b,a]),{own:[a],file:a})
+ assert.equal(activeFile('owner',[b]).file,undefined)
+})
+test('Practice uses the Foundry percentile rules for shared ones, bonus and penalty dice',()=>{
+ const roll=(mod,dice)=>practiceRoll(75,2,mod,()=> (dice.shift()-.5)/10)
+ assert.deepEqual(roll(1,[9,9,1]),{n:19,label:'Hard success',success:true,target:37,candidates:[99,19]})
+ assert.equal(roll(-2,[10,1,10,2]).label,'Fumble')
+ assert.equal(roll(0,[1,10]).label,'Critical success')
+})
 test('the manual, threshold grades and shared units',()=>{
  assert.equal(chapters.length,24)
  assert.deepEqual(faces([10,10,4]),[100,40])

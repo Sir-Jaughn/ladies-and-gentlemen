@@ -1,8 +1,10 @@
 import {Mark} from '../components/Mark.jsx'
 import {calls,paths,career,professions} from '../../foundry-system/library.mjs'
+import {roles} from '../../foundry-system/rules.mjs'
 import {catalog} from '../../foundry-system/ledger.mjs'
 import manifest from '../../foundry-system/system.json'
-export const version=manifest.version
+import portal from '../package.json'
+export const version=portal.version
 import React,{useState,useRef} from 'react'
 import {Sound} from './Collection.jsx'
 import {site,repo} from '../services/database.js'
@@ -56,7 +58,7 @@ function SectionLink({glyph,title,detail,href,onClick}){
     <Mark name={glyph}/><span><small>{detail}</small>{title}</span><Mark name="arrow"/>
   </Tag>
 }
-export function Home({announcements}){
+export function Home({announcements,draft,active,resume}){
   const gallery=useRef(null)
   return <main tabIndex={-1} id="content">
     <section className="hero">
@@ -64,9 +66,12 @@ export function Home({announcements}){
       <div className="intro">
         <div className="eyebrow">Blackwood <i aria-hidden="true">◆</i> 1932</div>
         <Wordmark/>
-        <p>At midnight, the foyer clock struck thirteen.<br/>By the last chime, a guest had vanished.</p>
+        {draft?<p className="welcome-back">Continue your {draft.type==='agent'?draft.job:roles[draft.type]} dossier.<br/>{draft.name.trim()||'Unnamed dossier'} · Chapter {draft.step+1} of 6</p>:
+          active?<p className="welcome-back">Welcome back to the agency.<br/>{active.sheet.name} · {active.sheet.type==='agent'?active.sheet.system.calling:roles[active.sheet.type]}</p>:
+          <p>At midnight, the foyer clock struck thirteen.<br/>By the last chime, a guest had vanished.</p>}
         <div className="bar">
-          <a className="gold btn" href="#create"><Mark name="quill"/>Create an Agent</a>
+          {active&&!draft?<button type="button" className="gold btn" onClick={()=>resume(active)}><Mark name="quill"/>Open dossier</button>:
+            <a className="gold btn" href="#create"><Mark name="quill"/>{draft?'Resume draft':'Create an Agent'}</a>}
           <a className="btn" href="#characters"><Mark name="folder"/>My Dossiers</a>
         </div>
       </div>
@@ -75,7 +80,8 @@ export function Home({announcements}){
     <div className="front-links">
       <SectionLink glyph="Book" detail="New players" title="Start here" href="#rules/0"/>
       <SectionLink glyph="Callings" detail="Six callings" title="Explore classes" onClick={()=>{gallery.current.focus({preventScroll:true});gallery.current.scrollIntoView()}}/>
-      <SectionLink glyph="Branches" detail="Agency branches" title="World atlas" href="#map"/>
+      <SectionLink glyph="dice" detail="Dashboard" title="Practice D100" href="#dashboard"/>
+      <SectionLink glyph="Branches" detail="Branches & zones" title="World atlas" href="#map"/>
     </div>
     <div ref={gallery} tabIndex={-1} className="gallery"><ClassGallery/></div>
     <section className="inn-desk">
@@ -95,19 +101,19 @@ export function Home({announcements}){
 function Downloads(){
   const [status,setStatus]=useState('')
   const url=site+'system.json'
-  const manifest=useRef(null)
+  const manifestField=useRef(null)
   async function copy(){
     try{await navigator.clipboard.writeText(url);setStatus('Manifest link copied.')}
-    catch{manifest.current.select();setStatus('Link selected. Use your device’s Copy command.')}
+    catch{manifestField.current.select();setStatus('Link selected. Use your device’s Copy command.')}
   }
   return <section className="install">
     <div className="install-manifest">
-      <small>Game system · v{version}</small><h2>Foundry VTT 14</h2>
+      <small>Game system · v{manifest.version}</small><h2>Foundry VTT 14</h2>
       <p>In Foundry Setup, open <b>Game Systems</b> and choose <b>Install System</b>. Paste this link into the manifest field.</p>
-      <div className="copy-row"><input aria-label="Foundry manifest URL" readOnly ref={manifest} onFocus={e=>e.target.select()} value={url}/>
+      <div className="copy-row"><input aria-label="Foundry manifest URL" readOnly ref={manifestField} onFocus={e=>e.target.select()} value={url}/>
         <button className="gold" onClick={copy}>Copy link</button></div>
       <div role="status">{status}</div>
-      <a className="btn install-zip" href={site+'ladies-and-gentlemen.zip'} download><Mark name="import"/>Download ZIP · {version}</a>
+      <a className="btn install-zip" href={site+'ladies-and-gentlemen.zip'} download><Mark name="import"/>Download ZIP · {manifest.version}</a>
       <details><summary>Manual installation</summary>
         <p>Back up your world and close Foundry. Extract the ZIP into <code>Data/systems/ladies-and-gentlemen</code>. Keep system.json directly inside that folder.</p>
       </details>
@@ -125,7 +131,7 @@ export function Reference({page}){
  const library={
  archive:[['Blackwood','The private line to town has been disconnected for twenty years. On wet nights the receiver still rings.'],['Ladies & Gentlemen','Established in 1932, the inn offers meals, shelter and confidential assistance to guests with inexplicable problems.'],['The Agency','Agents keep their trade and travel under their own names. A stopped watch is the only credential the night staff will ask to see.'],['The Veil','Supernatural traces persist in objects long after their owners are gone. Mediums risk their own memories to read them.']],
  case:[['The Thirteenth Chime','Starter case · Locate a vanished guest. Begin at the foyer clock. Find a witness, identify what changed at midnight and return the guest before the next chime.']],
- news:[['0.7.1 · Zone register','Find the Vyer Priests on Elba, look up the sanctuaries of Latvia and Nepal, and check four Critical Zones in the World Atlas. The Locations compendium and chapter 20 explain both designations.'],['0.7.0 · The Grand Registry','Six chapters now guide you through your first Agent. Carry a printable service card, record advancement and relationships, and review your kit in the illustrated catalogue. Open the Foundry desk to set shortcuts and adjust the dashboard. Back up your world before updating.'],['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
+ news:[['0.7.2 · The Agent’s Desk','Try all six classes on the dashboard or roll your own skills with Foundry’s D100 rules. Review JSON before importing and keep both copies when a file matches an existing dossier. Search by city, country or zone to find a branch. This website update works with Foundry system 0.7.1.'],['0.7.1 · Zone register','Find the Vyer Priests on Elba, look up the sanctuaries of Latvia and Nepal, and check four Critical Zones in the World Atlas. The Locations compendium and chapter 20 explain both designations.'],['0.7.0 · The Grand Registry','Six chapters now guide you through your first Agent. Carry a printable service card, record advancement and relationships, and review your kit in the illustrated catalogue. Open the Foundry desk to set shortcuts and adjust the dashboard. Back up your world before updating.'],['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
  if(page==='downloads')return <Downloads/>
  if(page==='bulletin')return <article className="press-room opening-edition">
   <div className="newshead"><small>Blackwood · October 1932 · No. 1</small><h2>The Blackwood Gazette</h2></div>
