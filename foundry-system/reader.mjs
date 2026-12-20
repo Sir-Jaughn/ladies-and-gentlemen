@@ -1,3 +1,4 @@
+import {designations,zonesOf,zones,elba} from './zones.mjs'
 import {reading,tables} from './book.mjs'
 import {catalog,groups} from './ledger.mjs'
 import {branches,fold} from './branches.mjs'
@@ -25,6 +26,7 @@ function values(e,k){
 const callInfo=e=>e.group==='Callings'
 const plates=['Weapons','Ammunition','Armor','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals']
 function visual(e,art){
+ if(e.zoneKind)return emblem(e.zoneKind==='safe'?'Sanctuary':'Warning')
  const n=plates.indexOf(e.group)
  if(n>=0)return '<span aria-hidden="true" class="catalog-plate" style="background-image:url('+art+'catalog.png);background-position:'+((n%3)*50)+'% '+(Math.floor(n/3)*50)+'%"></span>'
  return e.portrait===undefined?emblem(e.group):'<img src="'+art+'portrait-'+e.portrait+'.png" alt="">'
@@ -81,12 +83,14 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  const remember=(key,category=group)=>history.replaceState(null,'','#'+(page?'bestiary':'compendium')+'/'+encodeURIComponent(category)+(key?'/'+encodeURIComponent(key):''))
  function open(source){
  const e=disclosed(source)
+ const places=e.zoneKind?zonesOf(e.zoneKind):e.branch?zones.filter(z=>z.office===e.branch.code):[]
  current=source
  remember(e.key,e.group)
  put('recent',[url(e),...getPref('recent',[]).filter(k=>k!==url(e))].slice(0,24))
  const kit=callInfo(e)?career(e.name):null,p=e.power?powers[e.key]:null
  section.innerHTML=`<div class="item-art">${visual(e,art)}</div><span class="kicker">${esc(e.group)}　/　${esc(e.tag)}</span><h2>${esc(e.name)}</h2>
- <p>${esc(e.description)}</p><div class="hint">${esc(e.detail)}</div>
+ <p>${esc(e.description)}</p><div class="hint">${esc(e.zoneKind?designations[e.zoneKind].detail:e.detail)}</div>
+ ${places.length?'<h4>'+(e.zoneKind?'Known locations':'Related zone')+'</h4><div class="links">'+places.map(z=>'<a class="taglet" href="#map/'+z.key+'">'+esc(z.name)+(e.zoneKind?'':' · '+designations[z.kind].label)+' ↗</a>').join('')+'</div>'+(e.zoneKind==='safe'?'<p>'+esc(elba.note)+'</p>':''):''}
  ${e.skills?'<h4>'+(kit?'Suggested starting skills':'Related skills')+'</h4><div class="links">'+e.skills.map(k=>skill(k,kit?.ratings[k])).join('')+'</div>':''}
  ${kit?'<h4>Starter equipment</h4><div class="links">'+e.kit.map(k=>{const item=index.find(x=>x.key===k&&x.item);return '<a class="taglet" href="'+url(item)+'">'+esc(item.name)+'</a>'}).join('')+'</div><p>Optional career training adds 20 points to the first two skills and 10 to the next three, up to 99.</p>':''}
  ${p?'<h4>Channeling · Regular</h4><p>'+esc([p.failure,p.critical,p.backlash].join(' '))+'</p>':''}
@@ -98,10 +102,10 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  ${page&&source.facts?.Threat&&!reports[source.key]?'<div class="links"><label>Discovery on this device <select data-discovery>'+['Undiscovered','Partially discovered','Fully researched'].map(k=>'<option '+(stage(source)===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label></div>':''}
  ${e.power?'<p>Supernatural · Medium or Entity. Spend Focus on the attempt. Improve Channeling during advancement.</p>':''}
  <div class="links"><button data-star></button><button data-compare></button>${editThreat&&source.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
-  <div class="links endlinks">${e.branch?'<a class="primary-link" href="#map/'+e.key+'">Locate on Earth →</a>':''}
+  <div class="links endlinks">${e.zoneKind?'<a class="primary-link" href="#map/'+e.zoneKind+'">Show on the atlas →</a>':''}${e.branch?'<a class="primary-link" href="#map/'+e.key+'">Locate on Earth →</a>':''}
  ${kit&&web?'<a class="primary-link" href="#create/'+e.name+'">Create '+(e.name==='Enforcer'||e.name==='Investigator'?'an ':'a ')+e.name+' →</a>':''}
  ${e.item&&pick?'<button data-pick>Add to an Agent</button>':''}
- <a href="#rules/'+(kit?6:p?16:e.group==='Skills'?7:e.item?12:e.branch?20:e.group==='Conditions'?18:e.group==='Rituals'?17:e.group==='Abilities'?6:21)+'">Read related rules →</a></div>`
+ <a href="#rules/'+(e.chapter??(kit?6:p?16:e.group==='Skills'?7:e.item?12:e.branch?20:e.group==='Conditions'?18:e.group==='Rituals'?17:e.group==='Abilities'?6:21))+'">Read related rules →</a></div>`
  const discovery=get('[data-discovery]')
  if(discovery)discovery.onchange=()=>{clues[source.key]=discovery.value;put('sightings',clues);draw();open(source)}
  controls()
@@ -196,7 +200,7 @@ export function manual(el,route,web){
  <div class="bookplate">${emblem(n===20?'Branches':n===16?'Abilities':n===12?'Equipment':n===9?'Tools':'Book')}<span class="kicker">${n?'Chapter '+num(n)+' of 24':'New player guide'}</span></div>
  <h2>${esc(title)}</h2>${lines.map((line,i)=>'<p class="'+(line.startsWith('House')?'house':line.startsWith('Example')?'example':i===0&&/^[A-Z]/.test(line)?'drop-cap':'')+'">'+linked(line)+'</p>'+(n===8&&i===0?'<fieldset class="practice"></fieldset>':'')).join('')}
  ${n===24?tables.map(([head,...rows])=>'<div class="tablewrap"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join(''):''}
- <div class="links">${web&&(n===0||n===4)?'<a href="#create">Create an Agent →</a>':''}<a href="#compendium/Callings">Compare classes ↗</a><a href="#map">World Atlas ↗</a></div>
+ <div class="links">${web&&(n===0||n===4)?'<a href="#create">Create an Agent →</a>':''}<a href="#compendium/Callings">Compare classes ↗</a><a href="#map">World Atlas ↗</a>${n===20?'<a href="#map/zones">Zone register ↗</a>':''}</div>
  <div class="links chapter-nav">${n?nav(n-1,'← Previous'):''}${n<24?nav(n+1,'Next · '+reading[n+1][0]+' →'):nav(0,'Start Here')}</div></article></div>`
  const get=s=>el.querySelector(s),out=get('article'),toc=get('.contents'),q=get('input'),split=get('.read-columns')
  if(n===8)practice(get('.practice'),route[2])

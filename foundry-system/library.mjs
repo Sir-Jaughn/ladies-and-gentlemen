@@ -1,3 +1,4 @@
+import {designations,zonesOf,elba} from './zones.mjs'
 import {catalog,thresholds,conditions} from './ledger.mjs'
 import {powers} from './rules.mjs'
 import {branches} from './branches.mjs'
@@ -191,6 +192,10 @@ for(const [g,k,n,d,t] of [
  ['Lore','veil','The Veil','Memories sometimes linger in the objects left behind.','A Medium can draw a moment out of a keepsake.'],
  ['Lore','chime','The Thirteenth Chime','One guest vanished in the time between two strokes of the clock.','Begin with the witness and the register.']
 ])add(g,k,n,'Archive',d,t)
+for(const [kind,d] of Object.entries(designations)){
+ const places=zonesOf(kind)
+ add('Locations',kind+'-zones',d.title,'Zone register',d.description,d.detail+' '+places.map(z=>z.name).join(' · ')+(kind==='safe'?' · '+elba.note:''),{zoneKind:kind,chapter:20})
+}
 const effects={Bleeding:'Lose 1 HP at the end of your turn until stabilized.',Unconscious:'You cannot act. An ally must come to your aid.',Dying:'At zero HP, start a three-round rescue countdown.','Major wound':'A single injury equal to half maximum HP rounded up. Seek care.',Recovery:'Make space for rest and a consensual recovery scene.',Illness:'Agree a symptom with the GM. Seek Medicine during a safe rest.',Panic:'Choose a safe direction to flee or a familiar voice to follow.',Fear:'Name what made you afraid after losing Sanity.',Phobia:'Agree on a specific reminder of the incident.',Mania:'Choose a repeated action that helps your Agent feel safe.',Hallucinations:'Ask a witness to verify a troubling detail.','Temporary insanity':'A single loss of 5 or more Sanity can trigger a brief crisis.','Indefinite insanity':'A single loss of at least 10 Sanity can require extended recovery.','Mental breakdown':'At zero Sanity, pause the scene and agree how your Agent leaves danger.',Grappled:'Spend an action and test Strength to escape.',Disarmed:'Spend an action to recover your weapon.',Fatigue:'After a missed rest, agree a penalty on sustained effort.'}
 for(const n of new Set([...conditions,...Object.keys(effects)]))add('Conditions',n,n,'Condition',effects[n]||'Agree with the GM how '+n.toLowerCase()+' affects your Agent. Apply one penalty die when its trigger matters.','Record the cause and agree when to review it with the GM.')
 const ranks=['I · Trace','II · Disturbance','III · Hostile','IV · Severe','V · Catastrophic','VI · Apocalyptic','Ω · Unfathomable']

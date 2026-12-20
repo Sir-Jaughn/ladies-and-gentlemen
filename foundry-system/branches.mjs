@@ -1,3 +1,4 @@
+import {zoneByTerritory} from './zones.mjs'
 // Country code, country, branch city, region, house name, longitude, latitude.
 // Fictional offices. Natural Earth city points, with editorial city choices and additional coordinates.
 const offices=[
@@ -245,6 +246,8 @@ const desks=[
  ['Witness liaison','persuade','A bellhop saw the last visitor but refuses to write down a name.','Offer to carry a sealed statement to another branch.']
 ]
 const special={
+ LV:['Sanctuary records','research','A family has reached Riga in search of a Fae friend who fled the same danger.','Compare the travelers’ descriptions with the arrivals register.'],
+ NP:['Sanctuary reception','listen','Two travelers reach Kathmandu with different accounts of the same encounter beyond the border.','Listen to each account separately. Find the detail both witnesses remember.'],
  PH:['Maritime disappearances','listen','At low tide, a ferry bell rings beneath the floorboards of the Cebu office. Nine passengers are still missing from the crossing.','Listen through the capiz screens. One passenger is tapping out a cabin number.'],
  GB:['Vanishing streets','navigate','A passenger on the last omnibus bought a ticket to a street erased from every London map.','Trace the turns on an old tram diagram before the fog lifts.'],
  JP:['Spirit correspondence','echo','A paper lantern casts the shadow of a woman who never entered the room.','Read the memory caught in the bamboo handle.'],
@@ -276,16 +279,17 @@ export const periodLabel=b=>names[b.code]||b.country
 export function profile(b){
  const i=branches.indexOf(b),id=b.code,main=chairs[b.region],hq=Object.values(chairs).includes(id)
  const [alias,focus]=divisions[id]||[b.house,b.desk]
+ const safe=zoneByTerritory(id)?.kind==='safe'
  const role=id==='GB'?'International Headquarters':hq?'Continental Directorate':i<195?'National branch':'Regional office'
  const tier=['Field operations','Research facility','Containment facility','Specialized task force','Local field office'][i%5]
  const year=1889+(i*13)%42
  const director=['A','E','I','M','N','O','S','T'][i%8]+'. '+['Hale','Reed','Bell','Vale','Ward','Marin','Sato','Cruz','Liu','Singh','Kim','Malik','Mensah','López','Novak','Silva','Bauer','Chan','Santos','Khan','Díaz','Ng','Park','Diallo','Reyes','Mori','Costa','Roy','Fox'][Math.floor(i/8)%29]
  const event=['a passenger stepped off a train with two different shadows','the night staff heard a second roll call from an empty hall','the clockwork in every safe ran backwards','an unsigned confession arrived a week before the crime','a spirit named the next person to enter the office','three telegrams arrived in an unwritten alphabet','a case photograph showed a staircase where a wall stood'][i%7]
  return {alias:alias+(id==='RU'?' Directorate':' Division'),focus,role,tier,hq,year,director,period:periodLabel(b),city:cityNames[id]||b.city,status:id==='PH'?1:i%37===3?6:i%31===2?5:i%29===7?4:i%11===5?3:i%7===4?2:i%3===0?1:0,
- partner:byCode[id===main?(id==='GB'?'FR':'GB'):main],contact:'Field liaison '+id+'–'+(10+i),incident:'In '+(year+1)+', '+event+'.',
+ partner:byCode[id===main?(id==='GB'?'FR':'GB'):main],contact:'Field liaison '+id+'–'+(10+i),incident:safe?'The office keeps accounts of incidents reported by arrivals from outside the sanctuary.':'In '+(year+1)+', '+event+'.',
  founding:['a missing courier’s last delivery','a witness appeal in the local paper','a series of unexplained calls','a private donation of sealed letters','a lost expedition’s return'][i%5],
- rumor:['The night clerk never casts a reflection.','A guest who whistles at midnight is answered by a dead friend.','A blank envelope at the desk means a visitor has been forgotten.','The locked cupboard opens only during a storm.','Leave a coin by the door to hear the last guest’s footsteps.','Every seventh arrival signs the register twice.'][i%6],
- hazard:['Letter moth','Night Hound','The Borrowed Porter','The Bell Widow','Station cat','The Choir Below','Glass swift'][i%7],
+ rumor:safe?'The first guest to ask for shelter was a Fae traveler.':['The night clerk never casts a reflection.','A guest who whistles at midnight is answered by a dead friend.','A blank envelope at the desk means a visitor has been forgotten.','The locked cupboard opens only during a storm.','Leave a coin by the door to hear the last guest’s footsteps.','Every seventh arrival signs the register twice.'][i%6],
+ hazard:safe?'Anomaly-free sanctuary':['Letter moth','Night Hound','The Borrowed Porter','The Bell Widow','Station cat','The Choir Below','Glass swift'][i%7],
  kit:['Signal whistle and evidence case','Silver pendulum and marking chalk','Camera and folding loupe','Field dressing and rope','Survey compass and electric torch'][i%5],
  lock:['Sealed lockers','Soundproof interview room','Warded vault','Quarantine room','Evidence safe'][i%5]}
 }

@@ -1,3 +1,4 @@
+import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
 import {readFileSync,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -231,4 +232,27 @@ test('play and edit modes share six sheet sections across all four actor types',
    assert(!sheet.editing)
   }
  }finally{Object.assign(globalThis,prev)}
+})
+
+test('sanctuaries and critical areas are independent of branch operations',()=>{
+ const safe=zonesOf('safe'),critical=zonesOf('critical')
+ assert.deepEqual(safe.map(z=>z.name),['Elba','Latvia','Nepal'])
+ assert.deepEqual(critical.map(z=>z.name),['Australia','Antarctica','Central Russia','The Amazon'])
+ assert.equal(new Set(zones.map(z=>z.key)).size,zones.length)
+ assert.match(zoneByKey('elba').note,/Fortress Monastery of Veyrus.*Vyer Priests/)
+ assert.match(zoneText('safe'),/Fae.*Agents.*free of anomalies/)
+ assert.match(zoneText('critical'),/monsters.*eldritch.*Anomalies/)
+ for(const code of ['IT','RU','BR','PH'])assert.equal(zoneByTerritory(code),undefined)
+ for(const code of ['LV','NP'])assert.equal(zoneByTerritory(code).kind,'safe')
+ for(const code of ['AU','AQ'])assert.equal(zoneByTerritory(code).kind,'critical')
+ for(const z of zones){
+  assert(branches.some(b=>b.code===z.office))
+  assert(z.x>0&&z.x<1200&&z.y>0&&z.y<580)
+  assert(chapters[19].join(' ').toLowerCase().includes(z.name.toLowerCase()))
+ }
+ for(const [kind,definition] of Object.entries(designations)){
+  const entry=bookGroups.Locations.find(e=>e.zoneKind===kind)
+  assert.equal(entry.description,definition.description)
+  assert(chapters[entry.chapter-1].includes(zoneText(kind)))
+ }
 })

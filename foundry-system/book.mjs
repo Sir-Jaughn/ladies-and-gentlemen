@@ -1,3 +1,4 @@
+import {zoneText,elba} from './zones.mjs'
 import {catalog,measures,derive,defaults} from './ledger.mjs'
 import {powers} from './rules.mjs'
 import {moves} from './exchange.mjs'
@@ -219,6 +220,10 @@ const sections=[
   "International Branches",
   "Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.",
   "A national branch reports to a continental directorate. Local and regional offices can call on research, containment and specialist teams. An international warrant goes to London.",
+  zoneText('safe'),
+  elba.note+' Latvia and Nepal also offer sanctuary throughout their territories.',
+  zoneText('critical'),
+  "Australia, Antarctica, central Russia and the Amazon are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.",
   "Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch."
  ],
  [

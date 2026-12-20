@@ -1,5 +1,10 @@
 # Version history
 
+## 0.7.1 · 20 December 2026
+
+- Added the first seven Safe and Critical Zones to the World Atlas, Locations compendium and chapter 20. Regional warnings and office conditions are separate.
+- Added the Antarctic coastline. Updated Latvia and Nepal’s case leads to respect sanctuary protections.
+
 ## 0.7.0 · The Grand Registry · 20 December 2026
 
 - Six creation chapters preserve existing drafts, with a live preview, service cards, branch seals and cleaner read and edit views. The dashboard now opens a selected dossier. My Dossiers keeps import, search and export.

@@ -21,6 +21,8 @@ const marks={
  Entities:'M24 4L9 12v15l15 17 15-17V12z M24 4v40 M15 19q4-5 9 2 5-7 9-2 M18 31q6 4 12 0',
  'Eldritch gods':'M24 4l17 30H7z M24 44L7 14h34z M24 19a5 5 0 1 1-.01 0 M24 6a18 18 0 1 1-.01 0',
  Branches:'M24 5a19 19 0 1 1-.01 0 M24 5q-20 19 0 38 20-19 0-38M5 24h38M9 13q15 6 30 0M9 35q15-6 30 0',
+ Sanctuary:'M24 4 Q33 11 41 11 V22 Q41 36 24 44 Q7 36 7 22 V11 Q15 11 24 4 Z M24 11 L27 21 L34 24 L27 27 L24 36 L21 27 L14 24 L21 21 Z',
+ Warning:'M24 3 L44 24 L24 45 L4 24 Z M24 9 L39 24 L24 39 L9 24 Z M24 16 V26 M23 31 H25',
  Book:'M24 12Q13 5 4 8v30q9-3 20 4 11-7 20-4V8q-9-3-20 4v30M10 16l8 2m-8 5 8 2m12-7 8-2m-8 9 8-2'
 }
 export const emblem=(g)=>'<svg class="engrave" aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6"><path d="'+(marks[g]||marks.Book)+'"/></svg>'

@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.6.0
+Field manual · 0.7.1
 
 ## 0. Start Here · Your first ten minutes
 
@@ -225,6 +225,14 @@ Example · Research 45, improvement roll 62, gain 4. Write 49 and remove the che
 Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.
 
 A national branch reports to a continental directorate. Local and regional offices can call on research, containment and specialist teams. An international warrant goes to London.
+
+Ladies & Gentlemen sanctions Safe Zones as havens for everyone. Fae, other creatures, Agents and ordinary travelers all share the same protection. Within a Safe Zone, you are safe from nearly every danger. Safe Zones are free of anomalies.
+
+The Fortress Monastery of Veyrus guards the island of Elba. The Vyer Priests hold the monastery. Latvia and Nepal also offer sanctuary throughout their territories.
+
+Critical Zones are places where entities are present, from monsters to eldritch beings. Anomalies can occur there. The designation warns you about the area. It does not identify which entity you will encounter.
+
+Australia, Antarctica, central Russia and the Amazon are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.
 
 Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch.
 
