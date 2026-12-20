@@ -4,7 +4,7 @@ Run `node --test tests/game.test.mjs`, `python tools/package.py`, `npm ci --pref
 
 The release checks use a new browser profile for each width, 1366 and 375 pixels. The sample Agent is a Medium assigned to Cebu. Cloud requests use simulated responses. The tests cover the six chapters, view and edit controls, marking Channeling, journal updates, local storage, reopening a saved file, JSON export and the PNG service card. They also exercise item comparison, chapter progress, a bookmark, field notes, the branch view and the Gazette.
 
-The table check passes that JSON to the actual sheet and dashboard modules with a simulated Foundry host. It checks a locked rating, an editable search, a skill roll, a Telekinesis cast, ready equipment, pin count, player and GM controls, a private roll, clues and atmosphere. A fixed die result makes the check repeatable. The 13 Node tests also render the templates for all four actor types and check schema 1 round trips.
+The table check passes that JSON to the actual sheet and dashboard modules with a simulated Foundry host. It checks a locked rating, an editable search, a skill roll, normal, critical and fumbled Telekinesis attempts, ready equipment, pin count, player and GM controls, a private roll, clues and atmosphere. A fixed sequence of die results makes the check repeatable. The 13 Node tests also render the templates for all four actor types and check schema 1 round trips.
 
 These checks do not enter an installed world. Before a session, use a disposable Foundry 14 world to check account permissions, drag and drop, actor saves, GM journal permissions and scene visibility from a second connected player.
 

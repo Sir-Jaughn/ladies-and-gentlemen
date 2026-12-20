@@ -12,9 +12,9 @@ export async function exerciseTable(sheet,check,wait){
   link.href=base+path;link.rel='stylesheet';link.onload=resolve;link.onerror=()=>reject(Error(path))
   document.head.append(link)
  })))
- const chat=[],notes=[],inputs=[]
+ const chat=[],notes=[],inputs=[],rolls=[1,1,35,100,46],balances=[]
  class Roll{
-  async evaluate(){this.total=1;return this}
+  async evaluate(){this.total=rolls.shift();return this}
   async toMessage(m){chat.push(m)}
  }
  class Base{
@@ -36,6 +36,7 @@ export async function exerciseTable(sheet,check,wait){
  actor.items.get=id=>actor.items.find(i=>i.id===id)
  actor.update=async patch=>{
   for(const [path,value] of Object.entries(patch)){
+   if(path==='system.focus.value')balances.push(value)
    const keys=path.split('.'),last=keys.pop()
    keys.reduce((o,k)=>o[k],actor)[last]=value
   }
@@ -81,7 +82,16 @@ export async function exerciseTable(sheet,check,wait){
  inputs.push({diff:1,mod:0})
  action('power','tele').click()
  await wait(()=>chat.length===2,'Gift roll')
- check(actor.system.focus.value===focus-2,'Gift cost deducted once')
+ check(balances.length===2&&balances[0]===focus-2&&balances[1]===focus-1,'Deduct the full cost then refund one Focus on a critical')
+ const sanity=actor.system.sanity.value
+ for(const [grade,n] of [['success',3],['fumble',4]]){
+  inputs.push({diff:1,mod:0})
+  action('power','tele').click()
+  await wait(()=>chat.length===n,'Gift '+grade)
+  check(chat.at(-1).content.includes('data-result="'+grade+'"'),'Result type '+grade)
+  check(balances.length===n&&actor.system.focus.value===focus-1-(n-2)*2,'Deduct two Focus on '+grade)
+ }
+ check(actor.system.sanity.value===sanity-1,'Fumble costs one Sanity')
  action('page','pack').click()
  await wait(()=>action('gear')&&hud.querySelector('.lng-held'),'Ready equipment')
  inputs.push({scale:115,opacity:70,slots:2})
@@ -96,7 +106,7 @@ export async function exerciseTable(sheet,check,wait){
  await wait(()=>action('secret')&&action('roster')&&action('evidence'),'GM controls')
  action('secret').click()
  await wait(()=>notes.length===1,'Private roll')
- check(chat.length===2,'Private rolls stay out of chat')
+ check(chat.length===4&&notes[0].includes('46'),'Private rolls stay out of chat')
  inputs.push({effect:'fog',clues:3})
  action('desk').click()
  await wait(()=>document.querySelector('#lng-air[data-effect=fog]')&&action('desk').textContent.includes('3 clues'),'Clue and mist settings')
