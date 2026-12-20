@@ -1,3 +1,4 @@
+import {relicMark} from './relic-marks.mjs'
 import {emblem} from './insignia.mjs'
 import {gear,itemFor,professions,index,career,talentFor,recommendations} from './library.mjs'
 import {branches,byCode,profile} from './branches.mjs'
@@ -5,7 +6,8 @@ import {pace,setPace,clearCondition} from './combat.mjs'
 import {traits,identity,history,groups,catalog,measures,derive,thresholds,ranged} from './ledger.mjs'
 import {tokenPage,tokenAction,prop} from './tokens.mjs'
 import {confidential,psyche,tactical,transfer,book,bridge} from './operations.mjs'
-import {attack,reload,equip,readyWeapon} from './combat.mjs'
+import {formOf,loaded,relicOf} from './relics.mjs'
+import {attack,reload,equip,readyWeapon,changeForm} from './combat.mjs'
 import {ROOT,roles,skills,powers,gifted,powerStatus,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,damageOK} from './rules.mjs'
 import {roll,adjust,usePackItem} from './actions.mjs'
 const {api,sheets}=foundry.applications
@@ -57,8 +59,9 @@ function firingFields(s,key){
  const firearm=ranged(s[key])
  return `<div class="lng-config">
  <div class="lng-two"><label>Attack skill<select name="system.${key}">${skillOptions(s[key])}</select></label>${field('damage',s.damage,'Damage · e.g. 1d6+1')}</div>
- ${firearm?`<div class="lng-parameters"><label>Loaded${num('ammo',s.ammo,0,s.capacity)}</label>
- <label>Capacity${num('capacity',s.capacity,1)}</label><label>Spare rounds${num('reserve',s.reserve,0,9999)}</label>
+ ${firearm?`<div class="lng-parameters"><label>${s.relic==='regulators'?'Mother':'Loaded'}${num('ammo',s.ammo,0,s.capacity)}</label>
+ ${s.relic==='regulators'?'<label>Father'+num('partnerAmmo',s.partnerAmmo,0,7)+'</label>':''}
+ <label>Capacity${s.relic==='regulators'?'7 each':num('capacity',s.capacity,1)}</label><label>Spare rounds${num('reserve',s.reserve,0,9999)}</label>
  <label>Range (ft)${num('range',s.range,1,9999)}</label></div>`:
  `<label>Reach (ft)${num('reach',s.reach,1,100)}</label>`}
  <details><summary>Weapon properties</summary><div class="lng-two">${rawText(s,{category:'Category',damageType:'Damage type',special:'Special properties'})}${numbers(s,{attacks:['Attacks per turn',12,1],penetration:['Penetration'],...(firearm?{maxRange:['Max ft (0 = 4×)',39996],reloadCost:['Reload actions',12,1],malfunction:['Jam on',100,1]}:{})})}${firearm?check('jammed','Jammed',s.jammed):''}${key==='skill'?check('equipped','Equipped',s.equipped):field('weaponImage',s.weaponImage,'Weapon image path')}</div></details></div>`
@@ -66,12 +69,15 @@ function firingFields(s,key){
 function inventory(a,type){
  return Array.from(a.items).filter(i=>type?i.type===type:i.type!=='power').sort((a,b)=>a.sort-b.sort).map(i=>{
  const s=i.system,w=i.type==='weapon',p=i.type==='power',shot=w&&ranged(s.skill)
- const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?s.ammo+'/'+s.capacity+' · '+s.reserve+' spare · '+s.range+' ft':s.reach+' ft reach'):'× '+s.quantity
- return '<section class="lng-cargo" title="'+esc(s.desc||desc)+'" draggable="true" data-cargo="'+i.id+'" data-type="'+i.type+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
- (i.img&&!i.img.startsWith('icons/svg/')?'<img src="'+esc(i.img)+'" alt="">':emblem(Object.values(gear).find(x=>x.name===i.name)?.category||(w?'Weapons':p?'Abilities':'Equipment')))+'<div><strong>'+esc(i.name)+'</strong><small>'+esc(desc)+(s.equipped&&!p?' · Equipped':'')+'</small></div>'+
- (w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
+ const relic=relicOf(s),mode=formOf(s)
+ const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?loaded(s)+'/'+s.capacity+' · '+(relic?.reload&&s.relic!=='regulators'?relic.reload:s.reserve+' spare')+' · '+s.range+' ft':s.reach+' ft reach'):relic?.rites?'Reusable scripture':'× '+s.quantity
+ return '<section class="lng-cargo" title="'+esc(s.desc||desc)+'" draggable="true" data-cargo="'+i.id+'" data-type="'+(relic?'weapon':i.type)+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
+ (i.img&&!i.img.startsWith('icons/svg/')?'<img src="'+esc(i.img)+'" alt="">':relic?relicMark(s.relic,relic.order):emblem(Object.values(gear).find(x=>x.name===i.name)?.category||(w?'Weapons':p?'Abilities':'Equipment')))+'<div><strong>'+esc(i.name)+(mode?' · '+esc(mode.label)+(s.relicLoad?' · '+esc(s.relicLoad):''):'')+'</strong><small>'+esc(desc)+(s.equipped&&!p?' · Equipped':'')+'</small></div>'+
+ (w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':relic?.rites?'Invoke':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
  (!p?b('dress',s.equipped?'Unequip':'Equip','',i.id):'')+b('pin','Favorite','star',i.id,s.favorite?'icon-only active':'icon-only')+'</div>'+
- '<details><summary>Inspect · '+s.weight+' lb each</summary><p>'+esc(s.desc||'Add details with Edit.')+'</p><div class="lng-row">'+b('open','Edit','pen',i.id)+(!w&&!p?b('stack','Add one','plus',i.id):'')+b('delete','Remove','trash',i.id)+'</div></details></section>'
+ (relic?'<div class="lng-row lng-relic">'+(mode?b('form','Change form','arrows-rotate',i.id):'')+
+ '<small>'+esc(relic.order+' · '+(s.relic==='regulators'?'Mother '+s.ammo+'/7 · Father '+s.partnerAmmo+'/7 · ':'')+relic.rule)+'</small></div>':'')+
+ '<details><summary>Inspect · '+s.weight+' lb each</summary><p>'+esc(s.desc||'Add details with Edit.')+'</p><div class="lng-row">'+b('open','Edit','pen',i.id)+(!w&&!p&&!relic?b('stack','Add one','plus',i.id):'')+b('delete','Remove','trash',i.id)+'</div></details></section>'
  }).join('')
 }
 function actions(a){
@@ -205,7 +211,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  return a.createEmbeddedDocuments('Item',kit.items.filter(v=>!a.items.some(x=>x.name===v.name)).map(({name,type,system})=>({name,type,system})))}
  return}
  if(cmd==='supply'){
- const data=await input('Field catalog','<label>Equipment<select name="item">'+options(Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=>[k,g.name+' · '+g.category]),'lamp')+'</select></label>','Add')
+ const data=await input('Field catalog','<label>Equipment<select name="item">'+options(Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=>[k,g.name+' · '+(g.system.category||(g.system.relic?'Holy Weapons':g.category))]),'lamp')+'</select></label>','Add')
  if(!data?.item)return
  const {name,type,system}=itemFor(data.item)
  return a.createEmbeddedDocuments('Item',[{name,type,system}])}
@@ -234,6 +240,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(cmd==='talent')return roll(a,null,{talent:true})
  if(cmd==='check')return roll(a,k)
  if(cmd==='power')return roll(a,'channel',{power:k})
+ if(cmd==='form')return changeForm(a,k)
  if(cmd==='reload')return reload(a,k)
  if(cmd==='attack')return attack(a,{id:k})
  if(cmd==='use'){ return usePackItem(a,k)

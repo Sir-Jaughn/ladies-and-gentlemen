@@ -1,3 +1,4 @@
+import {relics,relicItem} from './relics.mjs'
 import {designations,zonesOf,elba} from './zones.mjs'
 import {catalog,thresholds,conditions} from './ledger.mjs'
 import {powers} from './rules.mjs'
@@ -133,8 +134,9 @@ for(const [key,g] of Object.entries(gear)){
  Object.assign(g.facts,{HP:['firstkit','dressing'].includes(key)?'1d4':'0',Sanity:key==='journal'?'+1':'0',Focus:['dew','stim'].includes(key)?'+1':'0',Uses:s.quantity,Time:slow?'Recovery scene':'One action',Limit:'Once per wound or episode. Spend a use even on failure.',Risk:'No recovery on failure. GM adjudicates effects.'})
  }
 }
+for(const [key,r] of Object.entries(relics))gear[key]=relicItem(key,catalog[r.skill].name)
 export function itemFor(k){
- const g=gear[k]
+ const g=Object.hasOwn(gear,k)?gear[k]:null
  if(!g||k==='unarmed')return null
  return {name:g.name,type:g.type,img:'',system:{...g.system}}
 }
@@ -172,6 +174,11 @@ for(const [name,[attr,build,sig,desc,passive,weak,level]] of Object.entries(prof
  add('Abilities',name,sig,'Class talent · '+name,desc,'Optional house talent · '+(name==='Enforcer'?'Triggered, once per round':'One action, once per scene')+'. No resource cost. Failure costs the opportunity. Improve the linked skill after a case.',{skills:[talentSkills[name]],facts:{Class:name,Passive:passive,Example:row.detail}})
 }
 for(const [key,{name,category,system:s}] of Object.entries(gear)){
+ if(s.relic){
+  const r=relics[key]
+  add(category,key,name,r.order+' · '+r.kind,r.lore,r.rule,{relic:r,skills:[s.skill],item:true,facts:gear[key].facts,chapter:12})
+  continue
+ }
  const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.protection?s.protection+' Protection':s.quantity>1?s.quantity+' uses':'Field kit'
  add(category,key,name,tag,s.desc,s.damage?(s.ammo?s.capacity+' loaded · '+s.reserve+' spare · Hard beyond '+s.range+' ft · Extreme beyond '+s.range*2+' ft':'Close range · No ammunition'):'Discuss the outcome with the GM. Record spent uses in Inventory.',{facts:gear[key].facts,skills:[s.skill],item:key!=='unarmed'})
 }

@@ -1,7 +1,7 @@
 import {registerSync,propagate} from './tokens.mjs'
 import {derive,start} from './ledger.mjs'
 import {accessChanged,tickEffects} from './operations.mjs'
-import {attack,reload,defend,finishAttack,chatTools,redrawRelated} from './combat.mjs'
+import {attack,reload,changeForm,invokeTestament,defend,finishAttack,chatTools,redrawRelated} from './combat.mjs'
 import {weaponFields} from './exchange.mjs'
 import {ID,ROOT,roles,skills} from './rules.mjs'
 import {Dossier,PropertySheet} from './sheets.mjs'
@@ -31,7 +31,7 @@ function actorModel(role){
 }
 function itemModel(type){
  return class extends foundry.abstract.TypeDataModel{
- static defineSchema(){return {...(type==='weapon'?weaponFields(number,text,bool):{}),favorite:bool(),weight:new fields.NumberField({initial:0,min:0,max:9999,nullable:false}),protection:number(0),equipped:bool(true),distance:text(),duration:text(),target:text(),failure:text(),critical:text(),backlash:text(),rounds:number(0),cooldown:number(0),sanityCost:number(0),difficulty:number(1,5,1),healing:text(),quantity:number(1),desc:text(),skill:text(type==='power'?'channel':'firearms'),damage:text(type==='weapon'?'1d6':''),cost:number(1,99)}}
+ static defineSchema(){return {relic:text(),relicMode:text(),relicLoad:text(),...(type==='weapon'?{...weaponFields(number,text,bool),partnerAmmo:number(0,7)}:{}),favorite:bool(),weight:new fields.NumberField({initial:0,min:0,max:9999,nullable:false}),protection:number(0),equipped:bool(true),distance:text(),duration:text(),target:text(),failure:text(),critical:text(),backlash:text(),rounds:number(0),cooldown:number(0),sanityCost:number(0),difficulty:number(1,5,1),healing:text(),quantity:number(1),desc:text(),skill:text(type==='power'?'channel':'firearms'),damage:text(type==='weapon'?'1d6':''),cost:number(1,99)}}
  }
 }
 class LnGActor extends Actor{
@@ -61,7 +61,7 @@ Hooks.once('init',()=>{
  registerSync()
  Hooks.on('updateActor',accessChanged)
  Hooks.on('updateCombat',tickEffects)
- game.system.api={propagate,attack,reload,defend,finishAttack,roll,raw,adjust,installCase,toggle}
+ game.system.api={propagate,attack,reload,changeForm,invokeTestament,defend,finishAttack,roll,raw,adjust,installCase,toggle}
  game.keybindings.register(ID,'dashboard',{name:'Toggle Ladies & Gentlemen dashboard',editable:[{key:'KeyL',modifiers:['Shift']}],onDown:()=>{toggle();return true}})
 })
 Hooks.once('ready',initHUD)

@@ -1,3 +1,4 @@
+import {relicOf} from './relics.mjs'
 import {examples} from './skills.mjs'
 export const traits={str:'Strength',con:'Constitution',siz:'Size',dex:'Dexterity',app:'Appearance',int:'Intelligence',pow:'Power',edu:'Education',luck:'Luck'}
 export const identity={player:'Player name',alias:'Alias',age:'Age',gender:'Gender',nationality:'Nationality'}
@@ -91,6 +92,13 @@ export function character(c){
  for(const item of clean.items){
  if(!obj(item.system)||!item.name.trim())throw Error('Invalid inventory entry')
  validateWeapon(item.system)
+ if(item.system.relic){
+  const data=item.system,record=relicOf(data)
+  if(!record||item.type!==(record.rites?'gear':'weapon'))throw Error('Unknown relic or item type.')
+  if(record.forms&&(typeof data.relicMode!=='string'||!Object.hasOwn(record.forms,data.relicMode)))throw Error('Check the relic form.')
+  if(record.loads&&!record.loads.split(' · ').includes(data.relicLoad))throw Error('Check the selected load.')
+  if(data.relic==='regulators'&&(data.capacity!==7||!Number.isInteger(data.partnerAmmo)||data.partnerAmmo<0||data.partnerAmmo>7))throw Error('Check the two Regulator magazines.')
+ }
  if('weight' in item.system&&(!Number.isFinite(item.system.weight)||item.system.weight<0||item.system.weight>9999))throw Error('Check item weight.')
  if(item.type!=='gear'&&item.system.skill&&!Object.hasOwn(catalog,item.system.skill)&&!Object.hasOwn(s.extra,item.system.skill))throw Error('Invalid item skill.')
  }

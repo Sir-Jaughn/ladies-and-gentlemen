@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.7.1
+Field manual · 0.7.3
 
 ## 0. Start Here · Your first ten minutes
 
@@ -131,6 +131,12 @@ The ordinary allowance is 25 feet each turn, or five squares on a 5-foot map. Th
 House · For variable movement use 35 ft if DEX exceeds SIZ, otherwise 25 if STR is below SIZ, otherwise 30. Retreat announces this allowance. The GM moves or approves movement. Count difficult ground twice.
 
 ## 12. Equipment and Inventory
+
+In Compendium → Weapons, choose Holy or Unholy to inspect a relic. Open its entry to add it to an Agent. The GM decides which relics appear in a case.
+
+In Foundry, use Change form in Inventory before the attack. A failed control save stops the attempt. A Sanity check or the Constitution roll after firing Retribution accompanies the attack. The GM chooses the consequence of a failure.
+
+The Harkon Vanquisher and Horned One’s Bane require a new offering or kill for each reload. Resolve it with the GM. The Regulators keep separate ammunition counts. The Son draws one round from each pistol and must be separated before reloading. Invoking Testament leaves the book in your inventory.
 
 Give each weapon its own ammunition. Gear tracks uses. Confirm Use to spend one. Carry a light, a means of recording evidence and one personal object before entering a scene. Record borrowed items and bulky equipment in inventory notes.
 

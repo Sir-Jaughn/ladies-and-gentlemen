@@ -1,7 +1,7 @@
 import {catalog} from './ledger.mjs'
 import {gear,talentFor} from './library.mjs'
 import {effect} from './operations.mjs'
-import {attack} from './combat.mjs'
+import {attack,invokeTestament} from './combat.mjs'
 import {ID,skills,powers,gifted,powerStatus,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
 const busy=new Set()
 export class LngPercentile extends foundry.dice.Roll{
@@ -107,6 +107,7 @@ export async function adjust(a){
 export async function useItem(a,id){
  const item=a.items.get(id)
  if(!item||!a.isOwner)return
+ if(item.system.relic==='testament')return invokeTestament(a,id)
  if(item.type==='gear'){
  if(item.system.quantity<1)return warn('No uses remaining.')
  if(await dialogs().confirm({window:{title:item.name},content:'<p>'+esc(item.system.desc)+'</p><p>Spend one use?</p>',rejectClose:false}))await item.update({'system.quantity':item.system.quantity-1})

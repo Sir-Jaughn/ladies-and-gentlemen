@@ -1,5 +1,6 @@
+import {relicOf,relicRule,formPatch,ammoPatch,loaded} from './relics.mjs'
 import {derive,injuries} from './ledger.mjs'
-import {ID,esc,clamp,icon,options,warn,dialogs,safe,flag,damageOK,button as b} from './rules.mjs'
+import {ID,esc,clamp,icon,options,warn,dialogs,safe,flag,damageOK,input,statsFor,button as b} from './rules.mjs'
 import {LngPercentile,roll as skillRoll} from './actions.mjs'
 import {moves,bandNames,bandFor,plan,settle,rank,checkOutcome,resourceChange,loadout,reloadCount} from './exchange.mjs'
 
@@ -76,6 +77,7 @@ export function attackForm(a,w,ctx,feet){
  return `<div class="lng lng-attack">
  <div class="lng-duel"><img src="${esc(a.img)}" alt=""><div><small>${esc(a.name)} · ${shot?'Shooting':'Fighting'} ${w.rating}%</small><strong>${esc(w.name)}</strong></div>${icon(shot?'crosshairs':'hand-fist')}<div class="foe"><small>Target</small><strong>${esc(target?.name||'No token')}</strong></div>${target?'<img src="'+esc(target.document.texture?.src||target.actor.img)+'" alt="">':''}</div>
  ${shot?`<div class="lng-clip">${bullets(w)}<span>${w.ammo} / ${w.capacity} loaded</span><span>${w.reserve} in reserve</span></div>`:''}
+ ${relicOf(w)?'<p>'+esc(relicOf(w).rule)+'</p>':''}
  <div class="lng-options">${list.map(([k,m])=>`<label><input type="radio" name="move" value="${k}" ${k===first?'checked':''}><span>${m.name}</span></label>`).join('')}</div>
  <p class="lng-rule">${moves[first].help}</p>
  <div class="lng-choices"><label>${shot?'Range':'Reach'}<select name="band">${rangeOptions(w,feet)}</select></label>
@@ -129,7 +131,7 @@ async function wound(dmg,rolls,mode,bonus=0){
 }
 async function post(a,token,rolls,mode,content,flags,parent=null){
  const cls=Chat()
- const payload={author:game.user.id,speaker:cls.getSpeaker({actor:a,token:token?.document}),content,flags:{[ID]:flags},rolls:rolls.map(r=>JSON.stringify(r)),sound:CONFIG.sounds.dice}
+ const payload={author:game.user.id,speaker:cls.getSpeaker({actor:a,token:token?.document}),content,flags:{[ID]:flags},rolls:rolls.map(r=>JSON.stringify(r)),sound:rolls.length?CONFIG.sounds.dice:null}
  if(parent){payload.whisper=Array.from(parent.whisper||[],u=>u.id||u);payload.blind=!!parent.blind}
  else cls.applyMode(payload,mode)
  return cls.create(payload)
@@ -137,9 +139,90 @@ async function post(a,token,rolls,mode,content,flags,parent=null){
 function line(r){
  return `<div class="lng-hit"><strong class="${r.success?'pass':'miss'}">${r.n} / ${r.target} · ${esc(r.label)}</strong>${r.values.length>1?'<small>Rolled '+r.values.join(' / ')+'</small>':''}${r.success&&r.damage!=null?'<span>'+r.damage+' damage</span>':''}</div>`
 }
+// Use the same dice, message mode and speaker as the action. Never debit
+// Sanity or HP automatically for a consequence the table has yet to decide.
+async function testRelic(a,s,action,batch,mode,next='',parent=null){
+ const rule=relicRule(a,s,action,next)
+ if(rule.blocked){warn(rule.blocked);return null}
+ if(rule.offer&&!await dialogs().confirm({window:{title:relicOf(s).name+' · Rearm'},content:'<p>'+esc(rule.offer)+'</p>',yes:{label:'Confirm & rearm'},rejectClose:false}))return null
+ if(rule.optional){
+  const choice=await input('Axe of Anarash','<p>Test Strength to master Anarash.</p><label><input type="checkbox" name="spirit"> The GM also calls for a Sanity check.</label>','Roll')
+  if(!choice)return null
+  if(choice.spirit)rule.checks.push({key:rule.optional,blocks:false})
+ }
+ const results=[]
+ for(const {key,blocks} of rule.checks){
+  const [name,rating]=statsFor(a)[key]
+  const check=await diceCheck({rating,mod:0,diff:1},batch,mode)
+  results.push({name,blocks,...check})
+  if(!check.success&&blocks){
+   await post(a,null,batch,mode,'<div class="lng-card lng-exchange"><h3>'+esc(relicOf(s).name)+'</h3>'+relicLines(results)+'<p>Control failed. The action stops.</p></div>',{},parent)
+   return null
+  }
+ }
+ return results
+}
+function relicLines(checks=[]){
+ return checks.map(c=>'<small>'+esc(c.name)+' · '+(c.blocks?'Control':'Consequence')+'</small>'+line(c)+
+  (!c.success&&!c.blocks?'<p>GM decides the consequence. No automatic loss.</p>':'')).join('')
+}
+async function recordRelic(a,item,title,checks,rolls,mode,patch={}){
+ const old=Object.fromEntries(Object.keys(patch).map(path=>[path,item.system[path.slice(7)]]))
+ if(Object.keys(patch).length)await item.update(patch)
+ try{
+  const result=await post(a,null,rolls,mode,'<div class="lng-card lng-exchange"><small>'+esc(item.name)+'</small><h3>'+esc(title)+'</h3>'+relicLines(checks)+'</div>',{})
+  if(!result)throw Error('Relic message was not saved.')
+ }catch(error){
+  if(Object.keys(patch).length&&Object.keys(patch).every(k=>item.system[k.slice(7)]===patch[k]))await item.update(old)
+  throw error
+ }
+ return true
+}
+export async function changeForm(a,id){
+ return oneAtATime(a,async()=>{
+  checkReady(a)
+  const item=a.items.get(id),s=item?.system,r=relicOf(s)
+  if(!r?.forms)return warn('No alternate form.')
+  const original=s.relicMode,loads=r.loads?.split(' · ')
+  const data=await input(r.name,'<p>'+esc(r.rule)+'</p><label>Form<select name="formKey">'+
+   options(Object.entries(r.forms).map(([k,f])=>[k,[f.label,f.damage,f.note].filter(Boolean).join(' · ')]),original)+'</select></label>'+
+   (loads?'<label>Load<select name="load">'+options(loads.map(n=>[n,n]),s.relicLoad)+'</select></label>':''),'Change form')
+  if(!data||!Object.hasOwn(r.forms,data.formKey)||loads&&!loads.includes(data.load))return
+  if(data.formKey===original&&(!loads||data.load===s.relicLoad))return
+  const mode=rollMode(),batch=[]
+  const checks=await testRelic(a,s,'switch',batch,mode,data.formKey)
+  if(!checks)return
+  checkReady(a)
+  if(a.items.get(id)!==item||item.system.relicMode!==original)return warn('The relic changed. Choose its form again.')
+  const patch=data.formKey===original?{}:formPatch(s,data.formKey)
+  if(loads)patch.relicLoad=data.load
+  const changes=Object.fromEntries(Object.entries(patch).map(([k,v])=>['system.'+k,v]))
+  const label=r.forms[data.formKey].label+(loads?' · '+data.load:'')
+  if(checks.length)await recordRelic(a,item,label,checks,batch,mode,changes)
+  else{await item.update(changes);info(item.name+' · '+label)}
+  if(item.system.equipped)equip(a,r.capacity?'shoot':'fight',id)
+  return true
+ })
+}
+export async function invokeTestament(a,id){
+ return oneAtATime(a,async()=>{
+  checkReady(a)
+  const item=a.items.get(id),r=relicOf(item?.system)
+  if(!r?.rites||!item.system.quantity)return warn('Testament is unavailable.')
+  const data=await input('Testament','<p>'+esc(r.rule)+'</p><label>Rite<select name="rite">'+options(r.rites.map(n=>[n,n]),r.rites[0])+'</select></label>','Invoke')
+  if(!data||!r.rites.includes(data.rite))return
+  const batch=[],mode=rollMode()
+  const checks=await testRelic(a,item.system,'use',batch,mode)
+  if(!checks)return
+  checkReady(a)
+  if(a.items.get(id)!==item||!item.system.quantity)return warn('Testament is unavailable.')
+  return recordRelic(a,item,data.rite+' · GM resolves the effect',checks,batch,mode)
+ })
+}
 function attackCard(p){
  const w=p.plan
  return `<div class="lng-card lng-exchange"><small>${esc(p.source.name)} · ${esc(p.target?.name||'No token')}</small><h3>${esc(w.name)}</h3><p>${esc(w.weapon)} · ${esc(bandNames[w.band])}${w.cover?' · '+(w.cover===1?'Partial':'Heavy')+' cover':''}</p>
+ ${relicLines(p.relicChecks)}
  ${p.hits.map(line).join('')}
  ${w.effect&&p.hits.some(h=>h.success)?'<p>On hit · '+esc(w.effect)+'</p>':''}
  ${w.rounds?'<small>'+w.rounds+' spent · '+w.left+' left</small>':''}
@@ -150,7 +233,7 @@ export async function attack(a,{kind,id,quick=pace()==='quick'}={}){
  return oneAtATime(a,async()=>{
  checkReady(a)
  const w=id?loadout(a).find(t=>t.id===id):kind?readyWeapon(a,kind):loadout(a)[0]
- if(!w)return warn('No weapon ready. Add a weapon under Combat.')
+ if(!w)return warn('No weapon ready. Equip a weapon in Inventory.')
  if(hasCondition(a,'Disarmed')&&w.id!=='fists'&&w.name.toLowerCase()!=='unarmed')return warn('Disarmed. Use Unarmed or recover your weapon first.')
  const ctx=chooseTarget(a)
  if(ctx.error)return warn(ctx.error)
@@ -177,6 +260,12 @@ export async function attack(a,{kind,id,quick=pace()==='quick'}={}){
   if(packet.round!==newRound())throw Error('The round changed. Choose your attack again.')
  }
  verify()
+ if(w.relic&&!p.effect){
+  const checks=await testRelic(a,w,'use',batch,mode)
+  if(!checks)return
+  packet.relicChecks=checks
+  verify()
+ }
  for(let i=0;i<p.count;i++){
   const r=await diceCheck(p,batch,mode)
   if(p.rounds&&r.n>=w.malfunction){p.jam=true;r.success=false;r.label='Malfunction'}
@@ -185,15 +274,17 @@ export async function attack(a,{kind,id,quick=pace()==='quick'}={}){
  }
  verify()
  const doc=p.rounds?actorDoc(a,w):null
+ const ammo=doc?ammoPatch(doc.system,p.left):null
+ const before=doc?ammoPatch(doc.system,w.ammo):null
  if(doc){
-  await doc.update({'system.ammo':p.left,...(p.jam?{'system.jammed':true}:{})})
-  if(doc.system.ammo!==p.left)throw Error('Could not record ammunition. Check the weapon sheet.')
+  await doc.update({...ammo,...(p.jam?{'system.jammed':true}:{})})
+  if(loaded(doc.system)!==p.left)throw Error('Could not record ammunition. Check the weapon sheet.')
  }
  try{
  const result=await post(a,ctx.source,batch,mode,attackCard(packet),{exchange:packet})
  if(!result)throw Error('Attack message was not saved.')
  }catch(e){
- if(doc&&doc.system.ammo===p.left)await doc.update({'system.ammo':w.ammo,'system.jammed':false})
+ if(doc&&Object.entries(ammo).every(([k,v])=>doc.system[k.slice(7)]===v))await doc.update({...before,'system.jammed':false})
  throw e
  }
  if(w.aim)await a.update({'system.effects.-=aim':null})
@@ -206,10 +297,22 @@ export async function reload(a,id){
  checkReady(a)
  const w=id?loadout(a).find(t=>t.id===id):readyWeapon(a,'shoot')
  if(w?.kind!=='shoot')return warn('Choose a firearm to reload.')
- const next=reloadCount(w)
- if(!next.amount)return warn(w.ammo===w.capacity?'Already fully loaded.':'No ammunition in reserve.')
+ if(w.ammo===w.capacity)return warn('Already fully loaded.')
  const doc=actorDoc(a,w)
- await doc.update({'system.ammo':next.ammo,'system.reserve':next.reserve})
+ const rule=relicRule(a,w,'reload')
+ if(rule.blocked)return warn(rule.blocked)
+ if(rule.offer){
+  const mode=rollMode(),batch=[]
+  const checks=await testRelic(a,w,'reload',batch,mode)
+  if(!checks)return
+  checkReady(a)
+  if(JSON.stringify(loadout(a).find(t=>t.id===w.id))!==JSON.stringify(w))return warn('Weapon changed. Check the magazine and try again.')
+  await recordRelic(a,doc,'Rearmed · '+w.capacity+' loaded',checks,batch,mode,{'system.ammo':w.capacity})
+  return {amount:w.capacity-w.ammo,ammo:w.capacity,reserve:w.reserve}
+ }
+ const next=reloadCount(w)
+ if(!next.amount)return warn('No ammunition in reserve.')
+ await doc.update({...ammoPatch(doc.system,next.ammo),'system.reserve':next.reserve})
  info(w.name+' · '+next.ammo+' loaded, '+next.reserve+' in reserve.')
  return next
  })
@@ -245,13 +348,15 @@ export async function defend(msg,action){
   const counter=action==='counter',title=counter?'Fight back':action[0].toUpperCase()+action.slice(1)
   const batch=[],mode=msg.blind?'blind':'public'
   const w=hasCondition(a,'Disarmed')?loadout(a).find(t=>t.id==='fists'||t.name.toLowerCase()==='unarmed'):readyWeapon(a,'fight')
+  const checks=counter&&w.relic?await testRelic(a,w,'use',batch,mode,'',msg):[]
+  if(!checks)return
   const rating=counter?w.rating:a.system.skills[action]
   const check=await diceCheck({rating,diff:1,mod:0},batch,mode)
   const reaction={origin:msg.id,result:check,action,damage:0}
   if(counter&&rank(check)>rank(p.hits[0]))reaction.damage=await wound(w.damage,batch,mode)
   const outcome=settle(p,reaction)
   const result=outcome.effect||outcome.label+' · '+outcome.damage+' damage'
-  const card=`<div class="lng-card lng-exchange"><small>${esc(a.name)} · vs ${esc(p.source.name)}</small><h3>${title}</h3>${counter?'<p>'+esc(w.name)+'</p>':''}${line(check)}<p>${esc(result)}</p></div>`
+  const card=`<div class="lng-card lng-exchange"><small>${esc(a.name)} · vs ${esc(p.source.name)}</small><h3>${title}</h3>${counter?'<p>'+esc(w.name)+'</p>':''}${relicLines(checks)}${line(check)}<p>${esc(result)}</p></div>`
   if(!canReact(msg,action,a))return warn('That attack is already resolved.')
   const last=flag(a,'reactionRound')||''
   if(p.round)await a.setFlag(ID,'reactionRound',p.round)

@@ -394,5 +394,103 @@ assert.equal(wolf.system.health.value,hp-6)
 assert.equal(rollFaces.length,0)
 console.log('Escape, Disarm, Recover, aim, cover and concurrent GM clicks passed.')
 
+// Real v14 Item and Roll models. No world, server or persisted characters.
+const {itemFor}=await systemImport('library.mjs')
+const {relics}=await systemImport('relics.mjs')
+const {usePackItem}=await systemImport('actions.mjs')
+const custodian=simActor('Vault custodian','agent',{str:50,dex:51,con:63,int:55,edu:60,calling:'Medium'},owner)
+game.actors.push(custodian)
+const vt=token(custodian,t2.center.x-80)
+canvas.tokens.controlled=[vt];canvas.tokens.placeables.push(vt)
+setTarget()
+swap(owner)
+const vault={}
+for(const key of Object.keys(relics)){
+ const {name,type,system}=itemFor(key)
+ const doc=new Item({_id:id(),name,type,system},{strict:true})
+ assert.equal(doc.system.relic,key)
+ assert.equal(doc.system.relicMode,system.relicMode||'')
+ const item={id:doc.id,name,type,system:doc.system,async update(d){for(const [k,v] of Object.entries(d))foundry.utils.setProperty(this,k,v)}}
+ vault[key]=item;custodian.items.push(item)
+}
+const fire=async(key,...results)=>{
+ rollFaces.push(...results)
+ const p=await combat.attack(custodian,{id:vault[key].id,quick:true})
+ assert.equal(rollFaces.length,0,key+' should roll precisely the required checks')
+ return p
+}
+const change=async(key,formKey,load)=>{
+ input={formKey,load}
+ return combat.changeForm(custodian,vault[key].id)
+}
+const refill=key=>combat.reload(custodian,vault[key].id)
+const state=key=>vault[key].system
+await change('saint-blade','great')
+assert.equal(state('saint-blade').damage,'2d6+2')
+assert.equal((await fire('saint-blade',92,82)).relicChecks[0].success,false)
+assert.equal((await fire('talons',33,88)).relicChecks[0].name,'Sanity')
+input={spirit:true}
+assert.equal(await fire('anarash',98),undefined)
+assert.equal((await fire('anarash',5,55,89)).relicChecks.length,2)
+assert.equal((await fire('jehudiel',51,87)).relicChecks[0].name,'Dexterity')
+await change('dawn','chain')
+assert.equal(state('dawn').reach,15)
+assert.equal((await fire('dawn',98)).relicChecks.length,0)
+await fire('horned-bane',9,85)
+assert.equal(state('horned-bane').ammo,0)
+foundry.applications.api.DialogV2.confirm=async()=>false
+await refill('horned-bane')
+assert.equal(state('horned-bane').ammo,0)
+foundry.applications.api.DialogV2.confirm=async()=>true
+await refill('horned-bane')
+assert.equal(state('horned-bane').ammo,1)
+await fire('harkon',81)
+rollFaces.push(80);await refill('harkon')
+assert.equal(state('harkon').ammo,6)
+rollFaces.push(33);await refill('harkon')
+assert.equal(state('harkon').ammo,7)
+assert.equal(state('harkon').reserve,0)
+await fire('regulators',72)
+await change('regulators','father')
+assert.equal(combat.readyWeapon(custodian,'shoot').ammo,7)
+rollFaces.push(90)
+await change('regulators','son')
+assert.equal(state('regulators').relicMode,'father')
+rollFaces.push(60)
+await change('regulators','son')
+assert.equal(state('regulators').relicMode,'son')
+assert.equal(combat.readyWeapon(custodian,'shoot').ammo,6)
+await fire('regulators',99)
+const magazines=()=>[state('regulators').ammo,state('regulators').partnerAmmo]
+assert.deepEqual(magazines(),[5,6])
+await refill('regulators')
+assert.deepEqual(magazines(),[5,6])
+ChatMessage.create=async()=>{throw Error('Simulated failure')}
+await assert.rejects(()=>fire('regulators',99),/Simulated failure/)
+ChatMessage.create=postOld
+assert.deepEqual(magazines(),[5,6])
+await change('regulators','father')
+await refill('regulators')
+assert.deepEqual(magazines(),[5,7])
+await change('retribution','heavy','HESH')
+assert.equal(state('retribution').relicLoad,'HESH')
+await fire('retribution')
+assert.equal(state('retribution').ammo,1)
+custodian.system.str=80
+assert.equal((await fire('retribution',88,90)).relicChecks[0].name,'Constitution')
+assert.equal(state('retribution').ammo,0)
+await refill('retribution')
+assert.equal(state('retribution').ammo,1)
+input={rite:'Perform a summoning'}
+await usePackItem(custodian,vault.testament.id)
+assert.match(game.messages.at(-1).content,/Perform a summoning/)
+custodian.system.calling='Scholar'
+rollFaces.push(90)
+await usePackItem(custodian,vault.testament.id)
+assert.match(game.messages.at(-1).content,/Control failed/)
+assert.equal(state('testament').quantity,1)
+assert.equal(rollFaces.length,0)
+console.log('Ten relics passed on Foundry models, including saves, alternate forms, paired ammunition, rearming, rollback and rites.')
+
 
 

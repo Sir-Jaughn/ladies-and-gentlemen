@@ -10,6 +10,27 @@ On the Foundry sheet use **Edit** to change fields and **Done** to return to pla
 
 In the Compendium, choose **Compare +** in two entries, close the entry and choose **Compare entries**. In the Bestiary use **Field notes** to track discoveries. The full public catalogue remains accessible in Browse. Reading progress, bookmarks and personal discoveries stay in the current browser.
 
+## The Reliquary
+
+Select **Compendium → Weapons** on the website. Choose **Holy Weapons** or **Unholy Weapons**, open a record and select **Add to an Agent**. Save the sheet before exporting JSON. Practice buttons use that Agent’s ratings and leave all resources unchanged.
+
+Use Foundry system **0.7.3** or later for these items. You can also add a relic from **Inventory → Add from catalog**. Use **Change form** before an attack. Each roll appears in chat with the action. A failed control check stops the attempt. Sanity and post-shot Constitution checks leave consequences to the GM.
+
+| Weapon | At the table |
+| --- | --- |
+| Sword of “The Saint” | Choose longsword or greatsword. Roll Sanity on an attack or counterattack. |
+| Harkon Vanquisher | Confirm the blood offering with the GM, then pass Constitution to refill all seven rounds. The GM tracks the cost. |
+| Horned One’s Bane | Roll Sanity on firing. Confirm one newly credited kill per reload. The table tracks which kills have been spent. |
+| “Talons” | Attack with both knives as one weapon and roll Sanity. |
+| Axe of Anarash | Pass Strength to control the axe. Select the extra Sanity check when the GM calls for it. |
+| Saint Joseph’s Regulators | Mother and Father each hold six rounds plus one chambered. Below STR 70, pass Constitution to combine them. The Son spends one round from each. Separate the pistols to reload. |
+| Archangel Jehudiel’s Lash | Below DEX 60, pass Dexterity for each strike. |
+| Dawn’s Rise | Fixed uses STR 50 and chain uses DEX 50. Roll the relevant characteristic below that threshold. |
+| AMR “Retribution” | Requires STR 80. Choose the calibre and load with Change form. Roll Constitution on firing. The GM handles special ammunition effects and damage to structures or vehicles. |
+| Testament | Invoke a rite. Meet INT 70 and EDU 70, or INT 50 and EDU 60 for a Medium. If either is low, pass one Constitution save. The book stays in your inventory. |
+
+Damage, ranges and capacities are playtest values. The GM can adjust the item sheet. Switching forms restores the listed combat values for that form.
+
 ## First evening at the inn
 
 Open [My Dossiers](https://sir-jaughn.github.io/ladies-and-gentlemen/#characters) and choose **Create an Agent**. Choose a calling and portrait. A Medium can channel. An Investigator starts with the ordinary kit. Follow the guided steps and select **Confirm & open dossier**, review characteristics and equipment, then **Save sheet**.

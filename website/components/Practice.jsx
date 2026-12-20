@@ -70,7 +70,7 @@ export function Practice({stats,all,skill,changeSkill,close}){
       </div>
     </div>
     <div className="check-notes">
-      <b>{name}</b> · {catalog[skill]?.description||'Custom skill from your dossier.'}
+      <b>{name}</b> · {catalog[skill]?.description||(['str','con','dex','san'].includes(skill)?'Rehearse this check here. Foundry handles the actual relic action.':'Custom skill from your dossier.')}
     </div>
     <details className="roll-history">
       <summary>Recent rolls{rolls.length?' · '+rolls.length:''}</summary>
@@ -84,7 +84,8 @@ export function Practice({stats,all,skill,changeSkill,close}){
 export function PracticeDialog({c,start,close}){
   const dialog=useRef(null)
   const {stats,all,picks}=practiceSkills(c)
-  const [skill,changeSkill]=useState(all.includes(start)?start:picks[0])
+  if(['str','con','dex','san'].includes(start))all.unshift(start)
+ const [skill,changeSkill]=useState(all.includes(start)?start:picks[0])
   useEffect(()=>{
     const node=dialog.current
     node.showModal()

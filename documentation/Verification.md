@@ -1,4 +1,6 @@
-# Release verification · 0.7.0
+# Release verification · 0.7.3
+
+The browser checks add Saint Joseph’s Regulators from the Holy collection to a saved Agent, practice the combination save and verify both magazines on the exported sheet. They also exercise the Unholy filter and cartridge search. The native harness checks all ten relics with local Foundry 14 data models and dice. It covers control failures, consequence rolls, changing forms, separate magazines, special reloads, canceled offerings, failed chat delivery and reusable rites.
 
 Run `node --test tests/game.test.mjs`, `python tools/package.py`, `npm ci --prefix website` and `npm run build --prefix website` from the repository root. The release build runs Chrome automatically on GitHub Actions. Locally use `npm run test:portal --prefix website` after building. Set CHROME_PATH if Chrome is installed in another location.
 

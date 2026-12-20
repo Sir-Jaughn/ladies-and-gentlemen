@@ -6,6 +6,12 @@ A 1932 supernatural investigation game for Foundry VTT 14, with a React companio
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
+## The Reliquary · 0.7.3
+
+Open **Compendium → Weapons** and choose [Holy Weapons](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Weapons/holy) or [Unholy Weapons](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Weapons/unholy). Each collection holds five relics. Add one to a dossier to practice its checks against that Agent’s ratings.
+
+In Foundry, use **Inventory → Add from catalog**. Use **Change form** to switch between weapons in a set or **Invoke** to read Testament. Read the [relic rules](documentation/Player.md#the-reliquary) for saves and rearming. Update Foundry to system 0.7.3 before importing relics. Existing schema 1 dossiers still work.
+
 ## The Agent’s Desk · website 0.7.2
 
 Open the [Dashboard](https://sir-jaughn.github.io/ladies-and-gentlemen/#dashboard) to try a class before creating an Agent. Choose a skill, set the difficulty and roll. A Medium with 75% Channeling needs 37 or less for a Hard success. Try a bonus die to see both possible results. Practice uses the same percentile rules as the Foundry system. It never spends Focus, marks a skill or writes rolls to your dossier.
@@ -36,7 +42,7 @@ The importer compares the two dossiers before requesting a backup download. If F
 
 [Start Here](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/0) · [World Atlas](https://sir-jaughn.github.io/ladies-and-gentlemen/#map) · [Classes](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Callings) · [Manual PDF](https://sir-jaughn.github.io/ladies-and-gentlemen/Field-Manual.pdf)
 
-The shared library has 450 entries, including 228 branch profiles. The atlas adapts an approximate 1930 base for the 1932 setting. See [cartographic sources and limitations](foundry-system/maps/SOURCES.md) and the [GPLv3 terms for the separate political layer](foundry-system/maps/LICENSE.txt).
+The shared library has 462 entries, including 228 branch profiles. The atlas adapts an approximate 1930 base for the 1932 setting. See [cartographic sources and limitations](foundry-system/maps/SOURCES.md) and the [GPLv3 terms for the separate political layer](foundry-system/maps/LICENSE.txt).
 
 ## Start playing
 

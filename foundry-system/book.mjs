@@ -181,6 +181,9 @@ const sections=[
  ],
  [
   "Equipment and Inventory",
+  "In Compendium → Weapons, choose Holy or Unholy to inspect a relic. Open its entry to add it to an Agent. The GM decides which relics appear in a case.",
+  "In Foundry, use Change form in Inventory before the attack. A failed control save stops the attempt. A Sanity check or the Constitution roll after firing Retribution accompanies the attack. The GM chooses the consequence of a failure.",
+  "The Harkon Vanquisher and Horned One’s Bane require a new offering or kill for each reload. Resolve it with the GM. The Regulators keep separate ammunition counts. The Son draws one round from each pistol and must be separated before reloading. Invoking Testament leaves the book in your inventory.",
   23,
   16,
   17

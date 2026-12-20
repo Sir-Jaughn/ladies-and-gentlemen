@@ -1,5 +1,6 @@
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
+import {relics,relicRule,loaded,ammoPatch,formPatch,formOf} from '../foundry-system/relics.mjs'
 import {activeFile,example,practiceSkills,practiceRoll} from '../website/services/desk.mjs'
 import {readFileSync,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -100,6 +101,67 @@ test('all entries are reachable and all linked sources exist',()=>{
  assert.equal(branches.length,228)
  for(const b of branches){assert(profile(b).partner);assert(b.x>=0&&b.x<=1200&&b.y>=0&&b.y<=550)}
  assert(period.length>80)
+})
+test('The reliquary has five Holy and five Unholy entries in the weapon catalogue',()=>{
+ const vault=bookGroups.Weapons.filter(w=>w.relic)
+ for(const order of ['Holy','Unholy'])assert.equal(vault.filter(w=>w.facts.Order===order).length,5)
+ for(const e of vault){
+  const i=itemFor(e.key)
+  assert.equal(i.system.relic,e.key)
+  assert.equal(i.system.skill,e.skills[0])
+  assert(i.system.desc.includes(e.facts.Checks))
+  assert.notEqual(i.system,gear[e.key].system)
+  assert.equal(i.type,e.key==='testament'?'gear':'weapon')
+ }
+ assert.equal(itemFor('harkon').system.ammo,7)
+ assert.equal(itemFor('horned-bane').system.ammo,1)
+ assert.equal(itemFor('testament').system.quantity,1)
+ assert(Object.values(paths).every(p=>p[4].every(k=>!Object.hasOwn(relics,k))))
+})
+test('Relic saves use inclusive thresholds, the chosen form and the correct trigger',()=>{
+ const ask=(id,attrs={},mode,action='use',next)=>relicRule({type:'agent',system:{...defaults(),...attrs}},
+  {...itemFor(id).system,...(mode?{relicMode:mode}:{})},action,next)
+ const keys=(...args)=>ask(...args).checks.map(c=>c.key)
+ for(const key of ['saint-blade','horned-bane','talons']){
+  assert.deepEqual(keys(key),['san'])
+  assert.deepEqual(keys(key,{},undefined,'reload'),[])
+ }
+ assert.deepEqual(keys('harkon'),[])
+ assert.deepEqual(keys('harkon',{},null,'reload'),['con'])
+ assert(ask('horned-bane',{},null,'reload').offer)
+ assert.deepEqual(keys('anarash'),['str'])
+ assert.equal(ask('anarash').optional,'san')
+ for(const [id,mode,stat,min] of [['jehudiel',null,'dex',60],['dawn','fixed','str',50],['dawn','chain','dex',50]]){
+  assert.deepEqual(keys(id,{[stat]:min-1},mode),[stat])
+  assert.deepEqual(keys(id,{[stat]:min},mode),[])
+ }
+ assert.deepEqual(keys('regulators',{str:69},'mother','switch','son'),['con'])
+ assert.deepEqual(keys('regulators',{str:70},'mother','switch','son'),[])
+ assert.deepEqual(keys('regulators',{str:69},'son'),[])
+ assert.deepEqual(keys('regulators',{str:69},'son','switch','father'),[])
+ assert(ask('retribution',{str:79}).blocked)
+ assert.deepEqual(keys('retribution',{str:80}),['con'])
+ assert.deepEqual(keys('retribution',{str:80},null,'reload'),[])
+ for(const [calling,int,edu] of [['Scholar',70,70],['Medium',50,60]]){
+  assert.deepEqual(keys('testament',{calling,int,edu}),[])
+  assert.deepEqual(keys('testament',{calling,int:int-1,edu}),['con'])
+  assert.deepEqual(keys('testament',{calling,int,edu:edu-1}),['con'])
+  assert.deepEqual(keys('testament',{calling,int:20,edu:20}),['con'])
+ }
+})
+test('Combined pistols preserve both magazines through JSON and reject invalid counts or forms',()=>{
+ const i=itemFor('regulators'),s=i.system
+ s.ammo=5
+ Object.assign(s,formPatch(s,'son'))
+ assert.equal(formOf(s).label,'The Son')
+ assert.equal(loaded(s),5)
+ assert.deepEqual(ammoPatch(s,4),{'system.ammo':4,'system.partnerAmmo':6})
+ const c={format:'lng-agent',schema:1,name:'Agent Finch',uid:'testrelic',type:'agent',system:defaults(),items:[i]}
+ assert.deepEqual(character(JSON.parse(JSON.stringify(c))).items[0],i)
+ s.partnerAmmo=8
+ assert.throws(()=>character(c),/magazines/)
+ s.partnerAmmo=7;s.relicMode='unknown'
+ assert.throws(()=>character(c),/relic form/)
 })
 test('schema 1 preserves every starter kit, score, branch, weight and ammunition',()=>{
  const portraits=bookGroups.Callings.map(e=>e.portrait)

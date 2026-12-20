@@ -50,3 +50,10 @@
 @keyframes lng-rain{to{background-position:-113px 402px,-167px 546px}}
 @keyframes lng-ember{to{background-position:113px -302px,237px -411px}}
 @media(prefers-reduced-motion:reduce){#lng-air[data-effect]::after,.lng-signal>strong{animation:none}#lng-dashboard{transition:none}}
+
+.lng .lng-cargo .lng-relic{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:8px 4px}
+.lng .lng-relic small{flex:1 1 260px;line-height:1.48;white-space:normal;font-size:13px}
+.lng-sheet .lng-scroll .lng-row.lng-relic button{width:auto;flex:0 0 auto}
+.lng-cargo .relic-mark{width:78px;height:40px;box-shadow:inset 0 0 0 1px #bd8e50;background:#122e27;color:#ffdb92;flex:none}
+.lng-cargo .relic-mark.unholy{background:#3c1818;color:#ffbc88}
+.lng-cargo .relic-mark .relic-glyph{fill:#14110d}

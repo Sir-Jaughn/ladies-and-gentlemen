@@ -71,6 +71,9 @@ export async function exerciseTable(sheet,check,wait){
  channel.click()
  await wait(()=>chat.length===1,'D100 card')
  check(chat[0].content.includes('data-result="critical"')&&chat[0].content.includes('Channeling'),'Skill roll result')
+ field('[data-lng=tab][data-arg=inventory]').click()
+ await wait(()=>field('[data-lng=form]'),'Change form from Inventory')
+ check(field('.lng-relic').textContent.includes('Mother 7/7 · Father 7/7'),'Foundry sees both pistols on the exported Agent')
  root.hidden=true
  const {initHUD,refresh}=await import('/systems/ladies-and-gentlemen/dashboard.mjs')
  initHUD()

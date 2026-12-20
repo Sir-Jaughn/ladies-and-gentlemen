@@ -80,3 +80,37 @@
  .reader .atlas:has(.zone-intro) .zoom button{width:31px;min-height:30px;font-size:18px;padding:1px}
  .reader .atlas:has(.zone-intro) .branchlist button{font-size:14px}
 }
+
+/* The reliquary */
+.reader .vault-tabs[hidden]{display:none}
+.reader .vault-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+.reader .vault-tabs button{min-height:42px;display:flex;align-items:center;justify-content:center;gap:11px;padding:8px 15px;color:#f4deac;background:#0c211d;border:1px solid #af8d51a1;font:18px var(--lg-roman,Georgia)}
+.reader .vault-tabs button small{color:inherit;font:13px var(--lg-sans,sans-serif);opacity:.85}
+.reader .vault-tabs [data-order="holy"]::before{content:'✦';color:#ffdd90}
+.reader .vault-tabs [data-order="unholy"]::before{content:'◆';color:#e79479;font-size:12px}
+.reader .vault-tabs button:is(:hover,:focus-visible){border-color:#ffda86;box-shadow:inset 0 0 0 3px #a97e392b}
+.reader .vault-tabs button[aria-pressed=true]{background:linear-gradient(112deg,#f6e4b8,#d1af6d);color:#10271f;box-shadow:inset 0 0 0 2px #edcd94,inset 0 0 0 3px #6d512daa}
+.reader .vault-tabs button[aria-pressed=true]::before{color:currentColor}
+.reader .vault-tabs [data-order="unholy"][aria-pressed=true]{color:#ffdfab;background:#612929;box-shadow:inset 0 0 0 2px #471517,inset 0 0 0 3px #d68e62aa}
+.reader .cover-art:has(.relic-mark){width:100%;margin:0}
+.reader .List .cover-art:has(.relic-mark){width:90px;height:auto}
+.reader .item-art:has(.relic-mark){width:min(43%,235px)}
+.reader .relic-mark{width:100%;height:auto;display:block;aspect-ratio:240/116;color:#ffdb92;box-shadow:inset 0 0 0 1px #bf955b99;background:radial-gradient(ellipse at center,#36584b,#122820 57%,#071410)}
+.reader .relic-glyph{fill:#0c201d;filter:drop-shadow(0 2px 2px #000)}
+.reader .relic-mark.unholy{background:radial-gradient(ellipse at center,#70352b,#2e1415 65%,#1e1110);color:#ffbc88}
+.reader .relic-mark.unholy .relic-glyph{fill:#2b100f}
+.reader .folio:has(.relic-mark) i{display:none}
+.reader .rarity[data-level="Holy"]{color:#f3ce86}
+.reader .rarity[data-level="Unholy"]{color:#ffb18c}
+.reader .vault-forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px;margin:10px 0 18px}
+.reader .vault-forms div{border:1px solid #b8905677;padding:12px;background:#06110e4f}
+.reader .vault-forms b{font:19px var(--lg-roman,Georgia);color:#ffeabc}
+.reader .vault-forms strong{display:block;color:#f7d492;font-size:17px;margin:4px 0}
+.reader .vault-forms small{display:block;line-height:1.45}
+@media(max-width:550px){
+ .reader .vault-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .reader .vault-tabs button{font-size:16px;gap:6px;padding:8px 6px}
+ .reader .vault-tabs button:first-child{grid-column:span 2}
+ .reader .vault-tabs button::before{display:none}
+ .reader .item-art:has(.relic-mark){float:none;width:100%;margin:0 0 14px}
+}

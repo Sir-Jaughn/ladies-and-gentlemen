@@ -1,5 +1,12 @@
 # Version history
 
+## 0.7.3 · The Reliquary · 21 December 2026
+
+- Added five Holy Weapons and five Unholy Weapons to the shared Compendium with engraved emblems, form comparisons and direct links.
+- Inventory shows the required checks for the selected Agent. Practice on the website or resolve checks at the table in Foundry.
+- Added alternate forms, separate ammunition for Mother and Father, blood and kill confirmations for special reloads, and six reusable Testament rites. The GM resolves consequences, blessings and scene effects.
+- Preserved the schema 1 transfer format. Added checks for item data, rolls, ammunition, failed chat posts and phone layouts.
+
 ## Website 0.7.2 · The Agent’s Desk · 21 December 2026
 
 - Brought the Dashboard into the main navigation. Return to the last dossier or resume a draft from the home page.

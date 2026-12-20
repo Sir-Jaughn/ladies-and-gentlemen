@@ -1,3 +1,4 @@
+import {formOf,loaded,relicOf} from './relics.mjs'
 import {ranged} from './ledger.mjs'
 // Pure rules shared by the dashboard, the attack preview and chat settlement.
 import {clamp,damageOK,resolve,statsFor} from './rules.mjs'
@@ -23,10 +24,11 @@ export const weaponFields=(f,txt,flag)=>({
 export function loadout(a){
  const s=a.system,scores=statsFor(a)
  function entry(key,name,skill,data){
-  const capacity=data.capacity??6
-  return {id:key,name,skill,kind:ranged(skill)?'shoot':'fight',damage:data.damage,penetration:data.penetration||0,malfunction:data.malfunction||100,jammed:data.jammed||false,attacks:data.attacks||2,maxRange:data.maxRange||4*(data.range||30),
+  const capacity=data.capacity??6,form=formOf(data)
+  const relic=relicOf(data)?{relic:data.relic,relicMode:data.relicMode,relicLoad:data.relicLoad,partnerAmmo:data.partnerAmmo,primaryAmmo:data.ammo}:{}
+  return {...relic,id:key,name:form?name+' · '+form.label+(data.relicLoad?' · '+data.relicLoad:''):name,skill,kind:ranged(skill)?'shoot':'fight',damage:data.damage,penetration:data.penetration||0,malfunction:data.malfunction||100,jammed:data.jammed||false,attacks:data.attacks||2,maxRange:data.maxRange||4*(data.range||30),
    rating:scores[skill]?.[1]||0,range:data.range??30,reach:data.reach??5,
-   capacity,ammo:clamp(data.ammo??6,0,capacity),reserve:data.reserve??18}
+   capacity,ammo:clamp(loaded(data)??6,0,capacity),reserve:data.reserve??18}
  }
  const list=[entry('main',s.weapon,s.attack,s),...Array.from(a.items??[]).filter(i=>i.type==='weapon'&&i.system.equipped!==false).map(i=>entry(i.id,i.name,i.system.skill,i.system))]
  if(!list.some(w=>w.kind==='fight'&&w.name.toLowerCase()==='unarmed'))list.push(entry('fists','Unarmed','fight',{damage:'1d4'}))
