@@ -1,9 +1,11 @@
 import {test} from 'node:test'
+import {readFileSync,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {catalog,derive,defaults,trauma,injuries,character} from '../foundry-system/ledger.mjs'
-import {faces,resolve,powers} from '../foundry-system/rules.mjs'
+import {faces,resolve,powers,powerStatus} from '../foundry-system/rules.mjs'
 import {loadout,plan,settle,reloadCount} from '../foundry-system/exchange.mjs'
 import {propagate,registerSync} from '../foundry-system/tokens.mjs'
+import {replaceInventory} from '../foundry-system/operations.mjs'
 import {chapters} from '../foundry-system/book.mjs'
 test('the manual, threshold grades and shared units',()=>{
  assert.equal(chapters.length,24)
@@ -56,7 +58,7 @@ test('linked actors in two scenes get one appearance update each, with no positi
  hooks.preUpdateActor(a,separate,{})
  assert.deepEqual(separate,{img:'another'})
 })
-import {index,bookGroups,paths,career,gear,itemFor} from '../foundry-system/library.mjs'
+import {index,bookGroups,paths,career,gear,itemFor,trainingPlan,assignSkill,talentFor} from '../foundry-system/library.mjs'
 import {branches,profile} from '../foundry-system/branches.mjs'
 import {period} from '../foundry-system/maps/period.mjs'
 test('all entries are reachable and all linked sources exist',()=>{
@@ -72,6 +74,11 @@ test('all entries are reachable and all linked sources exist',()=>{
  assert(period.length>80)
 })
 test('schema 1 preserves every starter kit, score, branch, weight and ammunition',()=>{
+ const portraits=bookGroups.Callings.map(e=>e.portrait)
+ assert.equal(new Set(portraits).size,Object.keys(paths).length)
+ for(const num of portraits){
+  for(const kind of ['portrait','token'])assert(statSync(new URL('../foundry-system/assets/'+kind+'-'+num+'.png',import.meta.url)).size>0)
+ }
  for(const name of Object.keys(paths)){
  const s=defaults(),kit=career(name)
  s.calling=name;s.bio.branch='PH'
@@ -84,3 +91,94 @@ test('schema 1 preserves every starter kit, score, branch, weight and ammunition
  }
 })
 
+
+test('a change of skill swaps bonuses without mutating the recommendation',()=>{
+ const original=paths.Medium[3]
+ const swapped=assignSkill(original,0,'occult')
+ assert.deepEqual(swapped,['occult','spirits','channel','will','echo'])
+ assert.equal(original[0],'channel')
+ const plan=trainingPlan(swapped)
+ assert.equal(plan.complete,true)
+ assert.deepEqual(plan.slots[2].targets,[65,32,13])
+ assert.equal(plan.ratings.occult,45)
+ assert.equal(trainingPlan(['spot','spot','occult','','missing']).remaining,40)
+ assert.equal(trainingPlan([]).complete,false)
+ assert.equal(assignSkill(original,2,'constructor'),original)
+ assert.throws(()=>character(null),/schema 1/)
+})
+test('each calling links its own trained skill to an optional talent',()=>{
+ const skills={Investigator:'investigate',Enforcer:'dodge',Medium:'spirits',Scholar:'library',Physician:'medicine',Scout:'track'}
+ for(const calling of Object.keys(paths)){
+  const system=defaults(),key=skills[calling]
+  system.calling=calling
+  system.skills[key]=77
+  const t=talentFor({type:'agent',system})
+  assert.equal(t.skill,key)
+  assert.equal(t.rating,77)
+  assert.equal(t.facts.Class,calling)
+  assert.equal(talentFor({type:'npc',system}),null)
+ }
+})
+test('gift readiness follows Channeling, Focus, cooldowns and ability to act',()=>{
+ const system=defaults(),agent={type:'agent',system}
+ assert(!powerStatus(agent,'tele').ready)
+ system.calling='Medium'
+ system.skills.channel=75
+ system.skills.tele=19
+ assert.deepEqual(powerStatus(agent,'tele'),{ready:true,reason:'',after:8,target:75})
+ assert.equal(system.focus.value,10)
+ system.focus.value=1
+ assert.match(powerStatus(agent,'tele').reason,/1 more Focus/)
+ system.effects.cooltele={name:'Cooldown'}
+ assert.match(powerStatus(agent,'tele').reason,/Cooling/)
+ system.health.value=0
+ assert(!powerStatus(agent,'echo').ready)
+ assert(!powerStatus(agent,'unknown').ready)
+})
+test('a staged import cleans up only returned items on partial creation or a cancelled update',async()=>{
+ for(const mode of ['partial','cancelled','rejected','success','cleanup']){
+  let updated=false
+  const actor={
+   items:[{id:'old'}],
+   async createEmbeddedDocuments(kind,items){
+    const created=items.slice(0,mode==='partial'?1:2)
+    this.items.push(...created,{id:'concurrent'})
+    return created
+   },
+   async update(){
+    assert(this.items.some(i=>i.id==='old'))
+    if(mode==='rejected')throw Error('Write rejected')
+    if(mode==='cancelled')return null
+    updated=true
+    return this
+   },
+   async deleteEmbeddedDocuments(kind,ids){
+    if(mode==='cleanup')return []
+    this.items=this.items.filter(item=>!ids.includes(item.id))
+    return ids
+   }
+  }
+  const transfer=()=>replaceInventory(actor,[{id:'a'},{id:'b'}],{})
+  if(mode==='success')await transfer()
+  else await assert.rejects(transfer,mode==='cleanup'?/previous items/:/did not accept|cancelled|rejected/)
+  assert.equal(updated,mode==='success'||mode==='cleanup')
+  const expected=mode==='success'?['a','b']:mode==='cleanup'?['old','a','b']:['old']
+  assert.deepEqual(actor.items.map(i=>i.id),[...expected,'concurrent'])
+ }
+})
+
+test('the Foundry sheets and standalone reader can load their theme offline',()=>{
+ const root=new URL('../foundry-system/',import.meta.url)
+ const read=name=>readFileSync(new URL(name,root),'utf8')
+ const manifest=JSON.parse(read('system.json'))
+ const reader=[...read('rulebook.html').matchAll(/rel="stylesheet" href="([^"]+)"/g)].map(match=>match[1])
+ assert(reader.includes('deco.css')&&manifest.styles.includes('deco.css'))
+ for(const name of new Set([...manifest.styles,...reader])){
+  for(const [,path] of read(name).matchAll(/url\(['"]?([^'")]+)['"]?\)/g)){
+   if(path.startsWith('data:'))continue
+   const file=new URL(path,new URL(name,root))
+   assert(file.href.startsWith(root.href),path)
+   assert(statSync(file).isFile(),path)
+  }
+ }
+})

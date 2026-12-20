@@ -28,3 +28,10 @@
 .lng-cargo .lng-item{flex-wrap:wrap;border:0}.lng-cargo small{display:block;color:#dbbc88}.lng-cargo summary{color:#d1c6b3;cursor:pointer;font-size:13px}
 .lng-cargo .lng-item>div{min-width:150px}.lng-sheet .lng-item img{object-fit:contain}.lng-sheet .lng-scroll{font-size:15px}.lng-sheet :focus-visible{outline:2px solid #efd5a1}
 .lng-cargo .engrave{width:36px;height:36px;color:#dabc72;flex:none}.lng-id .lng-row button{max-width:320px;overflow-wrap:anywhere}
+
+#lng-dashboard .lng-hint{display:flex;align-items:center;gap:9px;margin:7px 0 3px;color:#e0d6c3;font-size:13px;line-height:1.4}
+#lng-dashboard .lng-hint button{flex:none}
+#lng-dashboard .lng-gifts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:5px;margin:6px 0}
+#lng-dashboard .lng-gifts button,.lng .lng-pins button{white-space:normal;height:auto;min-height:32px;line-height:1.3;padding:4px 8px}
+#lng-dashboard .lng-gifts button:disabled,.lng-sheet button[data-lng="power"]:disabled{opacity:.7;cursor:default}
+#lng-dashboard .lng-roll optgroup{background:#191a19;color:#e7c682}

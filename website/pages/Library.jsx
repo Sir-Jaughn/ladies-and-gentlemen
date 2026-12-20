@@ -1,28 +1,138 @@
-import React,{useState} from 'react'
+import {Mark} from '../components/Mark.jsx'
+import {calls,paths,career,professions} from '../../foundry-system/library.mjs'
+import {catalog} from '../../foundry-system/ledger.mjs'
+import manifest from '../../foundry-system/system.json'
+export const version=manifest.version
+import React,{useState,useRef} from 'react'
 import {Sound} from './Collection.jsx'
 import {site,repo} from '../services/database.js'
 export const pages={home:'Home',dashboard:'Dashboard',characters:'My Dossiers',map:'World Atlas',create:'Character Creation',sheet:'Character Sheet',rules:'Rulebook',compendium:'Compendium',bestiary:'Bestiary',case:'Case Files',evidence:'Evidence Board',archive:'World Archive',journal:'Journal',gm:'GM Panel',admin:'Admin Panel',downloads:'Downloads',news:'Patch Notes',login:'Account'}
 export const artFile=n=>import.meta.env.BASE_URL+'art/portrait-'+n+'.png'
-export function Clock(){return <svg className="clock" viewBox="0 0 100 100" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="50" cy="50" r="43"/><circle cx="50" cy="50" r="38"/>{Array.from({length:60},(_,i)=><path key={i} transform={'rotate('+i*6+' 50 50)'} d={i%5?'M50 14V17':'M50 12V22'} strokeWidth={i%5?1:2}/>)}<path d="M50 8L55 46L74 36L53 52L50 70L47 53L36 56L46 46Z" fill="currentColor"/><path d="M50 0L55 7L50 13L45 7Z M0 50L7 45L13 50L7 55Z M50 100L45 93L50 87L55 93Z M100 50L93 55L87 50L93 45Z" fill="currentColor"/></svg>}
+export function Clock(){return <span className="lg-clock" aria-hidden="true"/>}
+const numerals=['I','II','III','IV','V','VI']
+
+function ClassGallery(){
+  const [calling,choose]=useState(calls[0])
+  const [title,,example,skills]=paths[calling]
+  const [, ,talent,effect]=professions[calling]
+  const {ratings}=career(calling)
+  return <section className="callings" aria-labelledby="callings-heading">
+    <div className="gallery-wrap">
+      <div className="gallery-index">
+        <small>Agent classes</small><h2 id="callings-heading">Choose a calling</h2>
+        <div role="group" aria-label="Preview a class">
+          {calls.map((name,i)=><button key={name} type="button" aria-pressed={calling===name} aria-controls="calling-preview" onClick={()=>choose(name)}>
+            <span aria-hidden="true">{numerals[i]}</span>{name}<Mark name="arrow"/>
+          </button>)}
+        </div>
+      </div>
+      <div id="calling-preview" aria-live="polite" aria-atomic="true">
+        <div className="calling-portrait"><img key={calling} src={artFile(paths[calling][5])} alt="" loading="lazy"/></div>
+        <div className="calling-copy">
+          <small>{title}</small><h3>{calling}</h3>
+          <p>{example}</p>
+          <p className="calling-talent"><a href={'#compendium/Abilities/'+calling}>{talent}</a> · {effect}</p>
+          <div className="gallery-skills"><small>Recommended training</small>
+            {skills.slice(0,2).map(k=><a key={k} href={'#compendium/Skills/'+k}>{catalog[k].name} <b>{ratings[k]}%</b></a>)}
+          </div>
+          <div className="gallery-actions"><a className="btn gold" href={'#create/'+calling}>Create {['Investigator','Enforcer'].includes(calling)?'an':'a'} {calling}</a>
+          <a href={'#compendium/Callings/'+calling}>Class details <Mark name="arrow"/></a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+}
+function Wordmark(){
+  const base=import.meta.env.BASE_URL
+  const [still,freeze]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  return <h1 aria-label="Ladies & Gentlemen">
+    {still?<img src={base+'wordmark.png'} alt="Ladies & Gentlemen"/>:
+      <video src={base+'wordmark.webm'} poster={base+'wordmark.png'} muted playsInline autoPlay onError={()=>freeze(true)} aria-label="Ladies & Gentlemen"/>}
+  </h1>
+}
+function SectionLink({glyph,title,detail,href,onClick}){
+  const Tag=href?'a':'button'
+  return <Tag href={href} onClick={onClick}>
+    <Mark name={glyph}/><span><small>{detail}</small>{title}</span><Mark name="arrow"/>
+  </Tag>
+}
 export function Home({announcements}){
- const base=import.meta.env.BASE_URL
- return <><section className="hero"><div className="intro"><div className="eyebrow"><span/> Blackwood · October 1932 <span/></div>
- <h1 aria-label="Ladies & Gentlemen">{matchMedia('(prefers-reduced-motion: reduce)').matches?<img src={base+'wordmark.png'} alt="Ladies & Gentlemen"/>:<video src={base+'wordmark.webm'} poster={base+'wordmark.png'} muted loop playsInline autoPlay aria-label="Ladies & Gentlemen"/>}</h1>
- <p>At midnight, the foyer clock struck thirteen.<br/>By the last chime, a guest had vanished.</p>
- <div className="bar"><a className="gold btn" href="#create">Create an Agent　→</a><a className="btn" href="#characters">Continue dossier</a></div>
- <a className="startlink" href="#rules/0">New to Ladies &amp; Gentlemen?　Start here ↗</a></div><Sound/></section>
- <div className="triptych">{[['01','World atlas','Explore the branches','map'],['02','Compendium','Compare classes','compendium/Callings'],['03','Field manual','Learn how to play','rules']].map(([n,x,t,p])=><a href={'#'+p} key={p}><em>{n}</em><span><small>{x}</small>{t}</span><b>↗</b></a>)}</div>
- <section className="wrap"><div className="welcome"><div><small>Welcome to Ladies &amp; Gentlemen</small><h2>One of our guests is missing.</h2><p>Behind the inn’s front desk, an international agency keeps a register of the impossible. You’re its newest Agent. Question the night clerk, inspect the foyer clock or ask a Medium to read the missing guest’s key.</p><p>Prepare your dossier here, then take it to Foundry VTT for a D100 mystery with your group.</p><a href="#case">Open The Thirteenth Chime →</a></div><div className="newsbox"><small>Recent updates · 0.4.0</small><h3>The international register</h3><p>Find your branch, compare training and follow the new step-by-step guide to your first case.</p><div className="bar"><a href="#news">Read updates ↗</a><a href="#downloads">Install for Foundry ↗</a></div></div></div><h2>Latest announcements</h2>{announcements}</section></>
+  const gallery=useRef(null)
+  return <main tabIndex={-1} id="content">
+    <section className="hero">
+      <div className="intro">
+        <div className="eyebrow">Blackwood <i aria-hidden="true">◆</i> 1932</div>
+        <Wordmark/>
+        <p>At midnight, the foyer clock struck thirteen.<br/>By the last chime, a guest had vanished.</p>
+        <div className="bar">
+          <a className="gold btn" href="#create"><Mark name="quill"/>Create an Agent</a>
+          <a className="btn" href="#characters"><Mark name="folder"/>My Dossiers</a>
+        </div>
+      </div>
+      <Sound/>
+    </section>
+    <div className="front-links">
+      <SectionLink glyph="Book" detail="New players" title="Start here" href="#rules/0"/>
+      <SectionLink glyph="Callings" detail="Six callings" title="Explore classes" onClick={()=>{gallery.current.focus({preventScroll:true});gallery.current.scrollIntoView()}}/>
+      <SectionLink glyph="Branches" detail="Agency branches" title="World atlas" href="#map"/>
+    </div>
+    <div ref={gallery} tabIndex={-1} className="gallery"><ClassGallery/></div>
+    <section className="inn-desk">
+      <div className="invitation"><small>Case file No. 01</small>
+        <h2>The Thirteenth Chime</h2>
+        <p>A room key lies on the empty reception desk. The night clerk swears its owner never checked in. Where will you look first?</p>
+        <a href="#case">Open the case <Mark name="arrow"/></a>
+      </div>
+      <div><small>Foundry VTT · D100</small><h2>Bring your Agent to the table</h2>
+        <p>Save a dossier here, export it as JSON and import it into your Foundry game. You can start without an account.</p>
+        <div className="desk-links"><a href="#rules/23">Transfer guide <Mark name="arrow"/></a><a href="#downloads">Get the system <Mark name="arrow"/></a></div>
+      </div>
+    </section>
+    {announcements&&<section className="inn-news"><h2>Agency notices</h2>{announcements}</section>}
+  </main>
+}
+function Downloads(){
+  const [status,setStatus]=useState('')
+  const url=site+'system.json'
+  const manifest=useRef(null)
+  async function copy(){
+    try{await navigator.clipboard.writeText(url);setStatus('Manifest link copied.')}
+    catch{manifest.current.select();setStatus('Link selected. Use your device’s Copy command.')}
+  }
+  return <section className="install">
+    <div className="install-manifest">
+      <small>Game system · v{version}</small><h2>Foundry VTT 14</h2>
+      <p>In Foundry Setup, open <b>Game Systems</b> and choose <b>Install System</b>. Paste this link into the manifest field.</p>
+      <div className="copy-row"><input aria-label="Foundry manifest URL" readOnly ref={manifest} onFocus={e=>e.target.select()} value={url}/>
+        <button className="gold" onClick={copy}>Copy link</button></div>
+      <div role="status">{status}</div>
+      <a className="btn install-zip" href={site+'ladies-and-gentlemen.zip'} download><Mark name="import"/>Download ZIP · {version}</a>
+      <details><summary>Manual installation</summary>
+        <p>Back up your world and close Foundry. Extract the ZIP into <code>Data/systems/ladies-and-gentlemen</code>. Keep system.json directly inside that folder.</p>
+      </details>
+    </div>
+    <div className="install-files"><small>Library</small>
+      <a href={site+'Field-Manual.pdf'} download>Field manual · PDF <Mark name="import"/></a>
+      <a href="#rules/23">Transfer a dossier <Mark name="arrow"/></a>
+      {['Player','GM','Installation','Migration','Verification'].map(n=><a key={n} href={repo+'/blob/main/documentation/'+n+'.md'}>{n} guide <Mark name="arrow"/></a>)}
+      <a href={repo}>Source on GitHub <Mark name="arrow"/></a>
+    </div>
+  </section>
 }
 export function Reference({page}){
  const [q,Q]=useState('')
  const library={
  archive:[['Blackwood','The private line to town has been disconnected for twenty years. On wet nights the receiver still rings.'],['Ladies & Gentlemen','Established in 1932, the inn offers meals, shelter and confidential assistance to guests with inexplicable problems.'],['The Agency','Agents keep their trade and travel under their own names. A stopped watch is the only credential the night staff will ask to see.'],['The Veil','Supernatural traces persist in objects long after their owners are gone. Mediums risk their own memories to read them.']],
  case:[['The Thirteenth Chime','Starter case · Locate a vanished guest. Begin at the foyer clock. Find a witness, identify what changed at midnight and return the guest before the next chime.']],
- news:[['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
- if(page==='downloads')return <div className="panel"><h2>Foundry VTT 14</h2><p>Open Setup → Game Systems → Install System. Paste this manifest URL.</p><input readOnly onFocus={e=>e.target.select()} value={site+'system.json'}/><div className="bar"><a className="btn gold" href={site+'ladies-and-gentlemen.zip'}>Download ZIP · 0.4.0</a><a className="btn" href={site+'system.json'}>system.json</a><a className="btn" href={site+'Field-Manual.pdf'}>Manual PDF</a></div><p>For a manual installation, extract the ZIP into Data/systems/ladies-and-gentlemen. Back up your world first.</p><div className="bar">{['Player','GM','Installation','Migration','Verification'].map(n=><a key={n} href={repo+'/blob/main/documentation/'+n+'.md'}>{n} guide ↗</a>)}</div><a href={repo}>Source on GitHub ↗</a></div>
+ news:[['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
+ if(page==='downloads')return <Downloads/>
  const entries=library[page]
  if(!entries)return null
- return <div className="panel"><input type="search" placeholder={'Search '+pages[page].toLowerCase()} value={q} onChange={e=>Q(e.target.value)}/>{entries.filter(row=>row.join(' ').toLowerCase().includes(q.toLowerCase())).map(([title,...lines])=><details key={title} open><summary>{title}</summary>{lines.map((v,j)=><p key={j}>{v}</p>)}</details>)}</div>
+ const matches=entries.filter(row=>row.join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ return <div className="panel reference" style={page==='case'?{'--foyer':'url("'+import.meta.env.BASE_URL+'art/foyer.png")'}:undefined}>
+  {entries.length>1&&<input type="search" aria-label={'Search '+pages[page]} placeholder={'Search '+pages[page].toLowerCase()} value={q} onChange={e=>Q(e.target.value)}/>}
+  {!matches.length&&<p role="status">No entries found. <button onClick={()=>Q('')}>Clear search</button></p>}
+  {matches.map(([title,...lines])=><details key={title} open={page!=='news'||title===entries[0][0]||!!q}><summary>{title}</summary>{lines.map((v,j)=><p key={j}>{v}</p>)}</details>)}
+ </div>
 }
 

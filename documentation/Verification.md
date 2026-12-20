@@ -1,4 +1,23 @@
-# Release verification · 0.4.0
+# Release verification · 0.6.0
+
+Checked 20 December 2026 with a synthetic Medium. No live world or account was changed.
+
+| Area | Checks |
+| --- | --- |
+| Shared logic | Eleven Node tests cover offline stylesheet and artwork dependencies, all six callings, bonus swaps, invalid picks, gift availability, partial inventory writes, a cancelled or rejected update and an interrupted cleanup. |
+| Website | Chrome at 1380 and 375 pixels. Followed links from Medium to Afterimage to Spirit Awareness to a practice check. Checked Hard 32 and 33 at rating 65, a fumble and an invalid result. Swapped bonuses, restored recommendations, saved locally and exported a Medium with five pins. Account calls were simulated. |
+| Website navigation | Compared all six class previews, exported from My Dossiers, used keyboard search and switched between Case Files and Downloads. Kept a draft, changed its branch without losing training and switched class while retaining a chosen portrait. |
+| Foundry 14 | Passed that export through the installed core Actor and Item models. Checked ratings, favorites and inventory. Rendered each calling and rolled its talent at Hard difficulty. Retested the case importer, tokens, initiative and combat. The harness simulates documents, permissions, windows and persistence. |
+| Dashboard and reader | Used Chrome with a simulated actor to change difficulty, toggle pins, test Focus restrictions and switch classes. Checked links and the practice form in the standalone reader. |
+| Website appearance | Checked the homepage from 320 to 1920 pixels, the active navigation indicator, the contrast of class labels and the compendium card background on hover. Checked the print stylesheet shows the sheet summary and hides editing controls. |
+| Foundry appearance | Rendered all six views per actor type in Chrome with local Foundry 14 styles and fonts. Checked for horizontal overflow in the main sections at window widths of 860 and 420 pixels. Exercised the minimize button and a phone-size dashboard. |
+| Manual | The 38-page print build passed the page footer clearance check. |
+
+The desktop preview used a local Vite server bound to 127.0.0.1. Its installer and the packaged system ZIP matched byte for byte. The public site and the installed world were outside this test.
+
+The checks below are historical results and manual acceptance steps for the earlier release.
+
+## Release verification · 0.4.0
 
 Prepared 18 December 2026. No installed game or campaign world was upgraded.
 

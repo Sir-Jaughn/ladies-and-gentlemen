@@ -98,6 +98,8 @@ if(process.argv[4]){
  assert(!actor.invalid);assert.equal(actor.system.bio.branch,c.system.bio.branch)
  assert.equal(actor.system.skills.channel,c.system.skills.channel)
  assert.equal(actor.items.size,c.items.length)
+ for(const [id,pin] of Object.entries(c.system.favorites))assert.equal(actor.system.favorites[id],pin)
+ for(const [id,rating] of Object.entries(c.system.skills))assert.equal(actor.system.skills[id],rating)
  const testSheet=new sheets.agent();testSheet.actor=actor;testSheet.page='inventory'
  const html=(await testSheet._prepareContext({})).body
  for(const item of c.items)assert(html.includes(item.name))
@@ -112,6 +114,9 @@ for(const type of Object.keys(manifest.documentTypes.Actor)){
  for(let tab of ['bio','skills','powers','inventory','journal','token']){
  sheet.page=tab;let html=(await sheet._prepareContext({})).body
  assert.equal((html.match(/class="lng-tabs">([\s\S]+?)<\/div>/)?.[1].match(/data-lng="tab"/g)||[]).length,5);assert(!html.includes('>Combat<'));assert(html&&!html.includes('undefined'));all[type+tab]=html
+ assert.equal((html.match(/class="lng-track /g)||[]).length,3)
+ assert.equal((html.match(/<meter aria-label=/g)||[]).length,3)
+ assert(html.includes('data-section="'+tab+'"') && html.includes('class="lng-credentials"'))
  }
  console.log('Validated',type,a.system.health.value,a.system.dex)
 }
@@ -131,6 +136,26 @@ for(let u=1;u<=10;u++)for(let a=1;a<=10;a++)for(let b=1;b<=10;b++){
 }
 assert.equal(combos.size,100)
 const player={name:"Vivian",uuid:"A1",id:"abc",type:"agent",isOwner:true,system:new Actor({name:'Vivian',type:'agent',system:{calling:'Medium'}},{strict:true}).system,update:async function(o){for(const [k,v] of Object.entries(o))foundry.utils.setProperty(this,k,v)}}
+const {calls,talentFor}=await systemImport('library.mjs')
+for(const calling of calls){
+ const system=new Actor({name:'Agent',type:'agent',system:{calling}},{strict:true}).system
+ const agent={...player,system,items:[]},t=talentFor(agent)
+ const sheet=new sheets.agent()
+ sheet.actor=agent
+ sheet.page='powers'
+ const html=(await sheet._prepareContext({})).body
+ assert(html.includes('data-lng="talent"')&&html.includes(t.name))
+ assert.equal(html.includes('data-lng="power"'),calling==='Medium')
+ input={diff:2,mod:0}
+ rollFaces.push(10)
+ const before=system.focus.value
+ const check=await roll(agent,null,{talent:true})
+ assert.equal(check.target,Math.floor(t.rating/2))
+ assert(lastDialog.window.title.includes(t.name))
+ assert(message.at(-1).content.includes(t.name))
+ assert.equal(system.focus.value,before)
+}
+console.log('Six class sheets, named talent checks and Focus costs passed.')
 rollFaces.push(1,10,8)
 let r=await roll(player,'spot',{mod:1,quick:true})
 assert.equal(r.n,1);assert.equal(message.at(-1).rolls[0].total,1)

@@ -108,22 +108,61 @@ export async function transfer(a,save){
  }catch(e){ui.notifications.error(e.message)}}
  file.click()
 }
-async function applyDossier(a,data){
- if(!a.isOwner||a.isToken)throw Error('Choose an owned world actor.')
- const c=character(data)
- if(c.type!==a.type||game.actors.some(x=>x!==a&&(x.system.recordID||x.id)===c.uid))throw Error('Open the matching character or a blank Actor of the same type. Duplicate or mismatched character.')
- if(!await dialogs().confirm({window:{title:'Import '+c.name+'?'},content:'<p>Replace '+esc(a.name)+' and its inventory? A JSON backup will download first. Private journals stay in this world.</p>',rejectClose:false}))return
- await transfer(a,true)
- const art=await saveArt(c.img,c,0),tok=await saveArt(c.token,c,1)
- const old=a.items.map(i=>i.id),news=c.items.length?await a.createEmbeddedDocuments('Item',c.items.map(i=>({...i,img:i.img||undefined}))):[]
- if(news.length!==c.items.length)throw Error('Incomplete inventory import. Check items before retrying.')
+// Stage the new inventory before touching the Actor or its existing Items.
+// A hook can veto individual item creates, or the entire Actor update.
+export async function replaceInventory(a,items,patch){
+ const old=a.items.map(i=>i.id)
+ let created=[]
  try{
- const patch={name:c.name,system:{...c.system,recordID:c.uid},img:art||a.img,'prototypeToken.texture.src':tok||tokenSrc(a)}
- for(const k of ['bio','effects','trained','overrides','favorites','extra','tracking','tokenPrefs'])for(const id in a.system[k]||{})if(!(id in (patch.system[k]??={})))patch.system[k]['-='+id]=null
- await a.update(patch)
- }catch(e){await a.deleteEmbeddedDocuments('Item',news.map(i=>i.id));throw e}
- if(old.length)await a.deleteEmbeddedDocuments('Item',old)
- ui.notifications.info('Imported '+c.name)
+  if(items.length)created=await a.createEmbeddedDocuments('Item',items.map(i=>({...i,img:i.img||undefined})))||[]
+  if(created.length!==items.length)throw Error('Foundry did not accept every item.')
+  if(!await a.update(patch))throw Error('Actor update was cancelled.')
+ }catch(error){
+  const ids=created.map(i=>i.id)
+  if(ids.length){
+   try{
+    const removed=await a.deleteEmbeddedDocuments('Item',ids)
+    if(removed?.length!==ids.length)throw Error()
+   }catch{throw Error('Import interrupted. Check for leftover new items before retrying. '+error.message)}
+  }
+  throw error
+ }
+ // The new sheet is now committed. Never discard its inventory on a cleanup error.
+ if(old.length){
+  try{
+   const removed=await a.deleteEmbeddedDocuments('Item',old)
+   if(removed?.length!==old.length)throw Error()
+  }catch{throw Error('Sheet imported, but some previous items may remain. Check Inventory before continuing.')}
+ }
+}
+const importing=new WeakSet()
+async function applyDossier(a,data){
+ if(importing.has(a))throw Error('Finish the current import first.')
+ importing.add(a)
+ try{
+  const c=character(data)
+  function check(){
+   if(!a.isOwner||a.isToken)throw Error('Choose an owned world actor.')
+   if(c.type!==a.type||game.actors.some(x=>x!==a&&(x.system.recordID||x.id)===c.uid))throw Error('Open the matching character or a blank Actor of the same type. Duplicate or mismatched character.')
+  }
+  check()
+  const rows=Object.entries(trackNames).map(([k,n])=>[n,a.system[k].value,c.system[k].value])
+  if(c.type==='agent')rows.unshift(['Calling',a.system.calling,c.system.calling])
+  rows.push(['Inventory',a.items.size,c.items.length],['Pinned skills',...[a.system,c.system].map(s=>Object.values(s.favorites||{}).filter(Boolean).length)])
+  const content='<p>Replace <b>'+esc(a.name)+'</b> with <b>'+esc(c.name)+'</b>?</p>'+
+   '<table><thead><tr><th>Field</th><th>Current</th><th>Incoming</th></tr></thead><tbody>'+
+   rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+
+   '</tbody></table><p>A JSON backup will download first. Private journals stay in this world.</p>'
+  if(!await dialogs().confirm({window:{title:'Review character import'},content,rejectClose:false}))return
+  check()
+  await transfer(a,true)
+  const art=await saveArt(c.img,c,0),tok=await saveArt(c.token,c,1)
+  check()
+  const patch={name:c.name,system:{...c.system,recordID:c.uid},img:art||a.img,'prototypeToken.texture.src':tok||tokenSrc(a)}
+  for(const k of ['bio','effects','trained','overrides','favorites','extra','tracking','tokenPrefs'])for(const id in a.system[k]||{})if(!(id in (patch.system[k]??={})))patch.system[k]['-='+id]=null
+  await replaceInventory(a,c.items,patch)
+  ui.notifications.info('Imported '+c.name)
+ }finally{importing.delete(a)}
 }
 export function book(){window.open(ROOT+'rulebook.html','_blank','noopener')}
 const portal='https://sir-jaughn.github.io/ladies-and-gentlemen/'

@@ -6,7 +6,17 @@ A 1932 supernatural investigation game for Foundry VTT 14, with a React companio
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
-## International Register · 0.4.0
+## The Blackwood Register · 0.6.0
+
+The website and Foundry use the same brass clock, paper dossiers and resource symbols. On the web, choose **Create an Agent** to compare class talents, or **My Dossiers** to reopen a sheet. In Foundry, open the sheet for a service record, or use the movable dashboard for a quick roll. The five tabs, token settings, play rules and schema 1 files carry over from 0.5.0.
+
+For a local build, follow [Preview on this PC](documentation/Installation.md#preview-on-this-pc). The public links above follow the last deployed version.
+
+## Agent training · 0.5.0
+
+Choose five skills and inspect their Regular, Hard and Extreme thresholds before saving. The website and Foundry share the same class recommendations. A schema 1 export carries pinned skills to the dashboard. Open Abilities to roll a named talent or check the cost of a gift. The GM tracks talent timing.
+
+The importer compares the two dossiers before requesting a backup download. If Foundry skips an item or cancels the Actor update, the importer attempts to remove the newly returned items and keeps the previous inventory. See [Migration and recovery](documentation/Migration.md) before replacing a sheet.
 
 [Start Here](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/0) · [World Atlas](https://sir-jaughn.github.io/ladies-and-gentlemen/#map) · [Classes](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Callings) · [Manual PDF](https://sir-jaughn.github.io/ladies-and-gentlemen/Field-Manual.pdf)
 

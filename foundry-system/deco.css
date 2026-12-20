@@ -1,0 +1,37 @@
+/* Common design tokens are scoped so a Foundry world keeps its own chrome. */
+:is(.lng-portal,.lng-window,.lng,.lng-card,.standalone,.reader){
+ --lg-serif:"Baskerville Old Face","Palatino Linotype","Book Antiqua",Georgia,"Times New Roman",serif;
+ --lg-roman:"Palatino Linotype","Book Antiqua",Georgia,serif;
+ --lg-sans:"Segoe UI",system-ui,sans-serif;
+ --lg-ink:#2a251c;
+ --lg-ink-soft:#5a4b37;
+ --lg-teal:#143c34;
+ --lg-wine:#802d23;
+ --lg-line:1px solid #825c3157;
+ --lg-brass:#d0ab69;
+ --lg-foil:linear-gradient(112deg,#a27235,#e0bd7c 20%,#f6d99d 37%,#cd9c53 70%,#eccb88 96%,#ae7a39);
+ --lg-button:linear-gradient(118deg,#d4a961,#f4d89e 31%,#dfb568 69%,#efcc84);
+ --lg-fan:url('./assets/fan.svg');
+ --lg-clock:url('./assets/dial.svg');
+ --lg-frame:url('./assets/fillet.svg');
+ --lg-leather:radial-gradient(ellipse at 28% 0%,#31574855,transparent 80%),repeating-linear-gradient(67deg,#ffefbf03 0 1px,transparent 1px 3px),linear-gradient(113deg,#0a1e1b,#102e29 52%,#091c1b);
+ --lg-leaf:radial-gradient(ellipse at top left,#fff8d75c,transparent 64%),repeating-linear-gradient(5deg,#62350b04 0 1px,transparent 1px 4px),repeating-linear-gradient(101deg,#8b694304 0 1px,transparent 1px 3px),linear-gradient(101deg,#dfcba6,#f4e8cf 9%,#f0e4ca 70%,#ebd9b8 97%,#e1ceab);
+ --lg-field:linear-gradient(to top,#fffaf13d,transparent),#fff9e63d;
+ --lg-tabs:linear-gradient(#1b4137,#102c27);
+ --lg-active:linear-gradient(110deg,#592219,#82362c 60%,#68241c);
+}
+.lg-clock{display:inline-block;background:var(--lg-clock) center/contain no-repeat;width:42px;aspect-ratio:1;flex:none;filter:drop-shadow(0 2px 3px #0007)}
+.lg-frame,.lng-sheet .lng-id,.reader .volume-grid:is(.Cards,.Compare) .folio,.lng-card{position:relative;isolation:isolate}
+.lg-frame::after,.lng-sheet .lng-id::after,.reader .volume-grid:is(.Cards,.Compare) .folio::after,.lng-card::after{
+ content:"";position:absolute;inset:var(--rim-gap,5px);border:1px solid transparent;
+ border-image:var(--lg-frame) 55 / var(--rim,32px) stretch;pointer-events:none;z-index:2
+}
+.lg-mark{display:inline-block;flex:none;vertical-align:middle;width:1.3em;aspect-ratio:1;mask:url('./assets/tracks.svg') left center/300% 100% no-repeat;background:currentColor}
+.sanity .lg-mark{mask-position:center}.focus .lg-mark{mask-position:right}
+.lg-stat-title{display:flex;align-items:center;gap:7px}
+.lg-rule{display:flex;align-items:center;gap:9px;line-height:1.2}
+.lg-rule:after{content:"";height:5px;background:linear-gradient(90deg,currentColor,transparent) left center/100% 1px no-repeat;flex:1;opacity:.5}
+@media(prefers-reduced-motion:reduce){
+ .lng *, .reader *{transition:none!important;animation:none!important}
+}
+@media print{.lg-frame:after,.reader .folio:after,.lg-clock{display:none}}

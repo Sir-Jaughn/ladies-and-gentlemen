@@ -1,5 +1,5 @@
 import {defineConfig} from 'vite'
-import {copyFileSync,cpSync,existsSync} from 'node:fs'
+import {copyFileSync,cpSync,existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 export default defineConfig({
  build:{rollupOptions:{output:{manualChunks(id){if(id.endsWith('/earth.mjs')||id.endsWith('/maps/period.mjs'))return 'chart';if(id.includes('/node_modules/'))return 'vendor'}}}},
@@ -15,7 +15,8 @@ export default defineConfig({
   copyFileSync('../foundry-system/Field-Manual.pdf','dist/Field-Manual.pdf')
   cpSync('../foundry-system/assets','dist/art',{recursive:true})
   copyFileSync('../foundry-system/system.json','dist/system.json')
-  const zip='../releases/Ladies-and-Gentlemen-Foundry-v0.4.0.zip'
+  const {version}=JSON.parse(readFileSync('../foundry-system/system.json','utf8'))
+  const zip='../releases/Ladies-and-Gentlemen-Foundry-v'+version+'.zip'
   if(existsSync(zip))copyFileSync(zip,'dist/ladies-and-gentlemen.zip')
  }}]
 })

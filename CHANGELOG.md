@@ -1,5 +1,17 @@
 # Version history
 
+## 0.6.0 · 20 December 2026
+
+- Framed the original inn and title in a brass dial. Updated the portal navigation, class selection, dossier, reference cards and reading views for desktop and mobile.
+- Added a six-class preview, an agency directory, dossier search and direct JSON export from My Dossiers. Changing branches now keeps existing skill training. The case file closes cleanly when switching pages.
+- Matched the Foundry dashboard, sheets and chat cards with the same clock, type, colors and resource symbols. The four actor types have distinct header colors. The sheet adjusts to its window width.
+- Preserved D100 resolution, class and inventory data, and the schema 1 character transfer format.
+
+## 0.5.0 · 20 December 2026
+
+- Added a five-skill training plan, links between callings and abilities, and a practice check in the manual.
+- Added a talent per calling, quick access to favorite skills, Focus guidance and an import comparison with a backup download.
+
 ## 0.4.0 · 18 December 2026
 
 - Brought the original radiant wordmark and inn to the player entrance. Added global search, ten creation steps, local draft recovery, class packages, branch selection and backup tools.

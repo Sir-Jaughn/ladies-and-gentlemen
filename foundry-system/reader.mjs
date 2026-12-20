@@ -28,6 +28,15 @@ function visual(e,art){
 }
 const related=e=>index.filter(i=>i!==e&&i.item&&i.skills.some(k=>e.skills?.includes(k)||e.group==='Skills'&&e.key===k)).slice(0,4).map(x=>'<a class="taglet" href="'+url(x)+'">'+esc(x.name)+'</a>').join('')
 const labels=g=>g==='Callings'?'Classes':g==='Healing items'?'Medical & healing':g
+function connections(e){
+ const classes=bookGroups.Callings.filter(c=>e.group==='Skills'?c.skills.includes(e.key):e.group==='Abilities'&&c.key===(e.power?'Medium':e.key))
+ const abilities=bookGroups.Abilities.filter(t=>callInfo(e)?t.key===e.key||e.name==='Medium'&&t.power:
+  e.group==='Skills'&&(t.skills.includes(e.key)||t.power&&t.key===e.key))
+ const links=items=>items.map(item=>'<a class="taglet" href="'+url(item)+'">'+esc(item.name)+'</a>').join('')
+ return (classes.length?'<h4>Related classes</h4><div class="links">'+links(classes)+'</div>':'')+
+  (abilities.length?'<h4>Talents and gifts</h4><div class="links">'+links(abilities)+'</div>':'')+
+  (e.group==='Skills'&&abilities.some(t=>t.power)?'<p>Use Channeling to activate a gift and pay its Focus cost. A normal skill check does not activate it.</p>':'')
+}
 export function compendium(el,route,{web=false,art='assets/',pick,reports={},editThreat}={}){
  let group=groupsOfBooks.find(g=>g===route[1])||(route[0]==='bestiary'?'Monsters':'Callings')
  let current=bookGroups[group].find(e=>e.key===route[2])
@@ -51,10 +60,10 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  by.onchange=()=>{filters();draw()}
  what.onchange=set.onchange=()=>{size=24;draw()}
  view.onchange=()=>{put('view',view.value);draw()}
- const remember=key=>history.replaceState(null,'','#'+(page?'bestiary':'compendium')+'/'+encodeURIComponent(group)+(key?'/'+encodeURIComponent(key):''))
+ const remember=(key,category=group)=>history.replaceState(null,'','#'+(page?'bestiary':'compendium')+'/'+encodeURIComponent(category)+(key?'/'+encodeURIComponent(key):''))
  function open(e){
  current=e
- if(!q.value&&set.value==='Browse'&&!what.value)remember(e.key)
+ remember(e.key,e.group)
  put('recent',[url(e),...getPref('recent',[]).filter(k=>k!==url(e))].slice(0,24))
  const kit=callInfo(e)?career(e.name):null,p=e.power?powers[e.key]:null
  section.innerHTML=`<div class="item-art">${visual(e,art)}</div><span class="kicker">${esc(e.group)}　/　${esc(e.tag)}</span><h2>${esc(e.name)}</h2>
@@ -64,7 +73,8 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  ${p?'<h4>Channeling · Regular</h4><p>'+esc([p.failure,p.critical,p.backlash].join(' '))+'</p>':''}
  ${facts(e)}
  ${!kit&&related(e)?'<h4>Related equipment</h4><div class="links">'+related(e)+'</div>':''}
- ${kit?'<div class="links"><a href="#compendium/Abilities/'+e.key+'">Signature talent →</a>'+(e.name==='Medium'?'<a href="#compendium/Abilities">Explore gifts →</a>':'')+'</div>':''}
+ ${connections(e)}
+ ${e.group==='Skills'?'<a href="#rules/8/'+e.key+'">Practice this check →</a>':''}
  ${reports[e.key]&&e.facts?.Threat?'<p class="hint">'+esc(reports[e.key].stage)+' · '+esc(reports[e.key].note)+'</p>':''}
  ${e.power?'<p>Supernatural · Medium or Entity. Spend Focus on the attempt. Improve Channeling during advancement.</p>':''}
  <div class="links"><button data-star></button><button data-compare></button>${editThreat&&e.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
@@ -103,7 +113,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  if('report' in d&&editThreat){dialog.close();editThreat(current)}
  if(t.tagName==='A'&&dialog.open)dialog.close()
  }
- dialog.onclose=()=>{if(location.hash.split('/')[0]===(page?'#bestiary':'#compendium')&&location.hash.split('/')[2]===encodeURIComponent(current?.key))remember()}
+ dialog.onclose=()=>{if(el.contains(dialog)&&!dialog.open&&location.hash===url(current).replace('#compendium',page?'#bestiary':'#compendium'))remember()}
  draw()
  if(current&&choices.includes(current.group))open(current)
 }
@@ -122,6 +132,27 @@ function linked(line){
  }
  return out+esc(line.slice(pos))
 }
+function practice(el,key){
+ const skill=Object.hasOwn(catalog,key)?catalog[key]:null
+ const rating=skill?.base||25
+ el.innerHTML=`<legend>Practice a check · ${esc(skill?.name||'Locksmith')}</legend>
+ <div><label>Skill rating<input type="number" name="rating" min="1" max="99" required value="${rating}"></label>
+ <label>Difficulty<select name="difficulty"><option value="1">Regular</option><option value="2">Hard</option><option value="5">Extreme</option></select></label>
+ <label>D100 result<input type="number" name="result" min="1" max="100" required value="${Math.max(1,rating-1)}"></label></div>
+ <output aria-live="polite"></output><small>Change any number to see what would happen. This example leaves your sheet untouched.</small>`
+ const [score,difficulty,result]=el.querySelectorAll('input,select'),out=el.querySelector('output')
+ function update(){
+  if(!score.validity.valid||!result.validity.valid){
+   out.textContent='Use whole numbers from 1 to 99 for the rating and 1 to 100 for the result.'
+   return
+  }
+  const r=resolve(score.valueAsNumber,+difficulty.value,0,[result.valueAsNumber])
+  const target=+difficulty.value===1?'Target '+r.target:'Target '+r.target+' ('+score.value+' ÷ '+difficulty.value+', rounded down)'
+  out.textContent=target+' · '+r.n+' '+(r.success?'≤':'>')+' '+r.target+' · '+r.label
+ }
+ el.oninput=update
+ update()
+}
 export function manual(el,route,web){
  const n=Math.max(0,Math.min(24,parseInt(route[1],10)||0))
  const [title,...lines]=reading[n],seen=+getPref('progress',0),marks=getPref('marks',[])
@@ -132,11 +163,12 @@ export function manual(el,route,web){
  <div class="links controls"><button data-fold>Contents</button><button data-mark></button><button data-light>Paper / dark</button><button data-font="-1">A−</button><button data-font="1">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div>
  <div class="ruler"><div style="width:${(n+1)*4}%"></div></div>
  <div class="bookplate">${emblem(n===20?'Branches':n===16?'Abilities':n===12?'Equipment':n===9?'Tools':'Book')}<span class="kicker">${n?'Chapter '+num(n)+' of 24':'New player guide'}</span></div>
- <h2>${esc(title)}</h2>${lines.map(line=>'<p class="'+(line.startsWith('House')?'house':line.startsWith('Example')?'example':'')+'">'+linked(line)+'</p>').join('')}
+ <h2>${esc(title)}</h2>${lines.map((line,i)=>'<p class="'+(line.startsWith('House')?'house':line.startsWith('Example')?'example':i===0&&/^[A-Z]/.test(line)?'drop-cap':'')+'">'+linked(line)+'</p>'+(n===8&&i===0?'<fieldset class="practice"></fieldset>':'')).join('')}
  ${n===24?tables.map(([head,...rows])=>'<div class="tablewrap"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join(''):''}
  <div class="links">${web&&(n===0||n===4)?'<a href="#create">Create an Agent →</a>':''}<a href="#compendium/Callings">Compare classes ↗</a><a href="#map">World Atlas ↗</a></div>
  <div class="links chapter-nav">${n?nav(n-1,'← Previous'):''}${n<24?nav(n+1,'Next · '+reading[n+1][0]+' →'):nav(0,'Start Here')}</div></article></div>`
  const get=s=>el.querySelector(s),out=get('article'),toc=get('.contents'),q=get('input'),split=get('.read-columns')
+ if(n===8)practice(get('.practice'),route[2])
  if(route[1])put('progress',n)
  let paper=getPref('light',true),size=getPref('size',18)
  function menu(){

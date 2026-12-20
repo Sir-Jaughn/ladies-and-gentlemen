@@ -14,6 +14,12 @@ https://sir-jaughn.github.io/ladies-and-gentlemen/system.json
 
 For manual installation, exit Foundry. Create a folder named `ladies-and-gentlemen` under the Foundry user-data directory's `Data/systems`. Extract the contents of the Foundry ZIP there. The ZIP contains `system.json` at its root. Avoid a double folder. Restart and check the version in Setup. The declaration in the manifest targets major version 14.
 
+## Preview on this PC
+
+With the website already built, open **Preview-Website.cmd** in the project folder. It serves the current build at [the local website](http://127.0.0.1:4275/ladies-and-gentlemen/) on this PC only. Close the window to stop. If port 4275 is busy, close the older preview before launching another one.
+
+Use a guest dossier to try changes. Saves in the preview belong to this browser and address. Export JSON if you want to move a local Agent to the public portal. Signing in connects to the regular account service and saving there updates real records. The public server still supplies system updates through the manifest. For local testing, use the built ZIP in a separate Foundry installation or backed-up test environment.
+
 ## Portal development
 
 Use Node 22 or newer, Python 3 and a current browser. From the repository root on Windows x64 run the commands below. The current lockfile is tested on Windows. On a different platform install the matching optional Rollup binary using npm install if required.

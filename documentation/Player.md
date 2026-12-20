@@ -8,11 +8,20 @@ Guests save locally to this browser. Clearing site data removes local files. Exp
 
 To join a campaign send the GM your Account ID privately. After the GM adds you, refresh the page. On Overview choose the campaign only if you want its GM and portal administrators to have access to the entire sheet. Save. Players cannot browse one another's full dossiers. Use a personal Journal entry for information that should remain out of the shared dossier.
 
+## Train your Agent
+
+In **Skills**, each row applies a bonus to a different skill. Choose **Change** to search by name, category or use. Selecting an assigned skill swaps the two bonuses. The three columns show the highest successful roll at each difficulty. A Medium trained in Channeling at 75 succeeds on a Regular 75, a Hard 37 or an Extreme 15. Try changing the numbers in [Chapter 8](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/8/channel).
+
+Leave the pin option selected to take all five skills into Foundry. On the finished sheet, **Calling** shows your class recommendations. **Favorites** shows the ones you pinned, including any replacements. Choosing a different calling on an existing sheet preserves your ratings, gear and pins.
+
+Choose **Save sheet**, then **Export JSON**. Keep the file private because it includes your notes. In Foundry, use an owned Agent from the Actors directory and choose **Dossier → Import JSON**. Compare the current and incoming sheet. Confirm the download of the old sheet and check your inventory after importing.
+
 ## Play
 
 - In Foundry, select your token. Drag the dashboard header to move it. Double-click to center. Use the expand icon for scale. Shift+L hides or restores the bar.
 - On Skills search for Spot Hidden. A rating of 55 means 55 Regular, 27 Hard or 11 Extreme. Select a difficulty and dice modifier, then roll. Star frequently used skills and drag pinned shortcuts to reorder. A check mark records advancement.
 - In Inventory, equip a weapon, target one opponent and choose Attack. Set your preference in Signature weapon & tactics. Quick fires or strikes immediately. Tactical lets you aim, fire twice, use cover, disarm or grapple. Wait for the GM to settle the chat card. Roll a reaction from the attack card when offered. The separate Dodge skill button is practice.
+- Choose **Abilities** on the dashboard or the sheet to find your optional calling talent. Check with the GM before using it. The dialog and chat card name the talent and the skill it tests. The GM tracks its use each scene, or each round for Intercept.
 - On Abilities choose Telekinesis to spend 2 Focus and try to move an object. A plain Channeling test spends nothing. Ask the GM to move the target and describe the effect.
 - In Token settings choose a portrait or token file. Enable separate art before changing a portrait if you use a ringed token. Leave automatic synchronization on for linked copies. An unlinked monster is a separate instance.
 - Use Journal → History & secrets after the GM provisions your restricted file. Ordinary actor fields are visible to people who can read the actor. Never place sensitive material there.

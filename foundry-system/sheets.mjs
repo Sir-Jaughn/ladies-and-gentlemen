@@ -1,15 +1,15 @@
 import {emblem} from './insignia.mjs'
-import {gear,itemFor,professions,index,career} from './library.mjs'
+import {gear,itemFor,professions,index,career,talentFor,recommendations} from './library.mjs'
 import {branches,byCode,profile} from './branches.mjs'
 import {pace,setPace,clearCondition} from './combat.mjs'
 import {traits,identity,history,groups,catalog,measures,derive,thresholds,ranged} from './ledger.mjs'
 import {tokenPage,tokenAction,prop} from './tokens.mjs'
 import {confidential,psyche,tactical,transfer,book,bridge} from './operations.mjs'
 import {attack,reload,equip,readyWeapon} from './combat.mjs'
-import {ROOT,roles,skills,powers,gifted,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,damageOK} from './rules.mjs'
+import {ROOT,roles,skills,powers,gifted,powerStatus,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,damageOK} from './rules.mjs'
 import {roll,adjust,useItem} from './actions.mjs'
 const {api,sheets}=foundry.applications
-const num=(k,v,min=0,max=999)=>`<input type="number" name="system.${k}" data-dtype="Number" value="${Number(v)}" min="${min}" max="${max}" required>`
+const num=(k,v,min=0,max=999,label='')=>`<input type="number"${label?' aria-label="'+esc(label)+'"':''} name="system.${k}" data-dtype="Number" value="${Number(v)}" min="${min}" max="${max}" required>`
 const field=(name,v,label)=>`<label>${label}<input name="system.${name}" value="${esc(v)}"></label>`
 const area=(key,value,title)=>`<label>${title}<textarea rows="4" name="system.${key}">${esc(value)}</textarea></label>`
 const portrait=d=>`<img class="lng-photo" src="${esc(d.img)}" alt="${esc(d.name)}" data-edit="img" data-action="editImage" title="Choose portrait">`
@@ -22,7 +22,7 @@ npc:['Affiliation','Occupation','Motives','What they know and what they want','D
 }
 function track(a,k,n){
  let t=a.system[k]
- return `<label class="lng-track ${k}"><span>${n}</span><div>${num(k+'.value',t.value)} / ${num(k+'.max',t.max,1)}</div><meter value="${Math.min(t.max,t.value)}" min="0" max="${t.max}"></meter></label>`
+ return `<div class="lng-track ${k}"><span class="lg-stat-title"><i class="lg-mark" aria-hidden="true"></i>${n}</span><div>${num(k+'.value',t.value,0,999,n)} / ${num(k+'.max',t.max,1,999,'Maximum '+n)}</div><meter aria-label="${n}" value="${Math.min(t.max,t.value)}" min="0" max="${t.max}"></meter></div>`
 }
 const skillOptions=v=>options(Object.entries(skills).map(([k,[n]])=>[k,n]),v)
 const check=(k,t,v)=>'<label class="lng-flag"><input type="checkbox" name="system.'+k+'" '+(v?'checked':'')+'>'+t+'</label>'
@@ -31,18 +31,18 @@ const rawText=(s,defs)=>Object.entries(defs).map(([k,n])=>field(k,s[k],n)).join(
 const prose=(s,defs)=>Object.entries(defs).map(([k,n])=>area('bio.'+k,s.bio?.[k],n)).join('')
 function bio(a){
  const s=a.system,[org,job,,,feature]=meta[a.type],d=derive(s,a.items)
- return '<div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99)+'</div>').join('')+'</div>'+
+ return '<h3 class="lg-rule">Attributes</h3><div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99,n)+'</div>').join('')+'</div>'+
  '<div class="lng-stat">'+Object.entries(measures).map(([k,n])=>'<div>'+n+'<strong>'+d[k]+'</strong></div>').join('')+'</div>'+
- '<div class="lng-two">'+(a.type==='agent'?'<label>Branch<select data-office>'+options([['',s.group||'Choose a branch'],...branches.map(x=>[x.code,x.country+' · '+x.city])],s.bio.branch)+'</select></label>'+field('bio.department',s.bio.department,'Department')+field('bio.specialty',s.bio.specialty,'Specialty'):'')+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
- '<div class="lng-row">'+b('book','Rulebook','book')+b('library','Compendium','book-open')+(a.type==='agent'?b('kit','Starter package','suitcase'):'')+b('export','Export JSON','download')+b('import','Import JSON','upload')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
+ '<h3 class="lg-rule">'+(a.type==='agent'?'Service record':'Identification')+'</h3><div class="lng-two">'+(a.type==='agent'?'<label>Branch<select data-office>'+options([['',s.group||'Choose a branch'],...branches.map(x=>[x.code,x.country+' · '+x.city])],s.bio.branch)+'</select></label>'+field('bio.department',s.bio.department,'Department')+field('bio.specialty',s.bio.specialty,'Specialty'):'')+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
+ '<div class="lng-row lng-file-tools">'+b('book','Rulebook','book')+b('library','Compendium','book-open')+(a.type==='agent'?b('kit','Starter package','suitcase'):'')+b('export','Export JSON','download')+b('import','Import JSON','upload')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
 }
 function skillsTab(a){
- const s=a.system
- return '<div class="lng-row lng-find"><input type="search" data-find placeholder="Find a skill" aria-label="Search skills"><select data-group>'+options(['All','Favorites','Marked',...Object.keys(groups),'Custom'].map(n=>[n,n]),'All')+'</select>'+b('addSkill','Add skill','plus')+'</div><p>Regular / Hard / Extreme · Star to pin a skill. Mark a check for advancement.</p>'+
+ const s=a.system,suggested=recommendations(a)
+ return '<div class="lng-row lng-find"><input type="search" data-find placeholder="Find a skill" aria-label="Search skills"><select data-group aria-label="Skill filter">'+options(['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(n=>[n,n]),'All')+'</select>'+b('addSkill','Add skill','plus')+'</div><p>Regular / Hard / Extreme · Star to pin a skill. Mark a check for advancement.</p>'+
  Object.entries(statsFor(a)).filter(([k])=>!(k in traits)&&k!=='san').map(([k,[n,v,i]])=>{
  const c=catalog[k],fav=s.favorites?.[k],mark=s.trained?.[k]
- return '<div class="lng-ability" data-grouping="'+(c?.category||'Custom')+'" data-fav="'+!!fav+'" data-train="'+!!mark+'" title="'+esc(c?.description||n)+'">'+b('check',n,i,k)+num(c?'skills.'+k:'extra.'+k+'.value',v,1,99)+'<small>'+thresholds(v).join(' / ')+'</small>'+b('favorites','Favorite','star',k,fav?'icon-only active':'icon-only')+b('trained','Mark advancement','check',k,mark?'icon-only active':'icon-only')+(c?'':b('delSkill','Remove','trash',k,'icon-only'))+'</div>'
- }).join('')
+ return '<div class="lng-ability" data-calling="'+suggested.includes(k)+'" data-grouping="'+(c?.category||'Custom')+'" data-fav="'+!!fav+'" data-train="'+!!mark+'" title="'+esc(c?.description||n)+'">'+b('check',n,i,k)+num(c?'skills.'+k:'extra.'+k+'.value',v,1,99,n)+'<small>'+thresholds(v).join(' / ')+'</small>'+b('favorites',(fav?'Unpin ':'Pin ')+n,'star',k,fav?'icon-only active':'icon-only')+b('trained',(mark?'Clear advancement for ':'Mark advancement for ')+n,'check',k,mark?'icon-only active':'icon-only')+(c?'':b('delSkill','Remove','trash',k,'icon-only'))+'</div>'
+ }).join('')+'<p data-no-skills role="status" hidden>No matching skills. Clear the search or choose All.</p>'
 }
 function tactics(a){
  return '<div class="lng-row">'+Object.entries({aim:'Aim',cover:'Take cover',retreat:'Retreat',...(game.user.isGM?{bleed:'Tick bleed',stabilize:'Stabilize'}:{})}).map(([k,n])=>b('tactical',n,'',k)).join('')+Object.entries(a.system.effects||{}).map(([k,v])=>b('expire',v.name+(v.expires?' · R'+v.expires:'')+' ×','',k)).join('')+'</div>'
@@ -85,11 +85,19 @@ function actions(a){
  (inventory(a)||'<p>Your pack is empty. Add equipment from the catalog.</p>')+'<details><summary>Custom items &amp; notes</summary><div class="lng-row">'+b('create','Firearm','plus','weapon')+b('create','Close weapon','plus','close')+b('create','Gear','plus','gear')+'</div>'+area('pack',s.pack,'Inventory notes')+'</details>'
 }
 function calling(a){
- const n=a.system.calling,v=professions[n],k=index.find(e=>e.group==='Abilities'&&e.key===n)
- return (v&&k?'<h3>'+esc(n)+' · optional class talent</h3>'+b('check',v[2],'star',k.skills[0])+'<p>'+v[3]+' '+k.detail+'</p><p>Passive · '+v[4]+'</p>':'')+(gifted(a)?magic(a):(v?'':'<p>Use Skills to roll this subject’s specializations. Record unusual abilities in Journal.</p>'))
+ const t=talentFor(a)
+ const talent=t?'<h3>'+esc(t.key)+' · optional class talent</h3>'+
+  b('talent',t.name+' · '+catalog[t.skill].name+' '+t.rating+'%','star')+
+  '<p>'+esc(t.description)+' '+esc(t.detail)+'</p><p>Passive · '+esc(t.facts.Passive)+'</p>':''
+ return talent+(gifted(a)?magic(a):(t?'':'<p>Use Skills to roll this subject’s specializations. Record unusual abilities in Journal.</p>'))
+}
+function giftButton(a,k,p){
+ const state=powerStatus(a,k)
+ const button=b('power',p.name+' · '+p.cost+' FP · '+(state.reason||state.after+' FP after cost'),'wand-magic-sparkles',k)
+ return state.ready?button:button.replace('<button','<button disabled')
 }
 function magic(a){
- return `<p>Channeling ${a.system.skills.channel}% · Spend Focus on every attempt.</p>${Object.entries(powers).map(([k,p])=>`<article>${b('power',p.name+' · '+p.cost+' FP','wand-magic-sparkles',k)}<p>${esc(p.desc)} ${esc(p.damage||'')}<br><small>${esc([p.distance,p.target,p.duration,p.cooldown+' round cooldown',p.critical,p.backlash].join(' · '))}</small></p></article>`).join('')}<h3>Learned powers</h3>${inventory(a,'power')}${b('create','New power','plus','power')}`
+ return `<p>Channeling ${a.system.skills.channel}% · Spend Focus on every attempt.</p>${Object.entries(powers).map(([k,p])=>`<article>${giftButton(a,k,p)}<p>${esc(p.desc)} ${esc(p.damage||'')}<br><small>${esc([p.distance,p.target,p.duration,p.cooldown?p.cooldown+' round cooldown':'',p.critical,p.backlash].filter(Boolean).join(' · '))}</small></p></article>`).join('')}<h3>Learned powers</h3>${inventory(a,'power')}${b('create','New power','plus','power')}`
 }
 const setup={classes:['lng-window'],position:{width:860,height:750},window:{resizable:true},form:{submitOnChange:true,closeOnSubmit:false}}
 const parts={main:{template:ROOT+'sheet.hbs',scrollable:['.lng-scroll']}}
@@ -102,10 +110,14 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+prose(s,{clues:'Clues and evidence',links:'Relationships'})+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
- ctx.body=`<section class="lng-frame ${a.type}"><div class="lng-id">${portrait(a)}<div><small>Ladies &amp; Gentlemen &nbsp; ◆ &nbsp; ${roles[a.type]}</small>${title(a)}${call}　${esc(s.group)} · Luck ${s.luck}<div class="lng-row">${b('tab','Token settings','image','token')}${s.condition?b('conditions',s.condition,'heart-pulse'):''}</div></div>${b('adjust','Adjust','sliders','','icon-only')}</div>
+ ctx.body=`<section class="lng-frame ${a.type}"><div class="lng-id">${portrait(a)}
+ <div class="lng-profile"><small>Ladies &amp; Gentlemen &nbsp; ◆ &nbsp; ${roles[a.type]}</small>${title(a)}
+ <div class="lng-post">${call}${s.group?'<span title="'+esc(s.group)+'">'+esc(s.group)+'</span>':''}${s.condition?b('conditions',s.condition,'heart-pulse'):''}</div></div>
+ <div class="lng-credentials"><div class="lng-luck"><i class="lg-clock" aria-hidden="true"></i><span>Luck <strong>${s.luck}</strong></span></div>
+ <div>${b('tab','Token settings','image','token')}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
  <div class="lng-attrs">${track(a,'health','Hit points')}${track(a,'sanity',a.type==='entity'?'Stability':'Sanity')}${track(a,'focus','Focus')}</div>
  <div class="lng-tabs">${Object.entries(tabs).filter(([k])=>k!=='token').map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
- <div class="lng-scroll">${tabs[this.page][1](a)}</div></section>`
+ <div class="lng-scroll" data-section="${this.page}">${tabs[this.page][1](a)}</div></section>`
  return ctx
  }
  async _processSubmitData(e,form,data,opts){
@@ -123,10 +135,13 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  const q=el.querySelector('[data-find]'),g=el.querySelector('[data-group]')
  if(q){
   q.value=this.search||'';g.value=this.filterBy||'All'
+  if(!g.value)g.value='All'
   const filter=()=>{this.search=q.value;this.filterBy=g.value
    for(const row of el.querySelectorAll('[data-grouping]')){
-    row.hidden=!row.textContent.toLowerCase().includes(q.value.toLowerCase())||!(g.value==='All'||g.value===row.dataset.grouping||g.value==='Favorites'&&row.dataset.fav==='true'||g.value==='Marked'&&row.dataset.train==='true')
-   }}
+    row.hidden=!(row.textContent+' '+row.title+' '+row.dataset.grouping).toLowerCase().includes(q.value.trim().toLowerCase())||!(g.value==='All'||g.value===row.dataset.grouping||g.value==='Calling'&&row.dataset.calling==='true'||g.value==='Favorites'&&row.dataset.fav==='true'||g.value==='Marked'&&row.dataset.train==='true')
+   }
+   el.querySelector('[data-no-skills]').hidden=!!el.querySelector('[data-grouping]:not([hidden])')
+  }
   q.oninput=g.onchange=filter;filter()
  }
  const office=el.querySelector('[data-office]')
@@ -161,10 +176,13 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  const f=await input('Active conditions',names.map(n=>'<p><strong>'+esc(n)+'</strong> · '+esc(index.find(x=>x.group==='Conditions'&&x.name.toLowerCase()===n.toLowerCase())?.description||'Agree on the effect with your GM.')+'</p>').join('')+'<select name="action"><option value="">Close</option><option value="break">Escape grapple</option><option value="recover">Recover weapon</option></select>','Confirm')
  if(f?.action)return clearCondition(a,f.action)
  return}
- if(cmd==='kit'&&Object.hasOwn(professions,a.system.calling)){
+ if(cmd==='kit'&&a.type==='agent'&&Object.hasOwn(professions,a.system.calling)){
  const kit=career(a.system.calling),patch={}
- for(const [id,v] of Object.entries(kit.ratings))if(a.system.skills[id]===catalog[id].base)patch['system.skills.'+id]=v
- if(await dialogs().confirm({window:{title:'Apply starter package?'},content:'Raise only unmodified recommended skills and add missing equipment for this calling. For new Agents with GM permission.'})){
+ for(const [id,v] of Object.entries(kit.ratings))if(a.system.skills[id]===catalog[id].base){
+  patch['system.skills.'+id]=v
+  if(a.system.favorites?.[id]==null)patch['system.favorites.'+id]=true
+ }
+ if(await dialogs().confirm({window:{title:'Apply starter package?'},content:'Raise only unmodified recommended skills, pin new skills to Favorites and add missing equipment for this calling. For new Agents with GM permission.'})){
  if(Object.keys(patch).length)await a.update(patch)
  return a.createEmbeddedDocuments('Item',kit.items.filter(v=>!a.items.some(x=>x.name===v.name)).map(({name,type,system})=>({name,type,system})))}
  return}
@@ -195,6 +213,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  return a.update(p)
  }
  if(cmd==='adjust')return adjust(a)
+ if(cmd==='talent')return roll(a,null,{talent:true})
  if(cmd==='check')return roll(a,k)
  if(cmd==='power')return roll(a,'channel',{power:k})
  if(cmd==='reload')return reload(a,k)

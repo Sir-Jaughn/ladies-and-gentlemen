@@ -7,7 +7,7 @@ import {db} from '../services/database.js'
 export function Finder({close}){
  const [q,Q]=useState(''),term=fold(q.trim())
  const hits=term?[...index.map(e=>[e.name,e.group,e.branch?'map/'+e.key:'compendium/'+encodeURIComponent(e.group)+'/'+encodeURIComponent(e.key),e.description+' '+e.tag]),...reading.map(([n,...t],i)=>[n,'Rulebook','rules/'+i,t.join(' ')])].filter(([n,g,k,d])=>fold(n+' '+g+' '+d).includes(term)).sort((a,b)=>Number(fold(b[0]).startsWith(term))-Number(fold(a[0]).startsWith(term))).slice(0,30):[['Start Here','Rulebook','rules/0'],['Choose a class','Compendium','compendium/Callings'],['World offices','Atlas','map'],['Export to Foundry','Rulebook','rules/23']]
- return <dialog className="findbox" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}><div className="bar"><input autoFocus type="search" aria-label="Search the archives" placeholder="Search classes, skills, branches and rules" value={q} onChange={e=>Q(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&hits.length){location.hash=hits[0][2];close()}}}/><button onClick={close}>Close</button></div>{hits.map(([n,g,k])=><a key={k} href={'#'+k} onClick={close}>{n}<small>{g}</small></a>)}{!hits.length&&<p>No match. Try “Cebu” or “Medium”.</p>}</dialog>
+ return <dialog aria-label="Agency search" className="findbox archive-search" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}><div className="bar"><input autoFocus type="search" aria-label="Search the archives" placeholder="Search classes, skills, branches and rules" value={q} onChange={e=>Q(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&hits.length){location.hash=hits[0][2];close()}}}/><button onClick={close}>Close</button></div><small className="results-label" role="status">{term?(hits.length===30?'Top 30 results':hits.length+' results'):'Quick links'}</small>{hits.map(([n,g,k])=><a key={k} href={'#'+k} onClick={close}><span>{n}</span><small>{g}</small></a>)}{!hits.length&&<p>No match. Try “Cebu” or “Medium”.</p>}</dialog>
 }
 const stages=['Undiscovered','Partially discovered','Fully researched','Classified','Redacted']
 function read(row){
@@ -63,5 +63,5 @@ export function Sound(){
  }
  A(true)
  }
- return <button className="sound" aria-pressed={on} onClick={toggle}>♫　{on?'Stop ambience':'Play ambience'}</button>
+ return <button className="sound" aria-pressed={on} onClick={toggle}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.6" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>{on?'Stop ambience':'Play ambience'}</button>
 }

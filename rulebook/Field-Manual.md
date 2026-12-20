@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.4.0
+Field manual · 0.6.0
 
 ## 0. Start Here · Your first ten minutes
 
@@ -74,6 +74,10 @@ Example · CON 60 and SIZ 50 give 13 HP. At 13 maximum HP a single loss of 7 is 
 
 Your occupation explains access. A reporter might enter a press room while a physician can request a postmortem. A calling describes your approach. Investigators reconstruct, Enforcers protect, Scholars interpret, Physicians treat and Scouts range ahead. Mediums can spend Focus to channel.
 
+With GM approval, open Abilities to use your calling’s talent. The GM checks timing and applies the result. Intercept is a reaction once per round. Other talents take one action once per scene. A failed attempt spends that opportunity.
+
+Example · A Medium touches a locked desk. Afterimage tests Spirit Awareness for a trace of a crossing. To lift the key instead, use Telekinesis, roll Channeling and spend 2 Focus.
+
 House · Once per case a contact from your occupation will answer one concrete question in exchange for a favor. The GM names the price before you agree.
 
 Example · A Scout follows wet footprints through the inn while a Scholar checks the guest list. A Medium may spend Focus for a supernatural answer. Compare class profiles before committing.
@@ -82,7 +86,7 @@ Example · A Scout follows wet footprints through the inn while a Scholar checks
 
 Use the narrowest appropriate skill you have agreed on. Spot Hidden notices a scratch. Forensics identifies the tool. Investigation connects its owner to another scene. Fighting and Firearms remain available for existing equipment. A weapon using Handguns tests Handguns even if Firearms is higher.
 
-Use the Skills search to choose a category. Star a frequent check. Add a custom specialization with a name and a rating approved by the GM. Default ratings appear in the compendium.
+In the builder, choose Change to search by name or description. Picking an assigned skill swaps the two bonuses. Pin the five to Favorites or choose them individually later. On the sheet, the Calling filter shows the original class recommendations. Star a frequent check. Add a custom specialization with a name and a rating approved by the GM. Default ratings appear in the compendium.
 
 Example · Spot Hidden 60 gives 60, 30 and 12. A 28 is Hard. The scratches beneath the bookcase lead you to a concealed photograph.
 
@@ -246,9 +250,9 @@ House · Use the six-position midnight clock. At two the telephone rings from an
 
 Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review the journal before admitting players.
 
-Shift+L toggles the movable dashboard. Double-click its header to recenter. Star skills on the sheet and drag the pinned buttons to reorder them. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.
+Shift+L toggles the movable dashboard. Double-click its header to recenter. Star a skill on the sheet or dashboard. Drag pinned buttons to reorder them. The dashboard shows the adjusted target before a check. Use Abilities for talents and gifts. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.
 
-Use Dossier to export a backup and import a matching schema 1 file. Import into a world Actor of the same type. Journals stay in the world. Use a trusted file and a spare world for your first transfer.
+Save your website sheet and choose Export JSON. In Foundry open an owned world Actor of the same type and choose Dossier → Import JSON. Review the comparison. Confirming downloads a backup before replacing the sheet and inventory. Journals stay in the world. Use a trusted file and a spare world for your first transfer.
 
 Open My Dossiers to start locally or sign in for a cloud roster. Use the builder, inspect projected scores, then save. Unsaved edits stay in the current editor. Export before switching devices. Upload a schema 1 dossier to transfer a character. Matching identifiers require a replacement decision.
 

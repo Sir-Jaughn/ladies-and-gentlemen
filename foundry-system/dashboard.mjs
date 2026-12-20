@@ -1,7 +1,9 @@
+import {catalog} from './ledger.mjs'
+import {recommendations,talentFor} from './library.mjs'
 import {tokenSrc} from './tokens.mjs'
 import {book,psyche} from './operations.mjs'
 import {attack,reload,equip,setPace,clearCondition} from './combat.mjs'
-import {ID,roles,powers,gifted,esc,button as b,options,icon,dialogs,warn,safe,input,statsFor,flag,clamp} from './rules.mjs'
+import {ID,roles,powers,gifted,powerStatus,esc,button as b,options,dialogs,warn,safe,input,statsFor,flag,clamp} from './rules.mjs'
 import {roll,raw,adjust,combatAction} from './actions.mjs'
 import {installCase} from './case.mjs'
 let hud,page='skills',focusId='',moving,queued,locked=false,skill='spot',diff=1,mod=0,current,mini=false
@@ -21,20 +23,39 @@ function center(){hud.style.cssText='';localStorage.removeItem(key()+'.xy')}
 function widgets(a){
  let s=a.system
  return `<button type="button" class="lng-who" data-lng="sheet"><img src="${esc(tokenSrc(a))}" alt=""><span><strong>${esc(a.name)}</strong><small>${esc(a.type==='agent'?s.calling:roles[a.type])}</small></span></button>
- ${[['health','HP'],['sanity','SAN'],['focus','FP']].map(([k,n])=>`<button type="button" class="lng-bar ${k}" data-lng="adjust"><span>${n} &nbsp; ${s[k].value}/${s[k].max}</span><meter value="${Math.min(s[k].max,s[k].value)}" max="${s[k].max}"></meter></button>`).join('')}
+ ${[['health','HP'],['sanity','SAN'],['focus','FP']].map(([k,n])=>`<button type="button" class="lng-bar ${k}" data-lng="adjust"><span class="lg-stat-title"><i class="lg-mark" aria-hidden="true"></i>${n} &nbsp; ${s[k].value}/${s[k].max}</span><meter value="${Math.min(s[k].max,s[k].value)}" max="${s[k].max}"></meter></button>`).join('')}
  ${b('actors','Choose actor','users','','icon-only')}`
 }
 function tray(a){
- const scores=statsFor(a)
- if(!scores[skill])skill='spot'
+ const scores=statsFor(a),groups=new Map(),suggested=recommendations(a)
+ const favorite=k=>!!a.system.favorites?.[k]
+ for(const [k,[name,rating]] of Object.entries(scores)){
+  const cat=favorite(k)?'★ Favorites':suggested.includes(k)?'Calling · '+a.system.calling:
+   catalog[k]?.category||(a.system.extra?.[k]?'Custom':'Characteristics & Sanity')
+  if(!groups.has(cat))groups.set(cat,[])
+  groups.get(cat).push([k,name+' · '+rating+'%'])
+ }
+ const priority=cat=>cat.startsWith('★')?0:cat.startsWith('Calling')?1:2
+ const list=[...groups].sort(([x],[y])=>priority(x)-priority(y)||x.localeCompare(y))
+ if(!scores[skill])skill=suggested.find(favorite)||Object.keys(scores).find(favorite)||suggested[0]||'spot'
  const rating=scores[skill][1]
- return `<div class="lng-roll"><select data-set="skill" aria-label="Skill">${options(Object.entries(scores).map(([k,[s,v]])=>[k,s+' · '+v+'%']),skill)}</select>
+ const select=list.map(([cat,rows])=>'<optgroup label="'+esc(cat)+'">'+options(rows,skill)+'</optgroup>').join('')
+ return `<div class="lng-roll"><select data-set="skill" aria-label="Skill">${select}</select>
  <select data-set="diff" aria-label="Difficulty">${options([[1,'Regular'],[2,'Hard'],[5,'Extreme']],diff)}</select>
  <select data-set="mod" aria-label="Bonus or penalty">${options([[-2,'−2 dice'],[-1,'−1 die'],[0,'Normal'],[1,'+1 die'],[2,'+2 dice']],mod)}</select>
- ${b('roll','Roll D100 · '+Math.floor(rating/diff)+'%','dice-d20','','primary')}</div>`
+ ${b('roll','Roll D100 · '+Math.floor(rating/diff)+'%','dice-d20','','primary')}</div>
+ ${catalog[skill]||a.system.extra?.[skill]?'<div class="lng-hint">'+b('pin',favorite(skill)?'Unpin skill':'Pin skill','star',skill,favorite(skill)?'icon-only active':'icon-only')+'<span>'+esc(catalog[skill]?.description||'Custom skill')+'</span></div>':''}`
 }
-function magic(){
- return `<div class="lng-row">${Object.entries(powers).map(([k,p])=>b('power',p.name+' · '+p.cost,'',k)).join('')}</div>`
+function magic(a){
+ const talent=talentFor(a)
+ const top=talent?'<div class="lng-row">'+b('talent',talent.name+' · '+catalog[talent.skill].name+' '+talent.rating+'%','star')+'</div><div class="lng-hint">'+esc(talent.description)+'</div>':''
+ if(!gifted(a))return top
+ const powersList=Object.entries(powers).map(([k,p])=>{
+  const state=powerStatus(a,k)
+  const button=b('power',p.name+' · '+p.cost+' FP'+(state.reason?' · '+state.reason:''),'',k)
+  return state.ready?button:button.replace('<button','<button disabled')
+ }).join('')
+ return top+'<div class="lng-hint">Channeling '+a.system.skills.channel+'% · '+a.system.focus.value+' Focus available</div><div class="lng-gifts">'+powersList+'</div>'
 }
 function gmTools(){
  let c=game.combat,r=canvas.ready?canvas.scene:null,v=flag(r,'clock')||0
@@ -49,15 +70,15 @@ function pinned(a){
 function redraw(){
  if(!hud||moving)return
  let a=focus(),gm=game.user.isGM,c=game.combat
- if(a?.uuid!==current){skill='spot';diff=1;mod=0;current=a?.uuid}
+ if(a?.uuid!==current){skill='';diff=1;mod=0;current=a?.uuid}
  const context=c?.started?'Round '+c.round+' · '+(a && c.combatant?.actor?.uuid===a.uuid && !gm?'Your turn':c.combatant?.hidden&&!gm?'Hidden turn':c.combatant?.name||'Combat'):(canvas.ready?canvas.scene?.name:'No scene')
- let tabs=a?{skills:['Skills','dice-d20'],...(gifted(a)?{powers:['Powers','wand-magic-sparkles']}:{})}:{}
+ let tabs=a?{skills:['Skills','dice-d20'],...(gifted(a)||talentFor(a)?{powers:['Abilities','wand-magic-sparkles']}:{})}:{}
  tabs.dice=['Dice','dice'];if(gm)tabs.gm=['GM','chess-king']
  if(!tabs[page])page=gm?'gm':a?'skills':'dice'
- const body=page==='skills'?tray(a):page==='powers'?magic():page==='gm'?gmTools():`<div class="lng-row">${[4,6,8,10,12,20,100].map(d=>b('raw','D'+d,'dice-d20',d)).join('')}</div>`
+ const body=page==='skills'?tray(a):page==='powers'?magic(a):page==='gm'?gmTools():`<div class="lng-row">${[4,6,8,10,12,20,100].map(d=>b('raw','D'+d,'dice-d20',d)).join('')}</div>`
  hud.classList.toggle('lng-mini',mini)
  hud.style.zoom=localStorage.getItem(key()+'.scale')||1
- hud.innerHTML=`<div class="lng-head"><div data-move title="Drag to move · double-click to center">${icon('eye')} <b>Ladies &amp; Gentlemen</b> <span>${esc(mini&&a?a.name:context)}</span></div>${b('book','Rulebook','book','','icon-only')}${b('zoom','Scale dashboard','expand','','icon-only')}${b('raw','Roll D100','dice-d20','100','icon-only')}${b('macro','Toggle hotbar','table-cells','','icon-only')}${b('mini',mini?'Expand':'Minimize',mini?'chevron-up':'chevron-down','','icon-only')}</div>
+ hud.innerHTML=`<div class="lng-head"><div data-move title="Drag to move · double-click to center"><i class="lg-clock" aria-hidden="true"></i><b>Ladies <em>&amp;</em> Gentlemen</b> <span>${esc(mini&&a?a.name:context)}</span></div>${b('book','Rulebook','book','','icon-only')}${b('zoom','Scale dashboard','expand','','icon-only')}${b('raw','Roll D100','dice-d20','100','icon-only')}${b('macro','Toggle hotbar','table-cells','','icon-only')}${b('mini',mini?'Expand':'Minimize',mini?'chevron-up':'chevron-down','','icon-only')}</div>
  ${mini?'':`<div class="lng-summary">${a?widgets(a):'<span>'+(gm?'Import the starter case or create an Agent.':'Ask your GM to assign an Agent.')+'</span>'}</div>
  <div class="lng-tabs">${Object.entries(tabs).map(([id,[n,i]])=>b('page',n,i,id,id===page?'active':'')).join('')}</div>
  <div class="lng-body">${body}${a?pinned(a):''}</div>`}`
@@ -107,6 +128,8 @@ async function handle(cmd,k){
  if(f&&owned.some(t=>t.id===f.actor)){focusId=f.actor;if(canvas.ready)canvas.tokens.releaseAll()}
  return
  }
+ if(cmd==='talent')return roll(a,null,{talent:true})
+ if(cmd==='pin'&&a?.isOwner&&(Object.hasOwn(catalog,k)||Object.hasOwn(a.system.extra||{},k)))return a.update({['system.favorites.'+k]:!a.system.favorites?.[k]})
  if(cmd==='roll')return roll(a,skill,{diff,mod,quick:true})
  if(cmd==='pace')return setPace(k)
  if(cmd==='shoot'||cmd==='fight')return attack(a,{kind:cmd})
@@ -142,7 +165,7 @@ export function initHUD(){
  }
  hud.onclick=async e=>{let d=e.target.closest('[data-lng]')?.dataset;if(!d||locked)return;locked=true
  try{await safe(()=>handle(d.lng,d.arg))}finally{locked=false;refresh()}}
- hud.onchange=e=>{const t=e.target;if(['shoot','fight'].includes(t.dataset.set))equip(focus(),t.dataset.set,t.value);if(t.dataset.set==='skill')skill=t.value;if(t.dataset.set==='diff')diff=+t.value;if(t.dataset.set==='mod')mod=+t.value;redraw()}
+ hud.onchange=e=>{const t=e.target;if(['shoot','fight'].includes(t.dataset.set))equip(focus(),t.dataset.set,t.value);if(t.dataset.set==='skill')skill=t.value;if(t.dataset.set==='diff')diff=+t.value;if(t.dataset.set==='mod')mod=+t.value;redraw();hud.querySelector('[data-set="'+t.dataset.set+'"]')?.focus()}
  hud.onpointerdown=e=>{if(!e.target.closest('[data-move]')||e.button!==0)return
  let r=hud.getBoundingClientRect();moving=[e.clientX-r.left,e.clientY-r.top];hud.setPointerCapture(e.pointerId)}
  hud.onpointermove=e=>{if(moving)position(e.clientX-moving[0],e.clientY-moving[1])}

@@ -15,6 +15,13 @@ export const powers={
 }
 giftData(powers)
 export const gifted=a=>a.type==='entity'||a.type==='agent'&&a.system.calling==='Medium'
+export function powerStatus(a,key){
+ const p=Object.hasOwn(powers,key)?powers[key]:null
+ if(!p||!gifted(a))return {ready:false,reason:'Only Mediums and Entities can channel these powers.'}
+ const s=a.system,after=s.focus.value-p.cost
+ const reason=!s.health.value?'Down · restore HP':s.effects?.['cool'+key]?'Cooling down':after<0?'Need '+(-after)+' more Focus':''
+ return {ready:!reason,reason,after,target:Math.floor(s.skills.channel/(p.difficulty||1))}
+}
 export function resolve(rating,divisor,modifier,values){
  const target=Math.floor(rating/divisor)
  const n=modifier<0?Math.max(...values):Math.min(...values)
@@ -30,7 +37,7 @@ export const damageOK=s=>/^(?:[1-9]|10)d(?:[2-9]|[1-9]\d|100)(?:[+-]\d{1,2})?$/i
 export const clamp=(v,lo,hi)=>Math.min(Math.max(v,lo),hi)
 export const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;")
 export const icon=(i)=>`<i class="fa-solid fa-${i}" aria-hidden="true"></i>`
-export const button=(cmd,text,i='',arg='',cls='')=>`<button type="button" class="${cls}" data-lng="${cmd}" data-arg="${esc(arg)}" title="${esc(text)}">${i?icon(i):''}<span>${esc(text)}</span></button>`
+export const button=(cmd,text,i='',arg='',cls='')=>`<button type="button" class="${cls}" data-lng="${cmd}" data-arg="${esc(arg)}" title="${esc(text)}"${cls.includes('icon-only')?' aria-label="'+esc(text)+'"':''}${['tab','page'].includes(cmd)?' aria-pressed="'+cls.includes('active')+'"':''}>${i?icon(i):''}<span>${esc(text)}</span></button>`
 export const options=(pairs,value)=>pairs.map(([k,v])=>`<option value="${esc(k)}" ${String(k)===String(value)?'selected':''}>${esc(v)}</option>`).join('')
 export const warn=t=>ui.notifications.warn(t)
 export const dialogs=()=>foundry.applications.api.DialogV2

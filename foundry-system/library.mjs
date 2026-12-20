@@ -7,10 +7,36 @@ export const paths={
  Medium:['Speak through the Veil','Spend Focus to read an object, move it with thought or protect an ally. Only Mediums and Entities channel the six standard gifts.','Read the key with Psychometry, then turn it from a safe distance with Telekinesis.',['channel','spirits','occult','will','echo'],['pendulum','chalk','salt'],2],
  Scholar:['Decode the impossible','Trace names, languages and symbols across old records. Bring context to the clues others collect.','Compare the register with the town archive. Identify who signed it before the inn was built.',['research','library','history','cipher','language'],['lexicon','lens','notebook'],3],
  Physician:['Keep people alive','Use First Aid for immediate care and Medicine for diagnosis, treatment and longer recovery.','Stabilize a wounded guest and compare their symptoms with the other survivors.',['medicine','aid','science','insight','forensics'],['bag','dressing','splint'],6],
- Scout:['Find a safe way through','Take point on searches, follow tracks and guide the group through unfamiliar places.','Follow a trail to the fountain, spot a sentry and mark a quiet route back.',['track','stealth','navigate','survive','listen'],['compass','rope','lamp'],0]
+ Scout:['Find a safe way through','Take point on searches, follow tracks and guide the group through unfamiliar places.','Follow a trail to the fountain, spot a sentry and mark a quiet route back.',['track','stealth','navigate','survive','listen'],['compass','rope','lamp'],7]
 }
 export const calls=Object.keys(paths)
 export const training=[20,20,10,10,10]
+export const talentSkills={Investigator:'investigate',Enforcer:'dodge',Medium:'spirits',Scholar:'library',Physician:'medicine',Scout:'track'}
+export const recommendations=actor=>actor?.type==='agent'&&calls.includes(actor.system.calling)?paths[actor.system.calling][3]:[]
+export function trainingPlan(picks){
+ const used=new Set(),ratings={}
+ let remaining=0
+ const slots=training.map((bonus,i)=>{
+  const key=picks[i],skill=catalog[key]
+  const valid=Object.hasOwn(catalog,key)&&!used.has(key)&&skill.base+bonus<=99
+  if(!valid){remaining+=bonus;return {bonus}}
+  used.add(key)
+  const rating=ratings[key]=skill.base+bonus
+  return {key,bonus,skill,rating,targets:thresholds(rating)}
+ })
+ return {slots,ratings,remaining,complete:remaining===0}
+}
+// Selecting an assigned skill exchanges slots. Never discard the rating it replaces.
+export function assignSkill(picks,slot,key){
+ if(!Object.hasOwn(catalog,key)||!Number.isInteger(slot)||slot<0||slot>=training.length)return picks
+ const next=picks.slice(),prior=picks.indexOf(key)
+ if(prior!==-1)next[prior]=picks[slot]
+ next[slot]=key
+ const {slots}=trainingPlan(next)
+ if(!slots[slot].key)return picks
+ if(prior>=0&&picks[slot]&&!slots[prior].key)return picks
+ return next
+}
 export const professions={
  Investigator:['Intelligence · Education','Detective / Journalist','Reconstruct','Take a timeline to the GM. Once per scene, roll Investigation to spot a missing interval.','A witness can confirm the order of two known events without a check.','Depends on reliable testimony','Beginner'],
  Enforcer:['Strength · Dexterity','Marksman','Intercept','When an adjacent ally is cornered, test Dodge to exchange places before a strike.','Identify an accessible exit on entering a room.','Heavy gear draws attention','Beginner'],
@@ -113,7 +139,7 @@ export function itemFor(k){
 }
 export function career(calling){
  const [,,,skills,kit]=paths[calling]
- return {ratings:Object.fromEntries(skills.map((k,i)=>[k,Math.min(99,catalog[k].base+training[i])])),items:kit.map(itemFor)}
+ return {ratings:trainingPlan(skills).ratings,items:kit.map(itemFor)}
 }
 export const threats=[
  ['Creatures','hound','Night Hound','Mist gathers into a dark muzzle beside still water.','Its reflection arrives a step early.','Offer food and test Survival to pass without a fight.','survive',5],
@@ -142,7 +168,7 @@ for(const [name,[tag,description,detail,skills,kit,portrait]] of Object.entries(
 for(const [name,[attr,build,sig,desc,passive,weak,level]] of Object.entries(professions)){
  const row=index.find(e=>e.name===name)
  row.facts={Difficulty:level,Characteristics:attr,Specializations:build,Signature:sig+' · '+desc,Passive:passive,Challenge:weak,Advancement:'Mark successful skills and review them after the case. Try specializing in '+catalog[row.skills[0]].name+'.'}
- add('Abilities',name,sig,'Class talent · '+name,desc,'Optional house talent · '+(name==='Enforcer'?'Triggered, once per round':'One action, once per scene')+'. No resource cost. Failure costs the opportunity. Improve the linked skill after a case.',{skills:[['investigate','dodge','spirits','library','medicine','track'][calls.indexOf(name)]],facts:{Class:name,Passive:passive,Example:row.detail}})
+ add('Abilities',name,sig,'Class talent · '+name,desc,'Optional house talent · '+(name==='Enforcer'?'Triggered, once per round':'One action, once per scene')+'. No resource cost. Failure costs the opportunity. Improve the linked skill after a case.',{skills:[talentSkills[name]],facts:{Class:name,Passive:passive,Example:row.detail}})
 }
 for(const [key,{name,category,system:s}] of Object.entries(gear)){
  const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.protection?s.protection+' Protection':s.quantity>1?s.quantity+' uses':'Field kit'
@@ -179,3 +205,9 @@ index.filter(e=>['Monsters','Spirits','Entities','Creatures','Eldritch gods'].in
 })
 export const bookGroups=Object.fromEntries(groupsOfBooks.map(g=>[g,index.filter(x=>x.group===g)]))
 
+export function talentFor(a){
+ if(!recommendations(a).length)return null
+ const job=a.system.calling,key=talentSkills[job]
+ const entry=bookGroups.Abilities.find(e=>e.key===job)
+ return {...entry,skill:key,rating:a.system.skills[key]}
+}

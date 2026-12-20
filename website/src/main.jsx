@@ -1,14 +1,19 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {db,request,storage,image} from '../services/database.js'
+import {db,request,storage} from '../services/database.js'
 import {Builder,Sheet} from '../components/Dossier.jsx'
 import {Office,Records,Account} from '../components/Office.jsx'
-import {Home,Clock,pages,Reference,artFile} from '../pages/Library.jsx'
+import {Masthead,Register} from '../components/Agency.jsx'
+import {Home,pages,Reference,version} from '../pages/Library.jsx'
 import {character,download,catalog} from '../../foundry-system/ledger.mjs'
 import {Finder,Collection} from '../pages/Collection.jsx'
 import '../styles/noir.css'
 import '../../foundry-system/reader.css'
 import '../styles/archive.css'
+import '../../foundry-system/deco.css'
+import '../../foundry-system/bindings.css'
+import '../styles/blackwood.css'
+import '../styles/register.css'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -18,7 +23,7 @@ function App(){
  const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
  const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
  const [finding,Find]=useState(false)
- useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();Find(true)}if(e.key==='Escape'){Find(false);H(false)}};window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)},[])
+ useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();H(false);Find(true)}if(e.key==='Escape'){Find(false);H(false)}};window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)},[])
  const collection=['rules','compendium','map','bestiary'].includes(page)
  const revision=useRef(0),saving=useRef(false)
  const uid=user?.id,{role,campaigns,records,roster}=data,admin=role==='admin',manager=admin||role==='gm'
@@ -79,7 +84,7 @@ function App(){
  return ()=>window.removeEventListener('message',receive)
  },[uid,roster,peer,connected])
  const write=async query=>{await request(query);await refresh();N('Register updated.')}
- const record=kind=><Records key={kind+(cid||'')} {...{kind,records,admin,canManage,uid,cid,write,run}}/>
+ const record=kind=><Records key={'records-'+kind+(cid||'')} {...{kind,records,admin,canManage,uid,cid,write,run}}/>
  function open(r,changed=false){
  const sheet=character(r.sheet)
  F({...r,sheet});V([]);G(changed);location.hash='sheet'
@@ -122,30 +127,28 @@ function App(){
  const link=peer&&<section className="panel"><h2>Foundry transfer</h2><p>Continue only if you just opened this window from your trusted table at <strong>{peer}</strong>. Return to Foundry to confirm the transfer. The link expires after five minutes.</p>
  {!uid?<a href="#login">Sign in to continue</a>:<><button onClick={()=>{Connected(true);window.opener.postMessage({cmd:'push',nonce},peer)}}>{connected?'Confirm in Foundry':'Review Foundry copy here'}</button>
  {roster.filter(x=>x.owner===uid).map(x=><div className="bar" key={x.id}><button onClick={()=>{if(confirm('Send the entire saved sheet for '+x.sheet.name+' including notes and artwork to '+peer+'?')){window.opener.postMessage({cmd:'pull',nonce,sheet:character(x.sheet)},peer);Peer('');N('Return to your table to review the import.')}}}>Send {x.sheet.name} to Foundry</button></div>)}</>}</section>
- const desk=<>{link}<div className="bar"><a className="btn gold" href="#create">Create a character</a><label className="btn">Import JSON<input hidden type="file" accept=".json" onChange={e=>{const f=e.target.files[0];e.target.value='';run(()=>importFile(f))}}/></label><button onClick={()=>run(()=>refresh())}>Refresh</button></div>
- <p>{uid?'Cloud roster · Select a character to edit or transfer.':'Local roster · Saved on this browser only. To move a local Agent to your account, export it before signing in.'}</p>
- <div className="cards">{roster.map(x=><button key={x.id} className="person" onClick={()=>run(()=>open(x))}><img className="avatar" src={image(x.sheet.img)||artFile(0)} alt=""/><span><small>{x.sheet.type} · v{x.version}</small><h3>{x.sheet.name}</h3>{x.sheet.system.calling} →</span></button>)}</div></>
+ const desk=<>{link}<Register {...{roster,uid,run,open,refresh,importFile}}
+   exportFile={c=>download(character(c),c.name)}/></>
  const auth=<Account {...{user,recover,run,notify:N,role,refresh}}/>
  const portal=()=>{
  if(page==='login'||recover)return auth
  if(role==='suspended')return <p>Account access is suspended.</p>
- if(page==='dashboard')return <>{desk}<h2>Field desk</h2><div className="bar">{['map','rules','case','journal'].map(k=><a className="btn" key={k} href={'#'+k}>{pages[k]}</a>)}</div>{record('announcement')}{record('settings')}</>
+ if(page==='dashboard')return <>{desk}<h2 className="lg-rule desk-heading">Field desk</h2><div className="bar">{['map','rules','case','journal'].map(k=><a className="btn" key={k} href={'#'+k}>{pages[k]}</a>)}</div>{record('announcement')}{record('settings')}</>
  if(page==='characters')return desk
- if(page==='create')return <Builder {...{manager,user,run}} open={r=>open(r,true)}/>
+ if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
  if(page==='sheet')return row?<>{versions.length>0&&<div className="panel">Load a previous revision, review, then save. {versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet {...{row,update:r=>{F(r);G(true)},save,backup:()=>run(()=>download(character(row.sheet),row.sheet.name)),restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
  if(page==='gm'||page==='admin')return (page==='gm'?manager:admin)?<Office {...{admin,adminPage:page==='admin',cid,campaigns,canManage,write,run,people:data.people,members:data.members,logs:data.logs,record}}/>:<p>This area requires an assigned role.</p>
  if(collection)return <><Collection key={page+cid+uid} {...{page,uid,cid,canManage,records,write,run,roster,open}}/>{page!=='map'&&record(page==='rules'?'rule':page)}</>
  return <><Reference key={page} page={page}/>{['journal','case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
  }
- return <><header><a className="brand" href="#home"><Clock/> <span>Ladies <i>&amp;</i> Gentlemen</span></a><nav>{['home','characters','map','compendium','rules','case'].map(k=><a className={page===k?'here':''} key={k} href={'#'+k}>{pages[k]}</a>)}</nav>
- <button className="searchbutton" title="Search · Ctrl K" aria-label="Search" onClick={()=>Find(true)}><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button>
- <button className="menu" aria-expanded={menu} onClick={()=>H(!menu)}>☰ <span>Explore</span></button><a className="account" href="#login">{uid?'Account':'Sign in'} ↗</a></header>
+ return <><Masthead {...{page,uid,nav,menu}} toggle={H} search={()=>Find(true)}/>
  {finding&&<Finder close={()=>Find(false)}/>}
- {menu&&<div className="overlay" onClick={()=>H(false)}><aside>{nav.map(k=><a key={k} href={'#'+k}>{pages[k]} <b>↗</b></a>)}</aside></div>}
  {notice&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
- {!recover&&page==='home'?<Home announcements={<>{record('announcement')}{!records.some(r=>r.kind==='announcement')&&<p>New Agents can begin with <a href="#rules/0">Start Here</a> and create their first dossier without an account.</p>}</>}/>:<main className={collection?"wrap wide":"wrap"}><div className="bar heading"><div><small><a href="#home">Home</a>　/　{['create','sheet'].includes(page)&&<><a href="#characters">My Dossiers</a>　/　</>}{pages[page]}　·　{role}</small>{!collection&&<h1>{pages[page]}{dirty?' *':''}</h1>}</div>
+ {!recover&&page==='home'?<Home announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>
+ <div className="crumbs"><a href="#home">Home</a>{['create','sheet'].includes(page)&&<a href="#characters">My Dossiers</a>}<span>{pages[page]}</span></div>{!collection&&!(page==='sheet'&&row)&&<h1 className="lg-rule">{page==='sheet'&&!row?pages.characters:pages[page]}</h1>}{page==='sheet'&&row&&dirty&&<span className="unsaved" role="status">Unsaved changes</span>}</div>
  {campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}</div>{ready?portal():<p role="status">Opening the register…</p>}</main>}
- <footer><a href="#home">Ladies &amp; Gentlemen</a><span>◆</span><a href="#news">v0.4.0</a><a href="#downloads">Downloads</a><a href="#rules/23">Foundry transfer</a></footer></>
+ <footer><a className="footer-brand" href="#home">Ladies <i>&amp;</i> Gentlemen</a><span className="foot-line"/>
+ <a href="#rules/0">Start here</a><a href="#rules/23">Foundry transfer</a><a href="#downloads">Downloads</a><a href="#news">v{version}</a></footer></>
 }
 createRoot(document.getElementById('root')).render(<App/>)
 

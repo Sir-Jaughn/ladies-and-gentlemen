@@ -1,6 +1,7 @@
+import {talentFor} from './library.mjs'
 import {effect} from './operations.mjs'
 import {attack} from './combat.mjs'
-import {ID,skills,powers,gifted,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
+import {ID,skills,powers,gifted,powerStatus,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
 const busy=new Set()
 export class LngPercentile extends foundry.dice.Roll{
  get outcomes(){return faces(this.dice[0].results.map(r=>r.result))}
@@ -20,6 +21,15 @@ export async function roll(a,key,params={}){
  busy.add(a.uuid)
  try{
  const s=a.system
+ const talent=params.talent?talentFor(a):null
+ if(params.talent){
+  if(!talent||params.item||params.power)return warn('Choose a talent for this Agent’s calling.')
+  key=talent.skill
+ }
+ if(params.power){
+  const state=powerStatus(a,params.power)
+  if(!state.ready)return warn(state.reason)
+ }
  const item=params.item?a.items.get(params.item):null
  const power=params.power?powers[params.power]:item?.type==='power'?{name:item.name,...item.system.toObject()}:null
  if(power&&!gifted(a))return warn('Only Mediums and Entities can channel powers.')
@@ -32,16 +42,22 @@ export async function roll(a,key,params={}){
  if(power.healing&&!damageOK(power.healing))return warn('Invalid healing dice.')
  if(power.sanityCost>s.sanity.value)return warn('Insufficient Sanity.')
  }
- const [name,rating]=statsFor(a)[key],title=power?.name||name
+ const [name,rating]=statsFor(a)[key],title=talent?.name||power?.name||name
  if(damage&&!damageOK(damage))return warn('Use a damage formula such as 1d6+2.')
  if(cost>s.focus.value)return warn('Not enough Focus for this power.')
  const target=Array.from(game.user.targets||[])[0]
  const config=params.quick?params:await input(title+' · '+rating+'%',`<p>${esc(a.name)} · ${esc(name)} ${damage?' · '+esc(damage):''}</p>
  ${target?'<p>Target · '+esc(target.name)+'</p>':''}
+ ${talent?'<p>'+esc(talent.description)+'</p><p>'+esc(talent.detail)+'</p>':''}
  ${power?'<p>'+esc(power.desc)+'</p><p>Spend '+cost+' Focus on this attempt.</p>':''}
  <div class="form-group"><label>Difficulty</label><select name="diff"><option value="1">Regular · ${rating}%</option><option value="2">Hard · ${Math.floor(rating/2)}%</option><option value="5">Extreme · ${Math.floor(rating/5)}%</option></select></div>
  <div class="form-group"><label>Bonus / penalty</label><select name="mod">${options([[-2,'2 penalty dice'],[-1,'1 penalty die'],[0,'Normal'],[1,'1 bonus die'],[2,'2 bonus dice']],0)}</select></div>`,'Roll D100')
  if(!config)return
+ if(talent&&talentFor(a)?.skill!==key)return warn('Calling changed. Reopen the talent.')
+ if(params.power){
+  const state=powerStatus(a,params.power)
+  if(!state.ready)return warn(state.reason)
+ }
  if(power)config.diff=Math.max(+config.diff||1,power.difficulty||1)
  const mod=clamp(Math.trunc(+config.mod||0),-2,2),diff=[1,2,5].includes(+config.diff)?+config.diff:1
  if(cost){if(a.system.focus.value<cost)return warn('Not enough Focus.');await a.update({'system.focus.value':a.system.focus.value-cost})}
@@ -63,9 +79,10 @@ export async function roll(a,key,params={}){
  ${mod?'<p>Shared units · '+values.join(' / ')+'</p>':''}
  ${target?'<p>Target · '+esc(target.name)+'</p>':''}${cost?'<p>−'+cost+' Focus</p>':''}
  ${power?'<p>'+esc([!r.success?power.failure:'',r.n===100?power.backlash:r.n===1&&r.success?power.critical:'',power.sanityCost?'Sanity cost '+power.sanityCost:''].filter(Boolean).join(' · '))+'</p>':''}
+ ${talent?'<p>'+esc(r.success?talent.description:'The opportunity is spent.')+'</p>':''}
  ${power&&r.success?'<p>'+esc(power.desc)+'</p>':''}
  ${r.success&&damage?'<p>Damage follows. Resolve defenses before applying it.</p>':''}</div>`
- await roll.toMessage({speaker,content:card,flags:{[ID]:{check:{...r,key,values}}}},{messageMode:mode})
+ await roll.toMessage({speaker,content:card,flags:{[ID]:{check:{...r,key,values,...(talent?{talent:talent.key}:{})}}}},{messageMode:mode})
  if(r.success&&damage){
  const wound=await new Roll(damage).evaluate({allowInteractive:mode!=='blind'})
  await wound.toMessage({speaker,flavor:esc(title)+' · Damage'+(target?' · '+esc(target.name):'')},{messageMode:mode})

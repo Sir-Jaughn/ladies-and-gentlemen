@@ -60,7 +60,7 @@ export function safeImage(src){
  return /^(?:systems\/ladies-and-gentlemen\/assets\/|icons\/|worlds\/|modules\/|assets\/|uploads\/)[^<>?"'\\]+\.(png|webp|jpe?g|gif|webm|svg)$/i.test(src)&&!src.includes('..')?src:''
 }
 export function character(c){
- if(c.format!==fmt||c.schema!==1||!['agent','npc','monster','entity'].includes(c.type)||!/^[a-zA-Z0-9_-]{8,80}$/.test(c.uid)||!c.name?.trim()||!c.system)throw Error('Choose a valid Ladies & Gentlemen character (schema 1).')
+ if(!c||typeof c.uid!=='string'||typeof c.name!=='string'||c.format!==fmt||c.schema!==1||!['agent','npc','monster','entity'].includes(c.type)||!/^[a-zA-Z0-9_-]{8,80}$/.test(c.uid)||!c.name?.trim()||!c.system)throw Error('Choose a valid Ladies & Gentlemen character (schema 1).')
  const clean=JSON.parse(JSON.stringify(c),(k,v)=>k==='__proto__'||k==='constructor'||k==='prototype'||k.includes('.')||k.startsWith('-=')?undefined:v)
  const s=defaults(),v=clean.system
  const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
@@ -97,7 +97,9 @@ export function character(c){
  return {format:fmt,schema:1,uid:c.uid,name:c.name.trim().slice(0,100),type:c.type,img:safeImage(c.img),token:safeImage(c.token),system:s,items:clean.items.map(i=>({name:i.name,type:i.type,img:safeImage(i.img),system:i.system}))}
 }
 export function download(data,name){
- const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'})),a=document.createElement('a')
+ const file=new Blob([JSON.stringify(data)],{type:'application/json'})
+ if(data?.format===fmt&&file.size>6000000)throw Error('This character exceeds 6 MB. Use smaller portrait and token images before exporting.')
+ const url=URL.createObjectURL(file),a=document.createElement('a')
  a.href=url;a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 

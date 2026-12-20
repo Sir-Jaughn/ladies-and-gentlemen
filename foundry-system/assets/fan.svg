@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="112" height="100" viewBox="0 0 112 100">
+ <defs>
+  <g id="fan" stroke="#d1a458" fill="none" stroke-width=".8">
+   <path d="M0 50Q0 17 31 12L38 11L38 7L49 7L56 0L63 7L74 7V11L81 12Q112 17 112 50"/>
+   <path d="M5 50Q5 24 35 17H43V12H51L56 7L61 12H69V17H77Q107 24 107 50 M56 15L60 29L56 47L52 29Z"/>
+   <path d="M56 50L40 20L49 27Z M56 50L20 26L36 31Z M56 50L9 39L31 39Z M56 50L72 20L63 27Z M56 50L92 26L76 31Z M56 50L103 39L81 39Z" fill="#d1a458" fill-opacity=".35"/>
+  </g>
+ </defs>
+ <g opacity=".11"><use xlink:href="#fan"/><use xlink:href="#fan" x="-56" y="50"/><use xlink:href="#fan" x="56" y="50"/></g>
+</svg>
