@@ -1,5 +1,12 @@
 # Version history
 
+## 0.8.0 · The Midnight Salon · 22 December 2026
+
+- Added the optional Foundry 14 Salon module with a GM dealer, six guest seats, three games, fictional chips, token animations and 24 player and GM shortcuts.
+- Added twelve engraved weapon entries, four Medium gifts, inventory search and a ready-to-cast filter. Both readers support scoped searches, sorting and quick filter reset.
+- Brought import and export controls to the top of the Foundry dossier. Both import previews include equipment and advancement marks. Schema 1 remains compatible.
+- Added eight play-guide topics with two interactive examples. Updated the shared rulebook, offline reader and printable field manual.
+
 ## 0.7.3 · The Reliquary · 21 December 2026
 
 - Added five Holy Weapons and five Unholy Weapons to the shared Compendium with engraved emblems, form comparisons and direct links.

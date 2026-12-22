@@ -19,6 +19,11 @@ def zipup(kind, pairs):
             assert all(n in z.namelist() for n in ['system.json','rulebook.html','sheet.hbs',*manifest['esmodules'],*manifest['styles']])
     print(out.name,out.stat().st_size)
 zipup('Foundry',((f,f.relative_to(folder)) for f in sorted(folder.rglob('*'))))
+salon=base/'salon'
+module=json.loads((salon/'module.json').read_text('utf-8'))
+assert module['version']==version
+assert all((salon/name).is_file() for name in [*module['esmodules'],*module['styles'],'table.mjs','effects.mjs','views.mjs'])
+zipup('Midnight-Salon',((f,f.relative_to(salon)) for f in sorted(salon.iterdir()) if f.suffix in {'.json','.mjs','.css','.md'}))
 if '--source' in sys.argv:
     import subprocess
     names=subprocess.check_output(['git','ls-files','-z'],cwd=base).decode().split(chr(0))

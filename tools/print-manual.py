@@ -1,0 +1,181 @@
+"""Render the shared LnG manual. Run after tools/manual.mjs with Node, ReportLab and the Windows fonts available."""
+import json, os, subprocess
+from html import escape
+from pathlib import Path
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.lib.colors import HexColor
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import Paragraph
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+
+base=Path(__file__).resolve().parents[1]
+out=base/'foundry-system'/'Field-Manual.pdf'
+data=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
+import {reading,tables} from './foundry-system/book.mjs'
+import {lessons} from './foundry-system/guide.mjs'
+import {midnightArms} from './foundry-system/library.mjs'
+import {catalog} from './foundry-system/ledger.mjs'
+console.log(JSON.stringify({reading,tables,lessons,arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
+"""],cwd=base))
+reading,lessons,tables=data['reading'],data['lessons'],data['tables']
+version=json.loads((out.parent/'system.json').read_text())['version']
+for alias,file in [('title','georgia'),('italic','georgiai'),('text','calibri'),('caps','calibrib')]:
+    pdfmetrics.registerFont(TTFont(alias,str(Path(os.environ['WINDIR'])/'Fonts'/(file+'.ttf'))))
+W,H=595,842
+paper='#f8f3e5'
+gold='#c2a062'
+green='#0d3a33'
+ink='#1b2726'
+muted='#5a635a'
+wine='#844524'
+c=Canvas(str(out),pagesize=(W,H),pageCompression=1,invariant=1)
+c.setTitle("Ladies & Gentlemen | Field Manual and Play Guide")
+c.setAuthor('Ladies & Gentlemen')
+def line(x,y,x1,y1,col=gold,w=.65):
+    c.setStrokeColor(HexColor(col));c.setLineWidth(w);c.line(x,y,x1,y1)
+def rect(x,y,w,h,col):
+    c.setFillColor(HexColor(col));c.rect(x,y,w,h,fill=1,stroke=0)
+def label(s,x,y,font='text',size=12,col=ink,align='left',width=None):
+    s=str(s)
+    if width:
+        size=min(size,size*width/max(1,pdfmetrics.stringWidth(s,font,size)))
+    c.setFont(font,size);c.setFillColor(HexColor(col))
+    {'left':c.drawString,'right':c.drawRightString,'mid':c.drawCentredString}[align](x,y,s)
+def dial(x,y,r):
+    c.saveState();c.translate(x,y)
+    for rad in [1,.965,.85,.62,.23]:
+        c.setLineWidth(.8);c.setStrokeColor(HexColor(gold));c.circle(0,0,r*rad,stroke=1,fill=0)
+    for i in range(60):
+        line(0,r*.94,0,r*(.77 if i%5==0 else .88),gold,1.1 if i%5==0 else .5)
+        if i%5==0:line(0,r*.6,0,r*.26,gold,.35)
+        c.rotate(6)
+    line(0,0,.69*r,.36*r,gold,2);line(0,0,-.42*r,.33*r,gold,3)
+    c.rotate(45);rect(-3,-3,6,6,gold);c.restoreState()
+def anchor(name,s):
+    c.bookmarkPage(name);c.addOutlineEntry(s,name,0)
+def start(name,section='FIELD MANUAL'):
+    p=c.getPageNumber()
+    rect(0,0,W,H,paper)
+    rect(0,H-9,W,9,green)
+    label('LADIES  &  GENTLEMEN',42,797,'caps',11,green)
+    label(section,553,797,'caps',10,wine,'right')
+    line(42,784,553,784)
+    line(42,49,553,49)
+    label('CONTENTS    /    RETURN',42,29,'caps',9,green)
+    c.linkRect('', 'toc',(36,15,170,49),relative=0,thickness=0)
+    label('THE MIDNIGHT EDITION     /     '+version,296,29,'caps',9,muted,'mid')
+    label(f'{p:02}',552,27,'italic',14,wine,'right')
+    anchor('f'+str(p),name)
+def heading(title):
+    label(title,42,740,'title',28,green,width=510)
+def paras(group,sz,render=False,guide=False):
+    y=752
+    for j in group:
+        if guide:
+            key,title,tag,n,body,_=lessons[j]
+            cap='PLAY GUIDE   /   '+title.upper()+'    •    CH. '+str(n)
+            title=tag
+        else:
+            title,*body=reading[j]
+            cap=('CHAPTER    '+f'{j:02}') if j else 'ORIENTATION'
+        if render:
+            label(cap,43,y,'caps',10,wine)
+            label(title,42,y-33,'title',min(27,sz*2.1),green,width=510)
+        y-=48
+        for row in body:
+            s=(row[0]+'   /   '+row[1]) if guide else row
+            highlight=s.startswith('Example') or s.startswith('House')
+            a=escape(s)
+            if guide:a='<font name="caps" color="'+green+'">'+escape(row[0])+'</font>   '+escape(row[1].replace('♠ Salon','Salon'))
+            if not guide and ' · ' in s and len(s.split(' · ')[0])<28:
+                a='<font name="caps" color="'+wine+'">'+escape(s.split(' · ')[0])+'</font>  ·  '+escape(s.split(' · ',1)[1])
+            para=Paragraph(a,ParagraphStyle('body',fontName='text',fontSize=sz,leading=sz*1.32,textColor=HexColor(ink)))
+            w,h=para.wrap(486 if highlight else 510,1000)
+            y-=h
+            if render:
+                if highlight:line(44,y,44,y+h,gold,2.2)
+                para.drawOn(c,56 if highlight else 43,y)
+            y-=sz*.61
+        y-=22
+    return y+25
+def paginate(rows,guide=False):
+    name=lessons[rows[0]][1] if guide else reading[rows[0]][0]
+    start(name,'PLAY GUIDE' if guide else 'FIELD MANUAL')
+    size=14
+    while paras(rows,size,False,guide)<63 and size>9.5:size-=.2
+    assert paras(rows,size,True,guide)>60,(rows,size)
+    c.showPage()
+def grid(rows,cols,x,y,row=20,size=11.8):
+    for i,cells in enumerate(rows):
+        rect(x,y-row,sum(cols),row,green if not i else '#eae6d7' if i%2 else '#f4efdf')
+        tx=x
+        for cell,w in zip(cells,cols):
+            label(cell,tx+7,y-row*.69,'caps' if not i else 'text',size,paper if not i else ink,width=w-13)
+            tx+=w
+        y-=row
+    return y
+groups=[[0],[1,2],[3,4,5],[6,7],[8],[9,10,11],[12],[13,14],[15],[16],[17,18,19],[20,21],[22],[23],[24]]
+gsets=[[0,1],[2,3],[4,5],[6,7]]
+# Frontispiece and linked contents
+rect(0,0,W,H,green)
+for i in (22,28):
+    for p in [(i,i,W-i,i),(i,H-i,W-i,H-i),(i,i,i,H-i),(W-i,i,W-i,H-i)]:line(*p)
+dial(W/2,623,112)
+label('B L A C K W O O D      /      1 9 3 2',W/2,772,'caps',12,gold,'mid')
+label('Ladies & Gentlemen',W/2,419,'title',49,paper,'mid',510)
+line(128,389,467,389)
+label('Field Manual',W/2,312,'italic',43,paper,'mid')
+label('R U L E S     /     P L A Y   G U I D E     /     F I E L D   T A B L E S',W/2,251,'caps',11,gold,'mid')
+label('Midnight edition    ·    '+version,W/2,110,'italic',15,paper,'mid')
+label('OPEN THE REGISTER     ›',W/2,74,'caps',11,gold,'mid')
+c.linkRect('','toc',(0,0,W,H),relative=0,thickness=0)
+c.showPage()
+c.bookmarkPage('toc')
+start('Contents','INDEX')
+heading('Find your place')
+def entry(x,y,w,text,page):
+    label(text,x,y,'text',11.8,ink,width=w-25);label(f'{page:02}',x+w,y,'caps',11,wine,'right')
+    c.linkRect('','f'+str(page),(x,y-4,x+w,y+12),relative=0,thickness=0)
+    line(x,y-6,x+w,y-6,'#ded4b8',.45)
+label('RULEBOOK',42,702,'caps',11,wine)
+for j,(title,*_) in enumerate(reading):
+    entry(42,677-j*23.6,276,str(j).zfill(2)+'   '+title,3+next(i for i,g in enumerate(groups) if j in g))
+label('PLAY GUIDE',346,702,'caps',11,wine)
+first=3+len(groups)
+for i,l in enumerate(lessons):
+    entry(346,677-i*24,207,l[1],first+next(j for j,g in enumerate(gsets) if i in g))
+label('REFERENCE',346,447,'caps',11,wine)
+for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue']):
+    entry(346,420-i*24,207,t,first+len(gsets)+i)
+dial(448,199,79)
+c.showPage()
+for group in groups:paginate(group)
+for group in gsets:paginate(group,True)
+start('Rolls and projections','REFERENCE')
+heading('Targets & field values')
+label('01   /   SKILL TARGETS',42,705,'caps',10,wine)
+grid(tables[0],[64,65,52,65],42,688,22)
+label('02   /   SAMPLE AGENT',305,705,'caps',10,wine)
+grid(tables[2],[175,73],305,688,22)
+label('03   /   DISTANCE',42,357,'caps',10,wine)
+grid(tables[1],[148,190,172],42,339,26,13)
+label('Read the difficulty before comparing the dice. Drop fractions.',42,177,'italic',13,green)
+c.showPage()
+skills=tables[3][1:]
+for i in range(2):
+    start('Skill directory '+str(i+1),'REFERENCE')
+    heading('Skill directory   /   '+('I' if i==0 else 'II'))
+    for k in range(2):
+        offset=i*48+k*24
+        grid([['Skill','Family','Base']]+skills[offset:offset+24],[124,86,38],42+k*262,697,24,11)
+    c.showPage()
+start('Midnight issue','QUARTERMASTER')
+heading('Midnight issue')
+grid([['Weapon','Skill','Damage','Range','Load']]+[r[:5] for r in data['arms']],[182,121,77,70,61],42,701,24)
+label('NOTES FOR THE TABLE',42,356,'caps',11,wine)
+for i,row in enumerate(data['arms']):
+    label(row[0]+'   /   '+row[5],42,331-i*22,'text',11.3,ink,width=510)
+c.showPage()
+c.save()
+print(out.name, 'pages',c.getPageNumber()-1)

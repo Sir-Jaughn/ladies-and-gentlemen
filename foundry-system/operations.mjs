@@ -148,11 +148,11 @@ async function applyDossier(a,data){
   check()
   const rows=Object.entries(trackNames).map(([k,n])=>[n,a.system[k].value,c.system[k].value])
   if(c.type==='agent')rows.unshift(['Calling',a.system.calling,c.system.calling])
-  rows.push(['Inventory',a.items.size,c.items.length],['Pinned skills',...[a.system,c.system].map(s=>Object.values(s.favorites||{}).filter(Boolean).length)])
+  rows.push(['Inventory',a.items.size,c.items.length],['Weapons',a.items.filter(i=>i.type==='weapon').length,c.items.filter(i=>i.type==='weapon').length],['Marked skills',...[a.system,c.system].map(s=>Object.values(s.trained||{}).filter(Boolean).length)],['Pinned skills',...[a.system,c.system].map(s=>Object.values(s.favorites||{}).filter(Boolean).length)])
   const content='<p>Replace <b>'+esc(a.name)+'</b> with <b>'+esc(c.name)+'</b>?</p>'+
    '<table><thead><tr><th>Field</th><th>Current</th><th>Incoming</th></tr></thead><tbody>'+
    rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+
-   '</tbody></table><p>A JSON backup will download first. Private journals stay in this world.</p>'
+   '</tbody></table>'+(c.items.length?'<details><summary>Review incoming equipment</summary><ul>'+c.items.map(i=>'<li>'+esc(i.name)+'</li>').join('')+'</ul></details>':'')+'<p>A JSON backup will download first. Private journals stay in this world.</p>'
   if(!await dialogs().confirm({window:{title:'Review character import'},content,rejectClose:false}))return
   check()
   await transfer(a,true)

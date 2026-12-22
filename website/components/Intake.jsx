@@ -66,7 +66,10 @@ function ImportPreview({sheet,match,close,proceed}){
     ['Role',c=>c.type==='agent'?c.system.calling:roles[c.type]],
     ['Branch',c=>branchFor(c)?.city||c.system.group||'Unassigned'],
     ...Object.entries(trackNames).map(([k,n])=>[n,c=>c.system[k].value+' / '+c.system[k].max]),
-    ['Inventory',c=>c.items.length]
+    ['Inventory',c=>c.items.length],
+    ['Weapons',c=>c.items.filter(i=>i.type==='weapon').length],
+    ['Marked skills',c=>Object.values(c.system.trained||{}).filter(Boolean).length],
+    ['Custom abilities',c=>c.items.filter(i=>i.type==='power').length]
   ]
   return <dialog className="import-preview" ref={ref} aria-labelledby="incoming-title" onCancel={close}>
     <div className="review-top"><small>Foundry VTT · {roles[sheet.type]}</small><button onClick={close} aria-label="Close preview"><Mark name="close"/></button></div>
@@ -79,6 +82,7 @@ function ImportPreview({sheet,match,close,proceed}){
       <tbody>{fields.map(([name,value])=><tr key={name}><th scope="row">{name}</th>{saved&&<td>{value(saved)}</td>}
         <td className={saved&&value(sheet)!==value(saved)?'changed':''}>{value(sheet)}</td></tr>)}</tbody>
     </table>
+    {sheet.items.length>0&&<details><summary>Review incoming equipment</summary><ul>{sheet.items.map((i,n)=><li key={n}>{i.name}{i.type==='weapon'&&i.system.ammo>0?' · '+i.system.ammo+' loaded':''}</li>)}</ul></details>}
     <p>Nothing changes until you choose <b>Save sheet</b>.</p>
     <div className="review-buttons">
       {!conflict&&<button className="gold" onClick={()=>proceed(false)}>{saved?'Review changes':'Open dossier'}</button>}

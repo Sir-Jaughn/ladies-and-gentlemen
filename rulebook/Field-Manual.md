@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.7.3
+Field manual · 0.8.0
 
 ## 0. Start Here · Your first ten minutes
 
@@ -47,6 +47,10 @@ The sign advertises supper and a bed. The clerk recognizes a stopped watch and q
 Example · A ferry passenger remembers a port that has never existed. Your team in Cebu requests the passenger lists from the last two ports. Which branch can corroborate the date?
 
 ## 3. Understanding the Game
+
+Roleplay starts with a choice. State what matters to your Agent, what they try and what they risk. First-person dialogue and third-person description work equally well. Offer another player a chance to change the plan.
+
+Example · My Agent leaves the witness by the fire and brings warm tea. I want her to trust us enough to describe the voice. The GM offers a free detail, then calls for Charm if the Agent asks for the key.
 
 Describe an intention and how you act. The GM sets stakes and difficulty. If success is certain, continue the story. Otherwise compare a D100 result with the relevant skill.
 
@@ -192,7 +196,11 @@ House · Positive loss brings Fear, 5 or more temporary insanity, 10 or more ind
 
 ## 16. Mediums and Supernatural Powers
 
-Mediums and Entities may channel. A plain skill check spends nothing. Select an ability to spend its Focus on the attempt even when the roll fails. Use Channeling at Regular for the six standard gifts. The GM verifies targets, movement, clues and damage. A ward protects the caster. Track Binding Thread on the caster and name the bound subject.
+The Midnight issue adds four gifts. Lantern of Salt costs 1 Focus to reveal a crossing. White Thread costs 2 to help a conscious ally. Hush of Velvet costs 2 to silence an ally. Black Glass Hex costs 3 to hinder a foe. Open Abilities in the Compendium for range, resistance, duration and cooldown.
+
+Example · A Medium with 5 Focus casts White Thread. Channeling 55 beats a roll of 34. The Medium now has 3 Focus and the GM restores 2 HP to the ally, up to their maximum. Mark the wound so the same spell cannot help it again.
+
+Mediums and Entities may channel. A plain skill check spends nothing. Select an ability to spend its Focus on the attempt even when the roll fails. Use Channeling at Regular for the ten standard gifts. The GM verifies targets, movement, clues and damage. A ward protects the caster. Track Binding Thread on the caster and name the bound subject.
 
 Telekinesis · 2 Focus · Lift a loose object up to 25 lb within 30 ft and move it up to 15 ft. On a Hard success, move a willing or unresisting figure one square instead. The GM moves the object or token.
 
@@ -203,6 +211,14 @@ Psychometry · 1 Focus · Touch a possession. The GM reveals a memory left on it
 Spirit Sight · 2 Focus · For one scene, sense spirits within 30 ft. The GM reveals one manifestation or trace.
 
 Veil Ward · 2 Focus · Until your next turn, reduce the next hit against you by 3. The ward ends after one hit. House cooldown until the next round.
+
+Lantern of Salt · 1 Focus · Trace a circle of cold light on the floor. The GM describes one supernatural trail that crossed it during this scene. The light cannot identify its maker.
+
+White Thread · 2 Focus · Touch a willing ally who is still standing. The GM restores 2 HP, up to the current maximum. Each wound can benefit only once. This cannot remove a lasting injury. House cooldown until the next round.
+
+Hush of Velvet · 2 Focus · Wrap a willing ally in silence until the start of your next turn. Their footsteps and voice cannot be heard. The GM still tests Stealth if a witness can see them. House cooldown until the next round.
+
+Black Glass Hex · 3 Focus · Name one visible foe. Unless it passes Willpower, the GM assigns one penalty die to its next attack before your next turn. Multiple hexes never stack. House cooldown until the next round.
 
 Binding Thread · 3 Focus · A visible entity within 20 ft cannot move until your next turn unless it succeeds on a Willpower check. House cooldown until the next round.
 
@@ -221,6 +237,10 @@ Record the cause, trigger and end of a condition. Inspect the condition beside y
 Example · A grappled Agent spends an action on Escape grapple and tests Strength. A disarmed Agent spends an action recovering their weapon. A bleeding Agent needs help before the next turn.
 
 ## 19. Character Advancement
+
+Leveling happens through individual skills. There is no automatic character level, XP payout or increase to every score. Agree with the GM whether your table uses skill marks before play.
+
+Example · Research 55 was marked once. At the debrief a 72 exceeds 55. A 4 on the improvement die gives Research 59. Clear the mark. On 55 or below the score would stay at 55 and the mark would still clear.
 
 House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.
 
@@ -262,6 +282,10 @@ House · Use the six-position midnight clock. At two the telephone rings from an
 
 ## 23. Foundry VTT Instructions
 
+The optional Midnight Salon adds three games and animated token effects. Install it under Add-on Modules, enable it in the world and press Shift + G. The GM can install the Players and GM only shortcuts under Ladies & Gentlemen in the Macro Directory.
+
+The dealer takes a seat, chooses a game and waits for bets before dealing. Reset refunds open bets. Effects are visual cues. Restore transformed tokens before turning off the module.
+
 Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review the journal before admitting players.
 
 Shift+L toggles the movable dashboard. Double-click its header to recenter. Star a skill on the sheet or dashboard. Drag pinned buttons to reorder them. The dashboard shows the adjusted target before a check. Use Abilities for talents and gifts. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.
@@ -279,6 +303,100 @@ Roll at or below target. Grade against the original rating. A successful 01 is c
 The tables below give the standard thresholds, distance bands and a fresh Agent’s calculated values.
 
 GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one skill. A scene lasts until the situation changes. A round lets everyone act once. A case covers one investigation.
+
+## Play guide · Roleplay
+
+### Get a witness talking · Chapter 3
+
+**Name the goal** The porter is guarding a locked lift. “I want him to let us upstairs before midnight.” Describe your approach in character or tell the GM what you do.
+
+**Offer a reason** A quiet offer of protection might use Persuade. Charm can put him at ease. Psychology can reveal why he keeps watching the clock. Pick one approach and agree on the risk.
+
+**Share the scene** If he refuses, he still points to a wet footprint. The lift leaves without you. Ask the Scout where the track leads. A failed roll changes the situation and leaves room to act.
+
+**Keep everyone comfortable** Before play, agree on horror themes to leave out or handle off screen. Pause if anyone asks. A player can change a scene without explaining why.
+
+## Play guide · Skill checks
+
+### Read the percentile dice · Chapter 8
+
+**Set the stakes** Roll when success is uncertain and failure matters. Ask the GM which skill applies and how hard the task is. A rating of 65 gives targets of 65, 32 and 13. Round down.
+
+**Compare once** Roll 1d100. At or below the target succeeds. At 65 a 27 earns a Hard success, but fails an Extreme check. A successful 01 is critical. A 100 is a fumble.
+
+**Read extra dice** For a bonus or penalty, keep the same units die and roll the extra tens. Choose the lowest total for a bonus or the highest for a penalty. Double zero counts as 100.
+
+**After failure** Ask the GM whether a riskier approach justifies one push. Name its consequence first. Never push an attack, reaction, power, Sanity roll or fumble.
+
+## Play guide · Skills & abilities
+
+### Use your calling · Chapter 6
+
+**Build a specialty** Choose a calling. Apply +20, +20, +10, +10 and +10 to five distinct skills. The recommended set is a starting point. A star in training identifies a recommended choice.
+
+**Find your next move** Open Skills and filter by Calling. Pin frequent checks. The numbers show Regular, Hard and Extreme targets. Skills describe what you know. A class talent grants a particular opportunity.
+
+**Use your signature** With the optional talents rule, a Medium can try Afterimage with Spirit Awareness. This is a class talent and costs no Focus. Most talents take one action once a scene. Intercept is a reaction once per round. Confirm timing with the GM.
+
+## Play guide · Combat
+
+### Resolve one exchange · Chapter 13
+
+**Set the order** The GM starts combat in Foundry’s tracker. Higher DEX goes first, with a small dice roll to break ties. On a turn, move and take an action. Attacking, reloading and channeling each take an action.
+
+**Choose an attack** Select your token, target your opponent and open Inventory. Check ammunition or reach. Choose Attack. Quick uses a measured target. Tactical adds choices for range, approach, cover and dice.
+
+**Leave room to react** The defender chooses a legal response on the attack card before resolution. A Dodge at the same successful grade avoids a noncritical hit. Fighting back must beat the attack. The GM resolves once.
+
+**Apply consequences** For 6 damage against 2 applicable protection, record 4 HP lost. Check injury thresholds and remaining ammunition. At zero HP an Agent is down. Ask for aid. Recheck resources before the next exchange.
+
+## Play guide · Spells & rituals
+
+### Channel a gift · Chapter 16
+
+**Choose a legal target** Mediums and Entities use Abilities. Check range, Focus, duration and cooldown. Casting a standard gift spends the listed Focus on the attempt. Rolling Channeling on its own spends nothing.
+
+**Resolve the spell** A Medium with 4 Focus attempts Veil Ward. Spend 2 and test Channeling. Success reduces the next hit by 3 before the next turn. A normal failure leaves 2 Focus and no ward.
+
+**Check the aftermath** With the house rules, a successful critical refunds 1 Focus and a fumble costs 1 Sanity. The GM confirms movement, resistance and healing. Use the effect palette for the visual cue.
+
+**Stage a ritual** For a longer rite, agree on the required evidence, who leads, the cost and what goes wrong. Describe the inscription and the offering before rolling. Record any lasting debt in Journal.
+
+## Play guide · Leveling
+
+### Debrief a case · Chapter 19
+
+**Agree on advancement** This house rule improves skills individually. No universal XP total is required. Mark a skill once after its first meaningful success during the case.
+
+**Roll for each mark** At the debrief, roll 1d100. A result strictly above the current rating earns 1d6 improvement, up to 99. Clear the mark either way. Confirm changes with the GM and edit the skill on the sheet.
+
+**Record what changed** Research 55 with a roll of 72 and an improvement die of 4 becomes 59. A roll of 55 leaves it unchanged. Write a lesson in Journal and export the updated dossier.
+
+## Play guide · Character transfer
+
+### Move a dossier both ways · Chapter 23
+
+**Website to Foundry** Save your sheet in My Dossiers, then use Export JSON. Open an owned world Actor of the same type in Foundry and choose Import JSON on Dossier. Review the change before applying it. Export the old Actor first if you need a backup.
+
+**Foundry to website** On the world Actor, use Export JSON from the LnG sheet. Open My Dossiers on the website and choose Import JSON. Review the matched record or make a copy, then save. Use the LnG export command for both directions.
+
+**Check the transfer** Compare current and maximum tracks, skills, the journal, ammunition and item forms. Actor notes travel in the file. Keep it private. Local Foundry artwork paths require access to those same files. Transfers are manual snapshots.
+
+## Play guide · Midnight Salon
+
+### Run the optional module · Chapter 23
+
+**Open the doors** The GM installs the Midnight Salon under Add-on Modules and enables it in the world. Use Shift + G or ♠ Salon. In Macros & rules, install the folders once. Players can drag their shortcuts to a hotbar.
+
+**Take the dealer seat** The GM picks the game before bets. Each guest receives 500 fictional chips. Choose one chip to set the total bet. The dealer can shuffle, deal, reveal and open another round. Reset returns pending bets. Close table clears the session.
+
+**Blackjack** Hit, stand or double on the first two cards. The dealer draws below 17 and stands on soft 17. A natural pays 3 to 2. A tie returns the wager.
+
+**Single-zero roulette** Choose a pocket or an outside bet, then choose a chip. A single number pays 35 to 1. Even-money bets lose on zero. The GM spins.
+
+**Five-card draw** Ante 10 chips. Read your GM whisper, choose up to three cards to replace once, hold or fold. Highest hand takes the pot. Ties split by seat order. A solo player faces a dealer who stands pat.
+
+**Play an effect** Select your token and optionally target one visible token. Choose Effects or run a macro. A transformation replaces art on the selected token only. Use Restore form before disabling the module. The GM controls scene effects. Dice and damage stay on the sheet.
 
 | Rating | Regular | Hard | Extreme |
 | --- | --- | --- | --- |

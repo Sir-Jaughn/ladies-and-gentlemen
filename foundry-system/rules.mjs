@@ -11,6 +11,10 @@ export const powers={
  echo:{name:'Psychometry',cost:1,desc:'Touch a possession. The GM reveals a memory left on it by the last person to use it.'},
  sight:{name:'Spirit Sight',cost:2,desc:'For one scene, sense spirits within 30 ft. The GM reveals one manifestation or trace.'},
  ward:{name:'Veil Ward',cost:2,desc:'Until your next turn, reduce the next hit against you by 3. The ward ends after one hit.'},
+ lantern:{name:'Lantern of Salt',cost:1,desc:'Trace a circle of cold light on the floor. The GM describes one supernatural trail that crossed it during this scene. The light cannot identify its maker.'},
+ mending:{name:'White Thread',cost:2,desc:'Touch a willing ally who is still standing. The GM restores 2 HP, up to the current maximum. Each wound can benefit only once. This cannot remove a lasting injury.'},
+ silence:{name:'Hush of Velvet',cost:2,desc:'Wrap a willing ally in silence until the start of your next turn. Their footsteps and voice cannot be heard. The GM still tests Stealth if a witness can see them.'},
+ malison:{name:'Black Glass Hex',cost:3,desc:'Name one visible foe. Unless it passes Willpower, the GM assigns one penalty die to its next attack before your next turn. Multiple hexes never stack.'},
  bind:{name:'Binding Thread',cost:3,desc:'A visible entity within 20 ft cannot move until your next turn unless it succeeds on a Willpower check.'}
 }
 giftData(powers)

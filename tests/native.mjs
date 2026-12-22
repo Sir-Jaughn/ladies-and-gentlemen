@@ -75,6 +75,11 @@ foundry.applications = {
 };
 
 const system = new foundry.packages.BaseSystem(manifest);
+const salonManifest=JSON.parse(readFileSync(new URL('../salon/module.json',import.meta.url),'utf8'))
+const addon=new foundry.packages.BaseModule(salonManifest,{strict:true})
+assert.equal(addon.id,'lng-salon')
+assert.equal(addon.version,system.version)
+console.log("Loaded v14 module manifest",addon.id,addon.version)
 game.system=system
 game.model={...manifest.documentTypes,JournalEntryPage:{text:{}},Combatant:{base:{}}}
 globalThis.Hooks={once:(k,cb)=>{if(k==="init")globalThis.begin=cb},on:()=>{}}
@@ -103,7 +108,17 @@ if(process.argv[4]){
  const testSheet=new sheets.agent();testSheet.actor=actor;testSheet.page='inventory'
  const html=(await testSheet._prepareContext({})).body
  for(const item of c.items)assert(html.includes(item.name))
- console.log('Exported dossier passed native actor, token and inventory schema checks.')
+ const {archive}=await systemImport('operations.mjs')
+ const round=character(JSON.parse(JSON.stringify(archive(actor))))
+ for(const k of ['uid','name','type']) assert.equal(round[k],c[k])
+ for(const k of ['skills','health','focus','sanity'])assert.deepEqual(round.system[k],c.system[k])
+ assert.equal(round.items.length,c.items.length)
+ for(const item of c.items){
+  const other=round.items.find(i=>i.name===item.name)
+  for(const k of ['damage','ammo','relicMode','partnerAmmo','reserve'])if(item.system[k]!=null)assert.equal(other.system[k],item.system[k])
+ }
+ if(process.argv[5])writeFileSync(process.argv[5],JSON.stringify(round))
+ console.log('Exported dossier passed native actor, token, inventory and return-file checks.')
 }
 let all={}
 for(const type of Object.keys(manifest.documentTypes.Actor)){

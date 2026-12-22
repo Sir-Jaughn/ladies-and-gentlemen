@@ -6,7 +6,7 @@ import {branches} from './branches.mjs'
 export const paths={
  Investigator:['Reconstruct the scene','Start here if you enjoy questioning witnesses and piecing together clues.','Check the lock, compare two accounts and show the team what happened.',['spot','investigate','question','insight','evidence'],['notebook','camera','lamp'],0],
  Enforcer:['Protect the team','Choose this calling to hold the line when an investigation turns dangerous.','Find an escape route, shelter the witness and get everyone out.',['fight','firearms','dodge','tactics','lead'],['coat','baton','whistle'],1],
- Medium:['Speak through the Veil','Spend Focus to read an object, move it with thought or protect an ally. Only Mediums and Entities channel the six standard gifts.','Read the key with Psychometry, then turn it from a safe distance with Telekinesis.',['channel','spirits','occult','will','echo'],['pendulum','chalk','salt'],2],
+ Medium:['Speak through the Veil','Spend Focus to read an object, move it with thought or protect an ally. Only Mediums and Entities channel the ten standard gifts.','Read the key with Psychometry, then turn it from a safe distance with Telekinesis.',['channel','spirits','occult','will','echo'],['pendulum','chalk','salt'],2],
  Scholar:['Decode the impossible','Trace names, languages and symbols across old records. Bring context to the clues others collect.','Compare the register with the town archive. Identify who signed it before the inn was built.',['research','library','history','cipher','language'],['lexicon','lens','notebook'],3],
  Physician:['Keep people alive','Use First Aid for immediate care and Medicine for diagnosis, treatment and longer recovery.','Stabilize a wounded guest and compare their symptoms with the other survivors.',['medicine','aid','science','insight','forensics'],['bag','dressing','splint'],6],
  Scout:['Find a safe way through','Take point on searches, follow tracks and guide the group through unfamiliar places.','Follow a trail to the fountain, spot a sentry and mark a quiet route back.',['track','stealth','navigate','survive','listen'],['compass','rope','lamp'],7]
@@ -47,7 +47,22 @@ export const professions={
  Physician:['Education · Dexterity','Field surgeon','Triage','Test Medicine to identify which visible casualty will deteriorate next.','Recognize signs of a prior treatment on close inspection.','Treatment consumes supplies','Beginner'],
  Scout:['Dexterity · Constitution','Surveyor / Engineer','Backtrack','Test Track to lead the party back across a changing landscape.','Retrace an ordinary trail marked earlier today.','Needs time to survey unfamiliar ground','Intermediate']
 }
+export const midnightArms=[
+ ['lark','Larkspur derringer','handgun','1d6',15,2,6,'A pearl-grip last resort for a crowded salon. Both shots draw attention.'],
+ ['fogbell','Fogbell signal pistol','handgun','1d4',30,1,3,'A fictional distress flare from the harbour office. The GM can mark a visible position for one round.'],
+ ['rook','Rook patrol rifle','rifle','1d10+1',90,5,10,'A branch guard’s long arm. Its report immediately gives away the firing position.'],
+ ['lockgate','Lockgate scattergun','shotgun','2d6',15,2,6,'Carried by the canal patrol. Keep track of the two loaded shells separately from spares.'],
+ ['kingfisher','Kingfisher bow','bow','1d6+1',60,1,10,'A folding field bow in a violin case. Spent arrows must be recovered after the encounter.'],
+ ['frost','Frostline darts','thrown','1d4',20,1,5,'Fictional silver darts. A struck apparition leaves a trail of frost until the end of the round.'],
+ ['palm','Palm Court foil','sword','1d6',0,0,0,'A fencing blade with a brass orchid guard. Its tip can catch a loose key ring.'],
+ ['keel','Keel Street gaff','spear','1d6+1',0,0,0,'A boat hook from the wharf. With GM approval, pull an unattended object instead of dealing damage.'],
+ ['vesper','Vesper stiletto','knife','1d4+1',0,0,0,'A fictional blade of smoked glass. It rings once when it touches a cursed object.'],
+ ['bellman','Bellman’s cudgel','blunt','1d6',0,0,0,'An oak baton carried by the night porter. A knock on a copper pipe signals the desk.'],
+ ['orchid','Orchid lash','whip','1d4',0,0,0,'A ceremonial whip of braided silk. Trade damage for an attempt to disarm using the normal contest.'],
+ ['quay','Quayside hatchet','axe','1d8',0,0,0,'A heavy rescue tool kept beside ferry exits. Cutting a path through debris costs an action.']
+]
 const firearms=[
+ ...midnightArms,
  ['typewriter','Patrol submachine gun','smg','1d8',45,20,40,'Quartermaster issue for guarded transports. Resolve a rapid pair with two rounds.'],
  ['tripod','Station machine gun','mg','2d6',100,30,30,'A heavy support piece for fixed posts. Requires a prepared position.'],
  ['sport','Sporting rifle','rifle','1d10',95,4,8,'A civilian alternative for wilderness assignments. A report can carry across a valley.'],
@@ -123,12 +138,13 @@ for(const [key,g] of Object.entries(gear)){
  const s=g.system
  if(s.protection)g.category='Armor'
  const special=['Artifacts'].includes(g.category)||/experimental|fictional/i.test(s.desc)
- const heavy=['tripod','carbine','sport','typewriter','coach','vest','bag','portable','radio','axe','kit','rope'].includes(key)
+ const heavy=['rook','lockgate','keel','quay','tripod','carbine','sport','typewriter','coach','vest','bag','portable','radio','axe','kit','rope'].includes(key)
  s.weight=heavy?key==='tripod'?36:8:g.type==='weapon'||s.protection?2:0.5
  s.favorite=false
  if(g.type==='weapon')Object.assign(s,{malfunction:100,reloadCost:1,maxRange:0,penetration:0})
  g.facts={Skill:catalog[s.skill].name,Weight:s.weight+' lb each',Price:special?'Requisition':('$'+(heavy?32:g.type==='weapon'?14:s.quantity>1?2:5)),Rarity:special?'Rare':heavy?'Uncommon':'Common',Availability:special?'Sealed vault':heavy?'Depot':'Local branch',Clearance:special?'Director':'Agent',Origin:special?'Experimental agency collection':'1932 field issue · fictional prices'}
  if(s.damage)Object.assign(g.facts,{Damage:s.damage,Range:(s.ammo?s.range:s.reach)+' ft',Attacks:s.attacks+' per round',...(s.ammo?{Capacity:s.capacity,Reload:'1 action',Malfunction:'100'}:{})})
+ if(midnightArms.some(([id])=>id===key))g.facts.Collection='Midnight issue'
  if(g.category==='Healing items'){
  const slow=['bag','dew','journal','blessing','tonic'].includes(key)
  Object.assign(g.facts,{HP:['firstkit','dressing'].includes(key)?'1d4':'0',Sanity:key==='journal'?'+1':'0',Focus:['dew','stim'].includes(key)?'+1':'0',Uses:s.quantity,Time:slow?'Recovery scene':'One action',Limit:'Once per wound or episode. Spend a use even on failure.',Risk:'No recovery on failure. GM adjudicates effects.'})
@@ -182,7 +198,7 @@ for(const [key,{name,category,system:s}] of Object.entries(gear)){
  const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.protection?s.protection+' Protection':s.quantity>1?s.quantity+' uses':'Field kit'
  add(category,key,name,tag,s.desc,s.damage?(s.ammo?s.capacity+' loaded · '+s.reserve+' spare · Hard beyond '+s.range+' ft · Extreme beyond '+s.range*2+' ft':'Close range · No ammunition'):'Discuss the outcome with the GM. Record spent uses in Inventory.',{facts:gear[key].facts,skills:[s.skill],item:key!=='unarmed'})
 }
-for(const [key,p] of Object.entries(powers))add('Abilities',key,p.name,p.cost+' Focus · '+p.distance,p.desc,[p.target,p.duration,p.damage,p.cooldown?p.cooldown+' round cooldown':''].filter(Boolean).join(' · '),{skills:['channel'],power:true,facts:{Activation:'Channeling · Regular',Target:p.target,Range:p.distance,Duration:p.duration,Cooldown:p.cooldown?p.cooldown+' rounds':'None',Example:({tele:'Slide the guest key across the desk without crossing the ward.',pulse:'Push a pursuer away from the lift doors.',echo:'Read a memory from a passenger’s ticket.',sight:'Trace a second figure in an empty corridor.',ward:'Shield yourself as the window shatters.',bind:'Hold the apparition in the circle while a witness escapes.'})[key]}})
+for(const [key,p] of Object.entries(powers))add('Abilities',key,p.name,p.cost+' Focus · '+p.distance,p.desc,[p.target,p.duration,p.damage,p.cooldown?p.cooldown+' round cooldown':''].filter(Boolean).join(' · '),{skills:['channel'],power:true,facts:{Activation:'Channeling · Regular',Target:p.target,Range:p.distance,Duration:p.duration,Cooldown:p.cooldown?p.cooldown+(p.cooldown===1?' round':' rounds'):'None',Focus:p.cost,Example:({lantern:'Find out whether something crossed the locked threshold.',mending:'Close a cut on the courier’s hand before the next pursuit.',silence:'Cross a gravel yard while the watchman is listening.',malison:'Curse the assailant in the cracked dressing mirror.',tele:'Slide the guest key across the desk without crossing the ward.',pulse:'Push a pursuer away from the lift doors.',echo:'Read a memory from a passenger’s ticket.',sight:'Trace a second figure in an empty corridor.',ward:'Shield yourself as the window shatters.',bind:'Hold the apparition in the circle while a witness escapes.'})[key]}})
 for(const [key,c] of Object.entries(catalog))add('Skills',key,c.name,c.category+' · '+c.base+'%',c.description,'Starting thresholds · '+thresholds(c.base).join(' / ')+' (Regular / Hard / Extreme). Your sheet uses your current rating.',{category:c.category,facts:{Callings:calls.filter(n=>paths[n][3].includes(key)).join(', ')||'All Agents',Kit:Object.values(gear).filter(g=>g.system.skill===key).map(g=>g.name).join(', ')||'No special equipment',Success:'Achieve the stated aim at the agreed difficulty.',Failure:'Expect delay, attention or a harder choice. Ask for another lead.',Training:'Mark a meaningful success. At debrief roll over your score to gain 1d6, up to 99.'}})
 for(const [g,k,n,d,tell,lead,skill,portrait] of threats)add(g,k,n,g==='Eldritch gods'?'Campaign threat':'Field signs',d,tell+' '+lead,{skills:[skill],portrait})
 for(const b of branches)add('Branches',b.code,b.country,b.region+' · '+b.city,'The '+b.house+' operates behind '+b.front+'.',b.lead+' '+b.clue,{skills:[b.skill],branch:b})

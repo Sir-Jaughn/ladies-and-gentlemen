@@ -1,0 +1,174 @@
+export const ID="lng-salon";
+const wolf="icons/creatures/mammals/wolf-shadow-black.webp";
+const moon="icons/creatures/abilities/wolf-howl-moon-purple.webp";
+export const effects={
+  bullet:["Bullet trail","icons/weapons/guns/gun-pistol-brass.webp","#ffc36b","Strike"],
+  sword:["Sword arc","icons/skills/melee/strike-sword-slashing-red.webp","#d9eeff","Strike"],
+  claw:["Claw rake","icons/skills/melee/strike-slashes-red.webp","#ff624d","Strike"],
+  arc:["Storm bolt","lightning","#84ceff","Strike"],
+  chant:["Incantation","book","#ffe29d","Ritual"],
+  enchant:["Enchantment","aura","#dea4ff","Ritual"],
+  medicine:["Field medicine","heal","#88efb6","Ritual"],
+  circle:["Magic circle","circle","#f9cc78","Ritual"],
+  shield:["Aegis shield","mage-shield","#7becfc","Ritual"],
+  curse:["Curse","skull","#c07cff","Ritual"],
+  wolf:["Wolf form",wolf,"#88cec8","Form"],
+  restore:["Restore form","regen","#ebe5b8","Form"],
+  eclipse:["Eclipse","sun","#ffad68","Director"],
+  rift:["Open a rift","eye","#db81ff","Director"],
+  beast:["Moon beast",moon,"#d595ff","Director"],
+  clear:["Clear effects","daze","#eee","Director"]
+};
+export const image=icon=>icon.includes("/")?icon:"icons/svg/"+icon+".svg";
+const forms={wolf,beast:moon};
+export const exclusive=k=>effects[k]?.[3]==="Director";
+const transforming=k=>Object.hasOwn(forms,k)||k==="restore";
+const sceneWide=k=>k==="eclipse"||k==="clear";
+const owns=(token,user)=>user.isGM||!!token?.actor?.testUserPermission(user,"OWNER");
+export async function cast(k){
+  if(!Object.hasOwn(effects,k)||exclusive(k)&&!game.user.isGM)throw Error("GM effect only.");
+  if(!canvas?.ready)throw Error("View a scene first.");
+  const src=canvas.tokens.controlled[0];
+  if(!sceneWide(k)&&(!src||!owns(src,game.user)))throw Error("Select a token you own.");
+  const dest=transforming(k)||k==="rift"?src:[...game.user.targets][0]||src;
+  if(!sceneWide(k)&&!dest?.visible)throw Error("Choose a visible target.");
+  if(transforming(k)){
+    const d=src.document, before=d.getFlag(ID,"form");
+    if(k==="restore"&&!before)throw Error("No saved form on this token.");
+    if(before&&d.texture.src!==before.mask)throw Error("Token art changed since transformation. Restore it manually to keep that change.");
+    const patch=k==="restore"?{"texture.src":before.src,["flags."+ID+".-=form"]:null}:
+      {"texture.src":forms[k],["flags."+ID+".form"]:{src:before?.src??d.texture.src,mask:forms[k]}};
+    // Keep changes local to this token, including when the LnG appearance sync is enabled.
+    await d.update(patch,{lngMirror030:true});
+  }
+  const event={k,scene:canvas.scene.id,source:sceneWide(k)?null:src.id,target:sceneWide(k)?null:dest.id,id:foundry.utils.randomID()};
+  await game.user.setFlag(ID,"cue",JSON.stringify(event));
+}
+let layer,frame;
+const playing=[],recent=new Map();
+export function stop(){
+  playing.length=0; cancelAnimationFrame(frame);layer?.remove();layer=null;
+}
+export function receive(user,event){
+  if(!canvas?.ready||canvas.scene.id!==event?.scene||!Object.hasOwn(effects,event.k))return;
+  const k=event.k,now=performance.now();
+  if(exclusive(k)&&!user.isGM)return;
+  if(k==="clear"){stop();return;}
+  const src=canvas.tokens.get(event.source),dst=canvas.tokens.get(event.target);
+  if(!sceneWide(k)&&(!src?.visible||!dst?.visible||!owns(src,user)))return;
+  const seen=recent.get(user.id);
+  if(seen&&(seen.id===event.id||now-seen.when<180))return;
+  recent.set(user.id,{id:event.id,when:now});
+  if(playing.length>=14)playing.shift();
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  playing.push({src,dst,k,now,reduce,duration:reduce?450:k==="bullet"?560:k==="eclipse"?3000:effects[k][3]==="Strike"?820:1900});
+  if(!layer){
+    layer=document.createElement("canvas");layer.id="lng-stage-fx";layer.setAttribute("aria-hidden","true");
+    document.body.append(layer);frame=requestAnimationFrame(tick);
+  }
+}
+function tick(ts){
+  if(!canvas.ready||!layer)return stop();
+  const view=canvas.app.canvas??canvas.app.view,rect=view.getBoundingClientRect();
+  if(layer.width!==innerWidth||layer.height!==innerHeight){layer.width=innerWidth;layer.height=innerHeight;}
+  const g=layer.getContext("2d");g.clearRect(0,0,layer.width,layer.height);
+  const point=t=>{
+    const p=canvas.stage.toGlobal(t.center),screen=canvas.app.screen;
+    return [rect.left+p.x*rect.width/screen.width,rect.top+p.y*rect.height/screen.height];
+  };
+  for(let i=playing.length-1;i>=0;i--){
+    const {src,dst,k,now,duration,reduce}=playing[i],u=Math.max(0,(ts-now)/duration);
+    if(u>=1||!sceneWide(k)&&(!src?.visible||!dst?.visible||dst.destroyed||src.destroyed)){playing.splice(i,1);continue;}
+    const [x,y]=sceneWide(k)?[innerWidth/2,innerHeight/2]:point(dst);
+    const [a,b]=sceneWide(k)?[x,y]:point(src);
+    const r=sceneWide(k)?Math.min(innerWidth,innerHeight)*.38:Math.max(18,Math.min(225,Math.max(dst.w,dst.h)*canvas.stage.scale.x*.65));
+    g.save();g.translate(x,y);g.scale(r,r);
+    paint(g,k,reduce?.55:u,(a-x)/r,(b-y)/r,reduce?Math.sin(Math.PI*u):1);
+    g.restore();
+  }
+  if(playing.length)frame=requestAnimationFrame(tick);else stop();
+}
+const tau=2*Math.PI;
+const sat=x=>Math.min(1,Math.max(0,x));
+function paint(g,k,p,dx,dy,opacity){
+  const hue=effects[k][2],fade=opacity*Math.min(1,(1-p)*3,p*12);
+  g.globalAlpha=fade;g.lineCap="round";g.lineJoin="round";
+  g.strokeStyle=g.shadowColor=hue;g.fillStyle=hue;g.shadowBlur=9;g.lineWidth=.027;
+  function ring(r,a=0,len=tau){g.beginPath();g.arc(0,0,r,a,a+len);g.stroke();}
+  function path(coords,width=.03,col=hue){
+    g.beginPath();g.strokeStyle=col;g.lineWidth=width;
+    coords.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  }
+  function gem(x,y,r,col=hue){
+    g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,tau);g.fill();
+  }
+  function radial(n,r,start,step=1){return Array.from({length:n+1},(_,i)=>[Math.cos(start+i*step*tau/n)*r,Math.sin(start+i*step*tau/n)*r]);}
+  if(k==="bullet"||k==="arc"){
+    if(Math.hypot(dx,dy)<.1){dx=-2.6;dy=1.2;}
+    const f=sat(1-p*2.6),a=sat(1.77-p*2.6);
+    if(k==="bullet"&&p<.69){
+      path([[dx*a,dy*a],[dx*f,dy*f]],.06);path([[dx*a,dy*a],[dx*f,dy*f]],.015,"#fff");gem(dx*f,dy*f,.085,"#fffbe0");
+    }else if(k==="arc"&&p<.76){
+      const points=Array.from({length:19},(_,i)=>{
+        const x=i/18,j=Math.sin(i*394+Math.floor(p*14)*94)*Math.sin(x*Math.PI)*.25;
+        return [dx*x+j,dy*x+j*Math.cos(i*3)];
+      });
+      path(points,.09);path(points,.026,"#fff");
+    }
+    const h=sat((p-.33)*1.6); if(!h)return;
+    g.globalAlpha=fade*(1-h);ring(h*.81);
+    for(let i=0;i<17;i++){
+      g.rotate(2.4);const d=h*(.6+i%4*.27);path([[d,0],[d+.16,0]],.032,i%2?hue:"#fff");
+    }
+    return;
+  }
+  if(k==="sword"||k==="claw"){
+    g.rotate(Math.atan2(-dy,-dx)*.15-.72);
+    for(let i=0;i<(k==="sword"?1:3);i++){
+      const q=sat((p-i*.065)*1.6),y=k==="sword"?0:i*.33-.36;
+      if(!q)continue;
+      const stroke=Array.from({length:27},(_,j)=>{const a=q*j/26;return [(a-.5)*2.75,y+(k==="claw"?.25:.69)*Math.sin(a*Math.PI)];});
+      for(let j=1;j<27;j++){
+        const w=.115*Math.sin(j*Math.PI/27);
+        path(stroke.slice(j-1,j+1),w);path(stroke.slice(j-1,j+1),w*.28,"#fff");
+      }
+    }return;
+  }
+  if(k==="eclipse"){
+    g.fillStyle="rgba(4,1,17,.46)";g.fillRect(-20,-20,40,40);
+    g.shadowBlur=28;gem(0,0,.76);gem(.9*Math.cos(p*Math.PI),.04,.77,"#100f15");
+    ring(.81);ring(.88);return;
+  }
+  if(k==="medicine"){
+    for(let i=0;i<9;i++){
+      const q=(i/9+p)%1,x=Math.sin(i*7)*.82,y=1.1-q*2.6;
+      g.globalAlpha=fade*Math.sin(q*Math.PI);path([[x-.11,y],[x+.11,y]],.065);path([[x,y-.11],[x,y+.11]],.065);
+    }return;
+  }
+  const opening=.35+.65*(1-(1-sat(p*4))**3);
+  g.scale(opening,opening);
+  if(k==="shield"){
+    g.fillStyle="#64e8ff24";g.beginPath();g.arc(0,0,1,0,tau);g.fill();
+    ring(1);path([[0,-.86],[.72,-.57],[.63,.23],[.42,.53],[0,.84],[-.42,.53],[-.63,.23],[-.72,-.57],[0,-.86]],.055);
+    path([[0,-.85],[0,.82]],.026,"white");ring(1.09,p*tau,1.1);return;
+  }
+  if(k==="rift"||transforming(k)){
+    g.save();g.scale(.1+.64*Math.sin(Math.PI*p),1.44);gem(0,0,.9,"#121122dd");ring(.9);ring(1.03);
+    path([[-1,0],[0,-.32],[1,0],[0,.32],[-1,0]],.05);gem(0,0,.17);g.restore();
+  }else if(k==="enchant"){
+    for(let i=0;i<3;i++){
+      g.save();g.rotate(p*tau+i*tau/3);g.scale(1.1,.47);ring(1);gem(Math.cos(p*tau),Math.sin(p*tau),.095,"#fff");g.restore();
+    }
+  }else{
+    const sign=k==="curse"?-1:1;
+    g.rotate(sign*p*2);ring(1.1);ring(.92);
+    path(radial(k==="chant"?7:5,.89,-sign*Math.PI/2,k==="chant"?3:2),.034);
+    g.rotate(-p*4*sign);
+    for(let i=0;i<24;i++){g.rotate(tau/24);path([[.96,0],[1.06,.026],[1,.06]],.022);if(i%4===0)gem(1.13,0,.055);}
+    if(k==="curse")path([[0,-.59],[.2,0],[0,.59],[-.2,0],[0,-.59]],.08,"#ff6381");
+  }
+  for(let i=0;i<26;i++){
+    const f=(i/26+p)%1;g.rotate(2.39);g.globalAlpha=fade*Math.sin(f*Math.PI);
+    gem((k==="curse"?1-f:f)*.83+.64,0,.015+i%3*.012,i%2?hue:"white");
+  }
+}

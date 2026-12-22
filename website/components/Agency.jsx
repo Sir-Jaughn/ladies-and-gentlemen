@@ -36,7 +36,8 @@ function Directory({nav,close}){
       <div className="menu-links">
         <a href="#compendium/Callings">Compare classes</a>
         <a href="#dashboard">Practice a D100 check</a>
-        <a href="#rules/23">Transfer to Foundry</a>
+        <a href="#rules/guide">Play guide</a>
+        <a href="#rules/guide/transfer">Transfer to Foundry</a>
       </div>
     </div>
   </dialog>

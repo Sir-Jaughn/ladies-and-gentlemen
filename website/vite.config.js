@@ -1,5 +1,5 @@
 import {defineConfig} from 'vite'
-import {copyFileSync,cpSync,existsSync,readFileSync} from 'node:fs'
+import {copyFileSync,mkdirSync,cpSync,existsSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 export default defineConfig({
  build:{rollupOptions:{output:{manualChunks(id){if(id.endsWith('/earth.mjs')||id.endsWith('/maps/period.mjs'))return 'chart';if(id.includes('/node_modules/'))return 'vendor'}}}},
@@ -18,5 +18,10 @@ export default defineConfig({
   const {version}=JSON.parse(readFileSync('../foundry-system/system.json','utf8'))
   const zip='../releases/Ladies-and-Gentlemen-Foundry-v'+version+'.zip'
   if(existsSync(zip))copyFileSync(zip,'dist/ladies-and-gentlemen.zip')
+  mkdirSync('dist/lng-salon',{recursive:true})
+  copyFileSync('../salon/module.json','dist/lng-salon/module.json')
+  const salon='../releases/Ladies-and-Gentlemen-Midnight-Salon-v'+version+'.zip'
+  if(existsSync(salon))copyFileSync(salon,'dist/lng-salon.zip')
+  else if(process.env.GITHUB_ACTIONS)throw Error('Missing Midnight Salon package')
  }}]
 })

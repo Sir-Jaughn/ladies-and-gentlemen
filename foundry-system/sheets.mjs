@@ -36,7 +36,7 @@ function bio(a){
  return '<h3 class="lg-rule">Attributes</h3><div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99,n)+'</div>').join('')+'</div>'+
  '<div class="lng-stat">'+Object.entries(measures).map(([k,n])=>'<div>'+n+'<strong>'+d[k]+'</strong></div>').join('')+'</div>'+
  '<h3 class="lg-rule">'+(a.type==='agent'?'Service record':'Identification')+'</h3><div class="lng-two">'+(a.type==='agent'?'<label>Branch<select data-office>'+options([['',s.group||'Choose a branch'],...branches.map(x=>[x.code,x.country+' · '+x.city])],s.bio.branch)+'</select></label>'+field('bio.department',s.bio.department,'Department')+field('bio.specialty',s.bio.specialty,'Specialty'):'')+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
- '<div class="lng-row lng-file-tools">'+b('book','Rulebook','book')+b('library','Compendium','book-open')+(a.type==='agent'?b('kit','Starter package','suitcase'):'')+b('export','Export JSON','download')+b('import','Import JSON','upload')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
+ '<div class="lng-row lng-file-tools">'+b('book','Rulebook','book')+b('library','Compendium','book-open')+(a.type==='agent'?b('kit','Starter package','suitcase'):'')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
 }
 function skillsTab(a){
  const s=a.system,suggested=recommendations(a)
@@ -103,7 +103,7 @@ function giftButton(a,k,p){
  return state.ready?button:button.replace('<button','<button disabled')
 }
 function magic(a){
- return `<p>Channeling ${a.system.skills.channel}% · Spend Focus on every attempt.</p>${Object.entries(powers).map(([k,p])=>`<article>${giftButton(a,k,p)}<p>${esc(p.desc)} ${esc(p.damage||'')}<br><small>${esc([p.distance,p.target,p.duration,p.cooldown?p.cooldown+' round cooldown':'',p.critical,p.backlash].filter(Boolean).join(' · '))}</small></p></article>`).join('')}<h3>Learned powers</h3>${inventory(a,'power')}${b('create','New power','plus','power')}`
+ return `<p>Channeling ${a.system.skills.channel}% · ${Object.keys(powers).filter(k=>powerStatus(a,k).ready).length} of ${Object.keys(powers).length} gifts ready · Spend Focus on every attempt.</p>${Object.entries(powers).map(([k,p])=>`<article>${giftButton(a,k,p)}<p>${esc(p.desc)} ${esc(p.damage||'')}<br><small>${esc([p.distance,p.target,p.duration,p.cooldown?p.cooldown+' round cooldown':'',p.critical,p.backlash].filter(Boolean).join(' · '))}</small></p></article>`).join('')}<h3>Learned powers</h3>${inventory(a,'power')}${b('create','New power','plus','power')}`
 }
 const setup={classes:['lng-window'],position:{width:860,height:750},window:{resizable:true},form:{submitOnChange:true,closeOnSubmit:false}}
 const parts={main:{template:ROOT+'sheet.hbs',scrollable:['.lng-scroll']}}
@@ -129,7 +129,13 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  <div>${this.isEditable&&a.isOwner?b('mode',this.editing?'Done':'Edit',this.editing?'check':'pen','','lng-mode'):''}${b('tab','Token settings','image','token','icon-only')}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
  <div class="lng-attrs">${track(a,'health','Hit points')}${track(a,'sanity',a.type==='entity'?'Stability':'Sanity')}${track(a,'focus','Focus')}</div>
  <div class="lng-tabs">${Object.entries(tabs).filter(([k])=>k!=='token').map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
- <div class="lng-scroll" data-section="${this.page}">${tabs[this.page][1](a)}</div></section>`
+ <div class="lng-scroll" data-section="${this.page}"><div class="lng-strip">
+ <span>${this.editing?'Editing':'Play view'}</span>
+ ${this.page==='bio'&&a.isOwner&&!a.isToken?b('export','Export JSON','download')+b('import','Import JSON','upload'):''}
+ ${this.page==='bio'&&a.isToken?'<small>Open the world Actor to transfer a dossier.</small>':''}
+ ${game.modules?.get?.('lng-salon')?.api?b('salon','Effects','wand-magic-sparkles'):''}
+ ${b('guide',({bio:'Play guide',skills:'Skill checks',inventory:'Combat guide',powers:'Spell guide',journal:'Leveling',token:'Token effects'})[this.page],'book-open',({bio:'roleplay',skills:'checks',inventory:'combat',powers:'spells',journal:'leveling',token:'salon'})[this.page])}</div>
+ ${tabs[this.page][1](a)}</div></section>`
  return ctx
  }
  async _processSubmitData(e,form,data,opts){
@@ -190,6 +196,8 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  async doAction(cmd,k){
  const a=this.actor
  if(cmd==='tab'){this.page=k;return this.render()}
+ if(cmd==='guide')return window.open(ROOT+'rulebook.html#rules/guide/'+encodeURIComponent(k),'_blank','noopener')
+ if(cmd==='salon')return game.modules?.get?.('lng-salon')?.api?.run('effects')
  if(cmd==='open')return a.items.get(k).sheet.render({force:true})
  if(!this.isEditable||!a.isOwner)return warn('You need permission to edit this sheet.')
  if(cmd==='mode'){this.editing=!this.editing;return this.render({force:true})}

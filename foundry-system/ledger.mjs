@@ -31,6 +31,7 @@ export function derive(s,items=[]){
 }
 export const thresholds=v=>[+v,Math.floor(v/2),Math.floor(v/5)]
 export const gifts={
+ lantern:['10 ft','Instant','A patch of floor',0,0],mending:['Touch','Instant','One conscious ally',1,0],silence:['15 ft','One round','One willing ally',1,1],malison:['30 ft','One round','One visible foe',2,1],
  tele:['30 ft','Instant','A loose object or willing subject',0,0],pulse:['30 ft','Instant','One visible target',1,0],echo:['Touch','Instant','One possession',0,0],sight:['30 ft','One scene','Self',0,0],ward:['Self','One round or one hit','Self',1,1],bind:['20 ft','One round','One visible entity',1,1]
 }
 export function giftData(data){

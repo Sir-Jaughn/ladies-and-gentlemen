@@ -1,0 +1,26 @@
+{
+  "id": "lng-salon",
+  "title": "Ladies & Gentlemen | The Midnight Salon",
+  "version": "0.8.0",
+  "description": "A GM-run blackjack, roulette and draw poker table with fictional chips. Animated token effects, reversible disguises and separate player and GM macro folders.",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "Jan Christopher Obregon"
+    }
+  ],
+  "esmodules": [
+    "salon.mjs"
+  ],
+  "styles": [
+    "salon.css"
+  ],
+  "url": "https://github.com/Sir-Jaughn/ladies-and-gentlemen",
+  "manifest": "https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon/module.json",
+  "download": "https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon.zip",
+  "readme": "https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/guide/salon"
+}

@@ -87,7 +87,7 @@ export function FieldDesk({roster,open,user,run,exportFile}){
   const [sampling,sample]=useState(false)
   const active=own.find(r=>r.id===pick)||file
   const choice=calls.includes(pick)?pick:calls[0]
-  const links=[['map/zones','Zone register','Branches'],['rules','Field manual','Book'],['case','Case files','folder'],['journal','Journal','quill']]
+  const links=[['map/zones','Zone register','Branches'],['rules/guide','Play guide','Book'],['rules','Field manual','Book'],['case','Case files','folder'],['journal','Journal','quill']]
   function onPick(value){
     if(active&&!sampling)remember(uid,own.find(r=>r.id===value))
     choose(value)

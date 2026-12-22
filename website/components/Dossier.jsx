@@ -14,6 +14,7 @@ const portrait=n=>paths[n][5]
 const art=(index,k='portrait')=>ROOT+'assets/'+k+'-'+index+'.png'
 const fields={background:'Personal history',motivation:'Motivation',fears:'Fears',people:'Relationships',experience:'Encounter with the Veil'}
 function Gifts({s,type}){
+ const [ready,filter]=useState(false)
  const actor={type,system:s},talent=talentFor(actor)
  return <>{talent&&<section><h3>{talent.name} · {s.calling}</h3>
   <p><b>{catalog[talent.skill].name} {talent.rating}%</b> · {talent.description}</p>
@@ -21,7 +22,9 @@ function Gifts({s,type}){
   <p>Passive · {talent.facts.Passive}</p></section>}
  {gifted(actor)&&<><h3>Gifts · {s.focus.value} / {s.focus.max} Focus</h3>
   <p>Roll Channeling to use a gift. Each attempt costs Focus, even on a failure.</p>
-  {Object.entries(powers).map(([k,p])=>{
+  <div className="bar"><button aria-pressed={ready} onClick={()=>filter(!ready)}>{ready?'Show all gifts':'Ready to cast'}</button><a href="#rules/guide/spells" target="_blank">Spell guide ↗</a></div>
+  {ready&&!Object.keys(powers).some(k=>powerStatus(actor,k).ready)&&<p>No gift is ready. Show all gifts to check costs and cooldowns.</p>}
+  {Object.entries(powers).filter(([k])=>!ready||powerStatus(actor,k).ready).map(([k,p])=>{
    const state=powerStatus(actor,k)
    return <details key={k}><summary>{p.name} · {p.cost} Focus · {state.reason||'Channeling '+state.target+'%'}</summary>
     <p>{p.desc} {p.target} · {p.duration} · {p.distance}</p>
@@ -147,6 +150,8 @@ const equipment={weapon:{skill:'firearms',damage:'1d8',capacity:6,reserve:18,amm
 export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,duplicate,manager}){
  const [editing,setEdit]=useState(false),[card,showCard]=useState(false)
  const [practice,train]=useState(null)
+ const [pack,find]=useState(''),[kind,setKind]=useState('')
+ const matchItem=i=>(!kind||kind===i.type||kind==='favorite'&&i.system.favorite)&&[i.name,i.system.skill,i.system.desc].join(' ').toLowerCase().includes(pack.trim().toLowerCase())
  const [tab,T]=useState(row.addedIndex==null?'Overview':'Inventory'),[search,Q]=useState(''),[cat,C]=useState('All')
  const c=row.sheet,s=c.system
  const changed=()=>update({...row,sheet:{...c}})
@@ -186,12 +191,18 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  <button onClick={action(duplicate)}>Duplicate</button><button onClick={action(()=>window.print())}>Print</button>
  {restore&&<button onClick={action(restore)}>Revisions</button>}
  </div></details></div></div>
- <details><summary>How to bring this sheet into Foundry VTT</summary>
+ <details className="lng-transfer"><summary>Transfer between the website and Foundry VTT</summary>
+ <p>From Foundry, use Export JSON on the world Actor. On the website choose My Dossiers → Import JSON. Compare the saved and incoming versions, then open a copy or review the changes.</p>
  <p>Save the sheet, then choose Export JSON. In Foundry, open an owned {roles[c.type]} Actor in the world directory. Under Dossier, choose Import JSON and review the changes before replacing the sheet. The file includes your notes. Keep it private.</p>
- <a target="_blank" href="#rules/23">Foundry transfer guide ↗</a></details>
+ <a target="_blank" href="#rules/guide/transfer">Foundry transfer guide ↗</a></details>
  <div className="tracks">{Object.entries(trackNames).map(([k,n])=><div key={k} className={k}>{field(s[k],'value',<span className="lg-stat-title"><i className="lg-mark" aria-hidden="true"/>{n}</span>,0,s[k].max)}{field(s[k],'max','Max',1,999,1,n+' maximum')}<meter aria-label={n} value={s[k].value} max={s[k].max}/></div>)}</div>
  <div className="bar tabs">{tabs.map(t=><button aria-pressed={tab===t} className={tab===t?'active':''} key={t} onClick={()=>T(t)}>{t}</button>)}</div>
 
+ <div className="lng-strip">
+ <span>{editing?'Editing':dirty?'Reviewing changes':'Play view'}</span>
+ <button onClick={()=>{T('Skills');Q('');C('Marked')}}>{Object.values(s.trained||{}).filter(Boolean).length} marked</button>
+ <button onClick={()=>{T('Inventory');find('');setKind('')}}>{c.items.length} items</button>
+ <a href={'#rules/guide/'+({Overview:'roleplay',Skills:'checks',Inventory:'combat',Abilities:'spells',Journal:'leveling',Token:'salon'})[tab]} target="_blank">{({Overview:'Roleplay',Skills:'Checks',Inventory:'Combat',Abilities:'Spells',Journal:'Advancement',Token:'Token effects'})[tab]} ↗</a></div>
  {tab==='Overview'&&<><h3 className="lg-rule">Personal details</h3><div className="fields personal">{field(c,'name','Name')}{c.type==='agent'&&field(s,'calling','Calling',calls)}{editing?<Branch value={s.bio.branch} change={v=>{s.group=byCode[v]?profile(byCode[v]).alias:'';edit(s.bio,'branch',v)}}/>:<div className="view-value"><span>Branch</span><output>{byCode[s.bio.branch]?.city||s.group||'Unassigned'}</output></div>}{field(s.bio,'department','Department')}{field(s.bio,'specialty','Specialization')}{field(s,'condition','Conditions')}{field(s,'occupation','Occupation')}{field(s,'group','Affiliation')}{field(s,'feature','Badge or weakness')}{Object.entries(identity).map(([k,n])=>field(s.bio,k,n))}</div>
  {editing&&user&&(!row.owner||user.id===row.owner)&&<label>Share this entire dossier with the campaign GM<select value={row.campaign||''} onChange={e=>update({...row,campaign:e.target.value||null})}><option value="">Personal only</option>{campaigns.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
  <h3>Characteristics</h3><div className="fields">{Object.entries(traits).map(([k,n])=><div className="pair" key={k}>{check(k,n,s[k])}{field(s,k,k.toUpperCase(),1,99,1)}</div>)}</div>
@@ -205,7 +216,9 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  {thresholds(v).slice(1).map((t,j)=><span key={j}>{t}%</span>)}
  {['favorites','trained'].map((g,j)=><button key={g} className="skill-toggle" aria-label={(j?'Mark ':'Favorite ')+n} title={j?'Mark for advancement':'Pin to favorites'} aria-pressed={!!s[g][k]} onClick={()=>edit(s[g],k,!s[g][k])}>{j?'✓':'★'}</button>)}</div>)}
  <p>Pin a skill for quick access. Mark it for review after a case.</p></>}
-  {tab==='Inventory'&&<><details><summary>Signature weapon</summary><div className="fields">{field(s,'weapon','Name')}{field(s,'attack','Skill',Object.keys(catalog))}{Object.entries(equipment.weapon).filter(([k])=>!['equipped','skill'].includes(k)).map(([k,v])=>field(s,k,k,v))}</div></details>{editing&&<><label>Add from the compendium<select value="" onChange={e=>{c.items.push(itemFor(e.target.value));changed()}}><option disabled value="">Choose equipment</option>{Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=><option key={k} value={k}>{g.name}{g.system.relic?' · '+relicOf(g.system).order:''}</option>)}</select></label><div className="bar">{['gear','weapon','power'].map(type=><button key={type} onClick={()=>{c.items.push({name:'New '+type,type,img:'',system:{...equipment[type]}});changed()}}>Add {type}</button>)}</div></>}{!c.items.length&&<p>Your pack is empty. Choose Edit sheet to add equipment.</p>}{c.items.map(({type,system:d},i)=><details key={i} open={row.addedIndex===i||undefined}><summary title={d.desc}>{c.items[i].name} · {relicOf(d)?relicOf(d).order+' Weapon':type}</summary>
+  {tab==='Inventory'&&<><details><summary>Signature weapon</summary><div className="fields">{field(s,'weapon','Name')}{field(s,'attack','Skill',Object.keys(catalog))}{Object.entries(equipment.weapon).filter(([k])=>!['equipped','skill'].includes(k)).map(([k,v])=>field(s,k,k,v))}</div></details>{editing&&<><label>Add from the compendium<select value="" onChange={e=>{find('');setKind('');c.items.push(itemFor(e.target.value));changed()}}><option disabled value="">Choose equipment</option>{Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=><option key={k} value={k}>{g.name}{g.system.relic?' · '+relicOf(g.system).order:''}</option>)}</select></label><div className="bar">{['gear','weapon','power'].map(type=><button key={type} onClick={()=>{find('');setKind('');c.items.push({name:'New '+type,type,img:'',system:{...equipment[type]}});changed()}}>Add {type}</button>)}</div></>}{!c.items.length&&<p>Your pack is empty. Choose Edit sheet to add equipment.</p>}{c.items.length>0&&<div className="lng-pack-filter"><input type="search" value={pack} aria-label="Search inventory" placeholder="Search your inventory" onChange={e=>find(e.target.value)}/><select aria-label="Filter inventory" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All items</option><option value="weapon">Weapons</option><option value="gear">Gear</option><option value="power">Powers</option><option value="favorite">Favorites</option></select><button type="button" onClick={()=>{find('');setKind('')}}>Clear</button></div>}
+ {c.items.length>0&&!c.items.some(matchItem)&&<p role="status">No matching items. Clear the filter to see your full pack.</p>}
+ {c.items.map(({type,system:d},i)=>matchItem(c.items[i])&&<details key={i} open={row.addedIndex===i||undefined}><summary title={d.desc}>{c.items[i].name} · {relicOf(d)?relicOf(d).order+' Weapon':type}</summary>
  {relicOf(d)&&<RelicNotes {...{c,d,train}}/>}
  {editing?<><div className="fields">{field(c.items[i],'name','Name')}{field(c.items[i],'img','Item image path')}{Object.entries(equipment[type]).filter(([k])=>!(d.relic==='regulators'&&k==='capacity')).map(([k,v])=>field(d,k,d.relic==='regulators'&&k==='ammo'?'Mother · loaded':k,k==='skill'?Object.keys(catalog):k==='difficulty'?[1,2,5]:v,d.relic==='regulators'&&k==='ammo'?7:999))}
  {d.relic==='regulators'&&field(d,'partnerAmmo','Father · loaded',7,7)}

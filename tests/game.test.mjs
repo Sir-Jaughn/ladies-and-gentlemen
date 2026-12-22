@@ -1,5 +1,6 @@
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
+import './salon.test.mjs'
 import {relics,relicRule,loaded,ammoPatch,formPatch,formOf} from '../foundry-system/relics.mjs'
 import {activeFile,example,practiceSkills,practiceRoll} from '../website/services/desk.mjs'
 import {readFileSync,statSync} from 'node:fs'
@@ -53,7 +54,7 @@ test('legacy fields, skill IDs, images, inventory and schema',()=>{
  assert.equal(c.system.skills.ritual,15)
  assert.deepEqual(character(JSON.parse(JSON.stringify(c))),c)
  assert.throws(()=>character({...old,schema:9}))
- assert.equal(Object.keys(powers).length,6)
+ assert.equal(Object.keys(powers).length,10)
  assert.ok(Object.keys(catalog).length>90)
 })
 test('shots, reactions, injuries and sanity',()=>{

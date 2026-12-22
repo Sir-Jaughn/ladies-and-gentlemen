@@ -71,7 +71,7 @@ const original=[
 'Check against current Sanity, capped at 99. The GM chooses separate losses for success and failure. A check at 42 with losses 0/5 and a roll of 63 leaves 37. Use Psychology for private GM checks, recovery and the confidential event history.',
 'House · Positive loss brings Fear, 5 or more temporary insanity, 10 or more indefinite insanity and reaching zero a breakdown. The GM may substitute panic, trauma, a phobia, mania, hallucinations, corruption or supernatural influence. Agree on the fictional symptom. Apply one penalty when its trigger matters. A safe conversation ends temporary panic. A recovery scene and a successful Psychology check restore 1 Sanity and allow review of a lasting condition.'],
 ['Mediums and Supernatural Powers',
-'Mediums and Entities may channel. A plain skill check spends nothing. Select an ability to spend its Focus on the attempt even when the roll fails. Use Channeling at Regular for the six standard gifts. The GM verifies targets, movement, clues and damage. A ward protects the caster. Track Binding Thread on the caster and name the bound subject.',
+'Mediums and Entities may channel. A plain skill check spends nothing. Select an ability to spend its Focus on the attempt even when the roll fails. Use Channeling at Regular for the ten standard gifts. The GM verifies targets, movement, clues and damage. A ward protects the caster. Track Binding Thread on the caster and name the bound subject.',
 ...Object.values(powers).map(p=>p.name+' · '+p.cost+' Focus · '+p.desc+(p.cooldown?' House cooldown until the next round.':'')),
 'House · A successful critical with a standard gift refunds 1 Focus. A fumble also costs 1 Sanity. Custom powers may require a higher difficulty and a Sanity cost on every attempt. Resolve their written consequences with the GM. Clear scene effects manually.'],
 ['Rituals and Forbidden Knowledge',
@@ -137,6 +137,8 @@ const sections=[
  ],
  [
   "Understanding the Game",
+  "Roleplay starts with a choice. State what matters to your Agent, what they try and what they risk. First-person dialogue and third-person description work equally well. Offer another player a chance to change the plan.",
+  "Example · My Agent leaves the witness by the fire and brings warm tea. I want her to trust us enough to describe the voice. The GM offers a free detail, then calls for Charm if the Agent asks for the key.",
   "Describe an intention and how you act. The GM sets stakes and difficulty. If success is certain, continue the story. Otherwise compare a D100 result with the relevant skill.",
   "Example · You hold the guest register to the light. You can read the name freely. Spot Hidden might reveal who wrote over it. A failure costs time while the ink fades."
  ],
@@ -204,6 +206,8 @@ const sections=[
  ],
  [
   "Mediums and Supernatural Powers",
+  "The Midnight issue adds four gifts. Lantern of Salt costs 1 Focus to reveal a crossing. White Thread costs 2 to help a conscious ally. Hush of Velvet costs 2 to silence an ally. Black Glass Hex costs 3 to hinder a foe. Open Abilities in the Compendium for range, resistance, duration and cooldown.",
+  "Example · A Medium with 5 Focus casts White Thread. Channeling 55 beats a roll of 34. The Medium now has 3 Focus and the GM restores 2 HP to the ally, up to their maximum. Mark the wound so the same spell cannot help it again.",
   21
  ],
  [
@@ -217,6 +221,8 @@ const sections=[
  ],
  [
   "Character Advancement",
+  "Leveling happens through individual skills. There is no automatic character level, XP payout or increase to every score. Agree with the GM whether your table uses skill marks before play.",
+  "Example · Research 55 was marked once. At the debrief a 72 exceeds 55. A 4 on the improvement die gives Research 59. Clear the mark. On 55 or below the score would stay at 55 and the mark would still clear.",
   24
  ],
  [
@@ -241,6 +247,8 @@ const sections=[
  ],
  [
   "Foundry VTT Instructions",
+  "The optional Midnight Salon adds three games and animated token effects. Install it under Add-on Modules, enable it in the world and press Shift + G. The GM can install the Players and GM only shortcuts under Ladies & Gentlemen in the Macro Directory.",
+  "The dealer takes a seat, chooses a game and waits for bets before dealing. Reset refunds open bets. Effects are visual cues. Restore transformed tokens before turning off the module.",
   28,
   29
  ],
