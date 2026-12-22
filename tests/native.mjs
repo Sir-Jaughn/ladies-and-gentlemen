@@ -78,7 +78,9 @@ const system = new foundry.packages.BaseSystem(manifest);
 const salonManifest=JSON.parse(readFileSync(new URL('../salon/module.json',import.meta.url),'utf8'))
 const addon=new foundry.packages.BaseModule(salonManifest,{strict:true})
 assert.equal(addon.id,'lng-salon')
-assert.equal(addon.version,system.version)
+assert.equal(addon.version,salonManifest.version)
+const {effects,image}=await import('../salon/effects.mjs')
+for(const [,icon] of Object.values(effects))assert(existsSync(join(app,'public',image(icon))),image(icon))
 console.log("Loaded v14 module manifest",addon.id,addon.version)
 game.system=system
 game.model={...manifest.documentTypes,JournalEntryPage:{text:{}},Combatant:{base:{}}}

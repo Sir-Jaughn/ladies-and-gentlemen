@@ -1,5 +1,6 @@
 import {games,wheel,color,stakes,cardName,total,poker} from "./table.mjs";
-import {effects,exclusive,image} from "./effects.mjs";
+import {effects,image,sceneWide} from "./effects.mjs";
+import {schools} from "./arts.mjs";
 const escape=s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const btn=(act,label,attrs="")=>`<button type="button" data-action="${act}" ${attrs}>${label}</button>`;
 const primary='class="lng-gold"';
@@ -74,15 +75,26 @@ export function tableView(t,user,canDeal,canClaim,privateCards){
    }).join("")}</div>
    <p class="lng-notes">${rule[t.game]} <em>Fictional chips only. No character funds are used.</em></p>`;
 }
-export function palette(gm){
-  return `<p class="lng-notes">Select your token, then target a visible token for a strike or ritual. With no target, the effect plays on you. Forms affect only the selected token. Restore before disabling the module.</p>`+
-  ["Strike","Ritual","Form","Director"].filter(k=>k!=="Director"||gm).map(category=>
-    `<h3>${category==="Director"?"Director · GM only":category}</h3><div class="lng-cues">${Object.entries(effects).filter(([,v])=>v[3]===category).map(([k,[title,icon]])=>
-      btn("fx",`<img alt="" src="${image(icon)}">${title}`,`data-key="${k}"`)).join("")}</div>`
-  ).join("")+`<p class="lng-notes">Visuals only. Resolve hits, healing and Focus on the sheet. ${gm?"Eclipse and Clear affect this scene. Open a rift plays on a selected token.":""}</p>`;
+export function palette(gm,choice="step"){
+  const groups=[...schools,"Strike","Ritual","Form",...(gm?["Director"]:[])];
+  if(!Object.hasOwn(effects,choice)||!groups.includes(effects[choice][3]))choice="step";
+  const [name,,,family,,hint]=effects[choice],wide=sceneWide(choice);
+  const form=family==="Form"||choice==="beast";
+  const how=wide?"Affects everyone viewing this scene.":form?"Changes your selected token’s art. Use Restore form before disabling the module.":choice==="rift"?"Select the token to surround with a rift.":"Select your token. Aim at a visible target or leave it untargeted to play on yourself.";
+  const go=choice==="clear"?"Clear scene effects":form?name:wide?"Play for everyone":"Play on scene";
+  return `<div class="lng-families" role="group" aria-label="Effect category">${groups.map(group=>
+    btn("family",group==="Director"?"GM only":group,`data-family="${group}" aria-pressed="${group===family}"`)).join("")}</div>
+    <div class="lng-cues" role="group" aria-label="Choose an effect to preview">${Object.entries(effects).filter(([,a])=>a[3]===family).map(([k,[title,icon]])=>
+      btn("preview",`<img alt="" src="${image(icon)}">${title}`,`data-key="${k}" aria-pressed="${k===choice}"`)).join("")}</div>
+    <section class="lng-demo" aria-label="Private preview">
+      <div class="lng-demo-title"><strong>${name}</strong>${choice==="clear"?"":btn("sample","↻ Replay preview")}</div>
+      ${choice==="clear"?"":`<canvas width="864" height="288" role="img" aria-label="${name} preview"></canvas>`}
+      <p class="lng-notes" aria-live="polite">${hint||({clear:"Stop current animations. Token art stays as it is.",restore:"Return to the saved appearance.",wolf:"Change into a wolf.",beast:"Change into a moon beast."})[choice]||"Visual only. Resolve game mechanics on the sheet."}</p>
+    </section>
+    <div class="lng-play">${btn("fx",go,`data-key="${choice}" ${primary}`)}<p class="lng-notes">${how}</p></div>`;
 }
 export function kit(gm){
-  return `<h2>At the table</h2><p>Use Shift + G to open the Salon. Choose Effects to cast from your selected token. Drag installed macros from the Macro Directory to your hotbar.</p>
+  return `<h2>At the table</h2><p>Shift + X opens a private preview. Choose Play on scene to share the effect. Shift + G opens the Salon. Drag installed macros from the Macro Directory to your hotbar.</p>
   ${gm?`<h3>Curator · GM only</h3><p>Create or refresh two folders under Ladies &amp; Gentlemen. Only the GM folder contains dealer commands and scene-wide effects. Existing unrelated macros are left alone.</p>${btn("install","Install or refresh macros",primary)}
     <p>Take the dealer seat in Table. Choose a game before anyone bets. Deal after the guests are ready. A missing player can be stood or held by the dealer. Reset returns pending bets. Closing the table clears the session’s chip stacks.</p>`:"<p>The GM installs the player folder. The Effects tab works even without hotbar shortcuts.</p>"}
   <h3>Player etiquette</h3><p>Click one chip to set your total stake. You can replace or return it until the deal. Each guest starts with 500 chips. Poker cards arrive by GM whisper. Other guests see card backs until showdown.</p>

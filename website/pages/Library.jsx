@@ -3,6 +3,8 @@ import {calls,paths,career,professions} from '../../foundry-system/library.mjs'
 import {roles} from '../../foundry-system/rules.mjs'
 import {catalog} from '../../foundry-system/ledger.mjs'
 import manifest from '../../foundry-system/system.json'
+import addon from '../../salon/module.json'
+import {EffectPreview} from '../components/EffectPreview.jsx'
 import portal from '../package.json'
 export const version=portal.version
 import React,{useState,useRef} from 'react'
@@ -106,14 +108,18 @@ function SalonInstall(){
    catch{field.current.select();setMessage('Select Copy to copy the module link.')}
  }
  return <div className="install-manifest lng-addon">
-   <small>Optional add-on · v{manifest.version}</small><h2>Midnight Salon</h2>
-   <p>Run blackjack, roulette and draw poker with fictional chips. Animate token effects from separate player and GM macro folders.</p>
-   <p>Open <b>Add-on Modules → Install Module</b> in Setup. Paste the module link below, then enable the Salon in your world.</p>
+   <small>Optional module · v{addon.version}</small><h2>Midnight Salon &amp; Token Effects</h2>
+   <p><b>Shift + X</b> opens token effects. <b>Shift + G</b> opens the card tables, roulette and macro installer.</p>
+   <p>In Foundry Setup, open <b>Add-on Modules → Install Module</b>. Paste this manifest URL and install. In your world, enable <b>Midnight Salon</b> under <b>Manage Modules</b> and reload.</p>
    <div className="copy-row"><input readOnly ref={field} aria-label="Midnight Salon manifest URL" value={link} onFocus={e=>e.target.select()}/><button className="gold" onClick={copy}>Copy module link</button></div>
    <div role="status">{message}</div>
-   <div className="bar"><a className="btn install-zip" href={site+'lng-salon.zip'} download><Mark name="import"/>Download module ZIP</a>
-   <a href="#rules/guide/salon">Dealer & effects guide →</a></div>
-   <details><summary>Manual installation and first launch</summary><p>Close Foundry and extract the ZIP to <code>Data/modules/lng-salon</code>. Keep module.json directly in that folder. Enable the module in Manage Modules. Press Shift + G, choose Macros &amp; rules, then install the shortcuts as GM.</p></details>
+   <div className="bar"><a className="btn install-zip" href={site+'lng-salon.zip'} download="lng-salon.zip"><Mark name="import"/>Download module ZIP</a>
+   <button type="button" className="btn install-zip" onClick={()=>document.getElementById('effect-stage')?.focus()}>Try effects ↓</button></div>
+   <details><summary>Missing from Foundry? Check the folder</summary>
+      <p>Close Foundry. Open <code>Data/modules</code> in your Foundry user data. If you see <code>Ladies-and-Gentlemen-Midnight-Salon-v0.8.0</code>, rename it to <code>lng-salon</code> if that folder does not already exist. Reopen Setup and update the module.</p>
+      <p>For a manual install, extract the files into one <code>lng-salon</code> folder. The file path must end in <code>Data/modules/lng-salon/module.json</code>. Avoid a second folder inside it.</p>
+      <p>As GM, press Shift + G and choose <b>Macros &amp; rules → Install or refresh macros</b>. You can also use Effects without macros.</p>
+   </details>
  </div>
 }
 function Downloads(){
@@ -124,7 +130,7 @@ function Downloads(){
     try{await navigator.clipboard.writeText(url);setStatus('Manifest link copied.')}
     catch{manifestField.current.select();setStatus('Link selected. Use your device’s Copy command.')}
   }
-  return <section className="install">
+  return <section className="install lng-downloads">
     <div className="install-manifest">
       <small>Game system · v{manifest.version}</small><h2>Foundry VTT 14</h2>
       <p>In Foundry Setup, open <b>Game Systems</b> and choose <b>Install System</b>. Paste this link into the manifest field.</p>
@@ -137,6 +143,7 @@ function Downloads(){
       </details>
     </div>
     <SalonInstall/>
+    <EffectPreview/>
     <div className="install-files"><small>Library</small>
       <a href="#rules/guide">Play guide <Mark name="arrow"/></a>
       <a href="#rules/guide/salon">Run the Salon <Mark name="arrow"/></a>
@@ -153,7 +160,7 @@ export function Reference({page}){
  const library={
  archive:[['Blackwood','The private line to town has been disconnected for twenty years. On wet nights the receiver still rings.'],['Ladies & Gentlemen','Established in 1932, the inn offers meals, shelter and confidential assistance to guests with inexplicable problems.'],['The Agency','Agents keep their trade and travel under their own names. A stopped watch is the only credential the night staff will ask to see.'],['The Veil','Supernatural traces persist in objects long after their owners are gone. Mediums risk their own memories to read them.']],
  case:[['The Thirteenth Chime','Starter case · Locate a vanished guest. Begin at the foyer clock. Find a witness, identify what changed at midnight and return the guest before the next chime.']],
- news:[['0.8.0 · The Midnight Salon','The optional Foundry module adds three GM-run table games and token effects for players and GMs. Find both manifests in Downloads. Visit the play guide for worked examples, then explore twelve new weapons and four Medium gifts. Character transfers still use schema 1.'],['0.7.3 · The Reliquary','Ten Holy and Unholy weapons have joined the Compendium. Choose Weapons to inspect them, rehearse a required check from Inventory or take an Agent to Foundry to change forms and invoke a relic.'],['0.7.2 · The Agent’s Desk','Try all six classes on the dashboard or roll your own skills with Foundry’s D100 rules. Review JSON before importing and keep both copies when a file matches an existing dossier. Search by city, country or zone to find a branch. This website update works with Foundry system 0.7.1.'],['0.7.1 · Zone register','Find the Vyer Priests on Elba, look up the sanctuaries of Latvia and Nepal, and check four Critical Zones in the World Atlas. The Locations compendium and chapter 20 explain both designations.'],['0.7.0 · The Grand Registry','Six chapters now guide you through your first Agent. Carry a printable service card, record advancement and relationships, and review your kit in the illustrated catalogue. Open the Foundry desk to set shortcuts and adjust the dashboard. Back up your world before updating.'],['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
+ news:[['0.9.0 · Token effects','Try twenty new abilities and two GM scene effects in Downloads. Install the optional Midnight Salon module in Foundry 14, enable it in your world and press Shift + X. The game system remains at 0.8.0.'],['0.8.0 · The Midnight Salon','The optional Foundry module adds three GM-run table games and token effects for players and GMs. Find both manifests in Downloads. Visit the play guide for worked examples, then explore twelve new weapons and four Medium gifts. Character transfers still use schema 1.'],['0.7.3 · The Reliquary','Ten Holy and Unholy weapons have joined the Compendium. Choose Weapons to inspect them, rehearse a required check from Inventory or take an Agent to Foundry to change forms and invoke a relic.'],['0.7.2 · The Agent’s Desk','Try all six classes on the dashboard or roll your own skills with Foundry’s D100 rules. Review JSON before importing and keep both copies when a file matches an existing dossier. Search by city, country or zone to find a branch. This website update works with Foundry system 0.7.1.'],['0.7.1 · Zone register','Find the Vyer Priests on Elba, look up the sanctuaries of Latvia and Nepal, and check four Critical Zones in the World Atlas. The Locations compendium and chapter 20 explain both designations.'],['0.7.0 · The Grand Registry','Six chapters now guide you through your first Agent. Carry a printable service card, record advancement and relationships, and review your kit in the illustrated catalogue. Open the Foundry desk to set shortcuts and adjust the dashboard. Back up your world before updating.'],['0.6.0 · The Blackwood Register','Explore all six classes on the home page. See a talent and two starting skill ratings before opening a dossier. Use Explore to find the full directory, or press Ctrl+K to search. Find a saved Agent in My Dossiers and export the file straight to Foundry JSON. Existing Agents keep their ratings and equipment.'],['0.5.0 · Agent training','Search and swap skills while creating your Agent. Practice checks in the rulebook. Follow links between classes, skills and gifts. In Foundry, review imports, pin checks and roll a talent from Abilities. Back up your world before updating.'],['0.4.0 · International Register','A searchable atlas, guided dossiers and a shared encyclopedia. Attack from Inventory in Foundry. Back up your world before updating.'],['0.3.0 · The Blackwood Register','Linked artwork, nine traits, expanded skills, injuries, confidential GM checks, a 30-chapter manual and a companion portal. Existing resources remain unchanged on load.'],['0.2.0 · The exchange','Quick and Tactical attacks, rapid pairs, counters and GM resolution.'],['0.1.0 · Opening night','The inn, starter case, four actor types, Medium gifts and a movable dashboard.']]}
  if(page==='downloads')return <Downloads/>
  if(page==='bulletin')return <article className="press-room opening-edition">
   <div className="newshead"><small>Blackwood · October 1932 · No. 1</small><h2>The Blackwood Gazette</h2></div>

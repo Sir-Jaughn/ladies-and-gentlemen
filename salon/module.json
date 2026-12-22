@@ -1,8 +1,8 @@
 {
   "id": "lng-salon",
-  "title": "Ladies & Gentlemen | The Midnight Salon",
-  "version": "0.8.0",
-  "description": "A GM-run blackjack, roulette and draw poker table with fictional chips. Animated token effects, reversible disguises and separate player and GM macro folders.",
+  "title": "Ladies & Gentlemen | Midnight Salon & Token Effects",
+  "version": "0.9.0",
+  "description": "Open Effects with Shift + X to preview Shadow, Vampire, Priest and Gunslinger animations. Shift + G opens the GM-led salon, fictional chips and player or GM macros.",
   "compatibility": {
     "minimum": "14",
     "verified": "14",

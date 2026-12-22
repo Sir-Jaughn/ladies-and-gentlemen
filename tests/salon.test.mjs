@@ -2,7 +2,10 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {move,projection,openTable,total,poker,color,wheel,rouletteWin} from "../salon/table.mjs";
-import {effects,exclusive} from "../salon/effects.mjs";
+import {schools,arts} from "../salon/arts.mjs";
+import {drawSample} from "../salon/preview.mjs";
+import {palette} from "../salon/views.mjs";
+import {effects,exclusive,duration,sceneWide,still} from "../salon/effects.mjs";
 import {midnightArms,itemFor,bookGroups} from "../foundry-system/library.mjs";
 import {character,defaults} from "../foundry-system/ledger.mjs";
 import {powers,powerStatus} from "../foundry-system/rules.mjs";
@@ -94,7 +97,44 @@ test("Midnight equipment and gifts work with the existing schema 1 format",()=>{
   }
   const pkg=JSON.parse(readFileSync(new URL("../salon/module.json",import.meta.url)));
   assert.equal(pkg.id,"lng-salon");
-  assert.equal(pkg.version,JSON.parse(readFileSync(new URL("../foundry-system/system.json",import.meta.url))).version);
+  assert.equal(pkg.version,"0.9.0");
+  assert.equal(pkg.download.split("/").at(-1),pkg.id+".zip");
+  assert(pkg.manifest.endsWith("/lng-salon/module.json"));
   assert(exclusive("eclipse")&&exclusive("rift")&&exclusive("beast")&&exclusive("clear"));
-  assert.equal(Object.keys(effects).length,16);
+  assert.equal(Object.keys(effects).length,38);
+});
+
+test("Each style offers five player previews. Only the GM can direct scene effects",()=>{
+  assert.equal(Object.keys(arts).length,22);
+  for(const name of schools){
+    const keys=Object.keys(arts).filter(k=>arts[k][3]===name);
+    assert.equal(keys.length,5);
+    for(const key of keys){
+      assert(!exclusive(key)&&!sceneWide(key));assert(duration(key)>800);
+      assert(palette(false,key).includes('data-key="'+key+'" aria-pressed="true"'));
+    }
+  }
+  for(const key of ["requiem","bloodmoon"]){
+    assert(exclusive(key)&&sceneWide(key));
+    assert(!palette(false,key).includes(key));
+    assert(palette(true,key).includes('data-key="'+key+'"'));
+  }
+});
+test("Every private preview draws finite geometry and balances the canvas stack",()=>{
+  let depth=0,draws=0;
+  const g=new Proxy({canvas:{width:864,height:288},save(){depth++},restore(){assert(depth>0);depth--}},{
+    get(obj,key){
+      return obj[key]??((...args)=>{
+        for(const a of args)if(typeof a==="number")assert(Number.isFinite(a),String(key));
+        if(key==="arc"||key==="ellipse")assert(args[2]>=0);
+        if(key==="fill"||key==="stroke")draws++;
+        if(String(key).endsWith("Gradient"))return {addColorStop(){}};
+      });
+    }
+  });
+  for(const key of Object.keys(effects).filter(k=>k!=="clear")){
+    for(const t of [0,.08,.22,.35,still(key),.7,.88,.98,1]){
+      draws=0;drawSample(g,key,t);assert.equal(depth,0,key);assert(draws>0,key);
+    }
+  }
 });

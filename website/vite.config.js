@@ -20,7 +20,7 @@ export default defineConfig({
   if(existsSync(zip))copyFileSync(zip,'dist/ladies-and-gentlemen.zip')
   mkdirSync('dist/lng-salon',{recursive:true})
   copyFileSync('../salon/module.json','dist/lng-salon/module.json')
-  const salon='../releases/Ladies-and-Gentlemen-Midnight-Salon-v'+version+'.zip'
+  const salon='../releases/lng-salon.zip'
   if(existsSync(salon))copyFileSync(salon,'dist/lng-salon.zip')
   else if(process.env.GITHUB_ACTIONS)throw Error('Missing Midnight Salon package')
  }}]

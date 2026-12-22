@@ -1,7 +1,9 @@
+import {arts,renderArt} from "./arts.mjs";
 export const ID="lng-salon";
 const wolf="icons/creatures/mammals/wolf-shadow-black.webp";
 const moon="icons/creatures/abilities/wolf-howl-moon-purple.webp";
 export const effects={
+  ...arts,
   bullet:["Bullet trail","icons/weapons/guns/gun-pistol-brass.webp","#ffc36b","Strike"],
   sword:["Sword arc","icons/skills/melee/strike-sword-slashing-red.webp","#d9eeff","Strike"],
   claw:["Claw rake","icons/skills/melee/strike-slashes-red.webp","#ff624d","Strike"],
@@ -23,11 +25,13 @@ export const image=icon=>icon.includes("/")?icon:"icons/svg/"+icon+".svg";
 const forms={wolf,beast:moon};
 export const exclusive=k=>effects[k]?.[3]==="Director";
 const transforming=k=>Object.hasOwn(forms,k)||k==="restore";
-const sceneWide=k=>k==="eclipse"||k==="clear";
+export const sceneWide=k=>["bloodmoon","requiem","eclipse","clear"].includes(k);
+export const duration=k=>effects[k][4]??(k==="bullet"?560:k==="eclipse"?3000:effects[k][3]==="Strike"?820:1900);
+export const still=k=>({step:.47,flock:.58,lance:.42,quickdraw:.26,volley:.43,ricochet:.36,deadeye:.64,scatter:.28,bullet:.36,bloodmoon:.43})[k]??.52;
 const owns=(token,user)=>user.isGM||!!token?.actor?.testUserPermission(user,"OWNER");
 export async function cast(k){
-  if(!Object.hasOwn(effects,k)||exclusive(k)&&!game.user.isGM)throw Error("GM effect only.");
-  if(!canvas?.ready)throw Error("View a scene first.");
+  if(typeof k!=="string"||!Object.hasOwn(effects,k)||exclusive(k)&&!game.user.isGM)throw Error("GM effect only.");
+  if(!globalThis.canvas?.ready)throw Error("View a scene first.");
   const src=canvas.tokens.controlled[0];
   if(!sceneWide(k)&&(!src||!owns(src,game.user)))throw Error("Select a token you own.");
   const dest=transforming(k)||k==="rift"?src:[...game.user.targets][0]||src;
@@ -43,6 +47,7 @@ export async function cast(k){
   }
   const event={k,scene:canvas.scene.id,source:sceneWide(k)?null:src.id,target:sceneWide(k)?null:dest.id,id:foundry.utils.randomID()};
   await game.user.setFlag(ID,"cue",JSON.stringify(event));
+  receive(game.user,event);
 }
 let layer,frame;
 const playing=[],recent=new Map();
@@ -50,7 +55,7 @@ export function stop(){
   playing.length=0; cancelAnimationFrame(frame);layer?.remove();layer=null;
 }
 export function receive(user,event){
-  if(!canvas?.ready||canvas.scene.id!==event?.scene||!Object.hasOwn(effects,event.k))return;
+  if(!globalThis.canvas?.ready||canvas.scene.id!==event?.scene||typeof event?.k!=="string"||!Object.hasOwn(effects,event.k))return;
   const k=event.k,now=performance.now();
   if(exclusive(k)&&!user.isGM)return;
   if(k==="clear"){stop();return;}
@@ -61,7 +66,7 @@ export function receive(user,event){
   recent.set(user.id,{id:event.id,when:now});
   if(playing.length>=14)playing.shift();
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  playing.push({src,dst,k,now,reduce,duration:reduce?450:k==="bullet"?560:k==="eclipse"?3000:effects[k][3]==="Strike"?820:1900});
+  playing.push({src,dst,k,now,reduce,duration:reduce?450:duration(k)});
   if(!layer){
     layer=document.createElement("canvas");layer.id="lng-stage-fx";layer.setAttribute("aria-hidden","true");
     document.body.append(layer);frame=requestAnimationFrame(tick);
@@ -83,14 +88,15 @@ function tick(ts){
     const [a,b]=sceneWide(k)?[x,y]:point(src);
     const r=sceneWide(k)?Math.min(innerWidth,innerHeight)*.38:Math.max(18,Math.min(225,Math.max(dst.w,dst.h)*canvas.stage.scale.x*.65));
     g.save();g.translate(x,y);g.scale(r,r);
-    paint(g,k,reduce?.55:u,(a-x)/r,(b-y)/r,reduce?Math.sin(Math.PI*u):1);
+    paint(g,k,reduce?still(k):u,(a-x)/r,(b-y)/r,reduce?Math.sin(Math.PI*u):1);
     g.restore();
   }
   if(playing.length)frame=requestAnimationFrame(tick);else stop();
 }
 const tau=2*Math.PI;
 const sat=x=>Math.min(1,Math.max(0,x));
-function paint(g,k,p,dx,dy,opacity){
+export function paint(g,k,p,dx,dy,opacity=1){
+  if(Object.hasOwn(arts,k))return renderArt(g,k,p,dx,dy,opacity);
   const hue=effects[k][2],fade=opacity*Math.min(1,(1-p)*3,p*12);
   g.globalAlpha=fade;g.lineCap="round";g.lineJoin="round";
   g.strokeStyle=g.shadowColor=hue;g.fillStyle=hue;g.shadowBlur=9;g.lineWidth=.027;

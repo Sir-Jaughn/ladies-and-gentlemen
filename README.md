@@ -6,11 +6,11 @@ A 1932 supernatural investigation game for Foundry VTT 14, with a React companio
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
-## The Midnight Salon · 0.8.0
+## Midnight Salon & Token Effects · module 0.9.0
 
 [Play guide](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/guide) · [Midnight weapons](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Weapons/midnight) · [Downloads](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads)
 
-The optional [Midnight Salon module](salon/README.md) adds blackjack, single-zero roulette, five-card draw, GM controls and animated token effects. In Foundry Setup, install the [module manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon/module.json) through Add-on Modules. Enable it in Manage Modules, press Shift + G and install the GM and player macro folders.
+The optional [Midnight Salon module](salon/README.md) adds blackjack, single-zero roulette, five-card draw, GM controls and animated token effects. In Foundry Setup, install the [module manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon/module.json) through Add-on Modules. Enable it in Manage Modules. Use **Shift + X** to preview or play Shadow, Vampire, Priest and Gunslinger effects. Use **Shift + G → Macros & rules** for the GM and player macro folders. [Try the effects](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads) in your browser. The system stays at 0.8.0.
 
 Explore 12 new weapons and four additional Medium gifts. The online and offline readers share a practical play guide with eight topics. The 25-page printable manual includes the 24 chapters, play guide and reference tables. Existing character files use schema 1 in both directions.
 

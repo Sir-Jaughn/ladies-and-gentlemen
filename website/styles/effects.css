@@ -1,0 +1,35 @@
+.install.lng-downloads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch}
+.lng-downloads .install-manifest :is(input,.copy-row){min-width:0}
+.lng-downloads .install-manifest .copy-row{display:flex;flex-wrap:wrap}
+.lng-downloads .install-manifest .copy-row input{flex:1 1 150px}
+.lng-downloads .install-manifest button.install-zip{color:var(--lg-teal);background:transparent;border:var(--lg-line);margin-top:12px;font:17px var(--lg-roman)}
+.lng-downloads .install-manifest button.install-zip:hover{background:#94632519}
+.lng-downloads .install-files{grid-column:1/-1}
+.lng-samples{grid-column:1/-1;min-width:0;scroll-margin-block:110px;padding:clamp(18px,3vw,35px);background:linear-gradient(140deg,#112e2b,#081619 80%);border:1px solid #ba9860a6;outline:1px solid #ba986045;outline-offset:-7px}
+.lng-samples:focus{outline:1px solid #dab776;outline-offset:-6px}
+.lng-samples>header,.lng-samples .fx-caption{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;position:static;background:none;height:auto;padding:0;border:0}
+.lng-samples>header a,.lng-samples small,.lng-samples .fx-help b{color:#efd49c}
+.lng-samples h2{font:normal clamp(30px,4vw,43px)/1.1 var(--lg-roman);color:#fff1cf;margin:6px 0}
+.lng-samples .fx-schools{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0}
+.lng-samples button{font:600 15px/1.25 system-ui;color:#f4e6c5;background:#0e221f;border:1px solid #ae935f80;min-height:42px;padding:10px 16px;white-space:normal;cursor:pointer;border-radius:2px}
+.lng-samples button:hover{background:#233f39}
+.lng-samples button[aria-pressed=true]{background:#e2c58b;color:#21241c}
+.lng-samples button:focus-visible{outline:2px solid #fff5c8;outline-offset:2px}
+.fx-body{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,3fr);gap:clamp(15px,2.25vw,32px)}
+.lng-samples .fx-picks{display:flex;flex-direction:column;gap:5px}
+.lng-samples .fx-picks button{display:flex;align-items:center;gap:14px;justify-content:flex-start;text-align:left;font:18px var(--lg-roman);padding:13px}
+.fx-picks span{font:12px monospace;opacity:.8}
+.fx-stage canvas{width:100%;height:auto;display:block;border:1px solid #a184564d;margin-bottom:15px}
+.fx-caption>div{flex:1 1 210px}
+.lng-samples .fx-caption h3{font:25px/1.2 var(--lg-roman);margin:0 0 3px}
+.lng-samples .fx-caption p,.lng-samples .fx-help{max-width:none;color:#ded9cb;font:15px/1.55 system-ui;margin:0}
+.lng-samples .fx-help{border-top:1px solid #b7995c60;margin-top:20px;padding-top:14px}
+@media(max-width:950px){.install.lng-downloads{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){
+ .fx-body{grid-template-columns:1fr}
+ .lng-samples .fx-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lng-samples .fx-picks button{padding:7px;font-size:16px}
+ .lng-samples .fx-picks span{display:none}
+ .lng-samples button{font-size:13px;padding:7px 11px}
+ .lng-samples .fx-schools button{flex:1}
+}

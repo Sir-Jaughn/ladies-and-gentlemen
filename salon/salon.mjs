@@ -1,6 +1,9 @@
 import {ID,effects,exclusive,cast,receive,image,stop} from "./effects.mjs";
 import {move,openTable,projection,cardName} from "./table.mjs";
 import {tableView,palette,kit} from "./views.mjs";
+import {preview} from "./preview.mjs";
+import {schools} from "./arts.mjs";
+let choice="step",cancelPreview,effectsButton,returnFocus;
 let secret,drawer,launcher,view="table",queue=Promise.resolve();
 const lastRequests=new Map(),picks=new Set();
 let handKey="";
@@ -15,7 +18,7 @@ const confirmAction=(title,content)=>foundry.applications.api.DialogV2.confirm({
 const shortcut=[
   ["table","Visit the salon","icons/sundries/gaming/dice-pair-white-green.webp"],
   ["effects","Effects palette","aura"],
-  ...Object.entries(effects).map(([key,[title,icon]])=>[key,title,icon,exclusive(key)]),
+  ...Object.entries(effects).map(([key,[title,icon,,family]])=>[key,schools.includes(family)?family+" · "+title:title,icon,exclusive(key)]),
   ["host","Dealer seat","castle",true],["shuffle","Shuffle cards","daze",true],
   ["deal","Deal or spin","dice-target",true],["reveal","Reveal hands","eye",true],
   ["next","Next round","upgrade",true],["reset","Reset round","regen",true]
@@ -59,7 +62,7 @@ async function whisper(t,p){
 }
 async function commit(t){
   await game.settings.set(ID,"table",JSON.stringify(t?projection(t):{}));
-  secret=t;refresh();
+  secret=t;refreshTable();
 }
 async function apply(sender,cmd){
   const t=state();
@@ -118,15 +121,22 @@ function selectCards(){
   const button=drawer.querySelector('[data-action="draw"]');
   if(button)button.textContent=picks.size?"Replace "+picks.size:"Keep hand";
 }
+function refreshTable(){if(view==="table")refresh();}
+function replay(){
+  cancelPreview?.();
+  cancelPreview=preview(drawer.querySelector(".lng-demo canvas"),choice);
+}
 function refresh(){
   if(!drawer||drawer.hidden)return;
+  cancelPreview?.();cancelPreview=undefined;
   const t=state(),content=drawer.querySelector("main");
   const key=[t.session,t.round,t.phase,t.seats?.find(p=>p.id===game.user.id)?.done].join("/");
   if(key!==handKey){picks.clear();handKey=key;}
   const y=content.scrollTop;
   const previous=content.querySelector("[data-wager]")?.value;
   drawer.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
-  content.innerHTML=view==="table"?tableView(t,game.user,host(t),claim(t),privateHand(t)):view==="effects"?palette(game.user.isGM):kit(game.user.isGM);
+  content.innerHTML=view==="table"?tableView(t,game.user,host(t),claim(t),privateHand(t)):view==="effects"?palette(game.user.isGM,choice):kit(game.user.isGM);
+  if(view==="effects")replay();
   content.scrollTop=y;
   const wager=content.querySelector("[data-wager]");
   if(wager&&previous)wager.value=previous;
@@ -134,9 +144,17 @@ function refresh(){
 }
 function show(tab){
   if(!drawer)return;
-  drawer.hidden=!tab;launcher.setAttribute("aria-expanded",String(!!tab));
-  if(!tab){launcher.focus();return;}
+  if(drawer.hidden&&tab)returnFocus=document.activeElement;
+  drawer.hidden=!tab;
+  launcher.setAttribute("aria-expanded",String(tab==="table"||tab==="kit"));
+  effectsButton.setAttribute("aria-expanded",String(tab==="effects"));
+  if(!tab){cancelPreview?.();cancelPreview=undefined;(returnFocus?.isConnected?returnFocus:launcher).focus?.();return;}
   view=tab;refresh();drawer.querySelector("main").scrollTop=0;
+  drawer.querySelector('[data-view="'+tab+'"]')?.focus({preventScroll:true});
+}
+function toggle(tab){
+  if(!drawer)return false;
+  show(!drawer.hidden&&view===tab?null:tab);return true;
 }
 export async function run(key){
   return handle(async()=>{
@@ -155,8 +173,13 @@ function init(){
   drawer=document.createElement("aside");drawer.id="lng-salon";drawer.hidden=true;drawer.setAttribute("aria-label","Ladies & Gentlemen · Midnight Salon");
   drawer.innerHTML=`<header><span>Ladies &amp; Gentlemen</span><button data-action="hide" aria-label="Close salon">×</button></header>
     <nav><button data-view="table">Table</button><button data-view="effects">Effects</button><button data-view="kit">Macros &amp; rules</button></nav><main></main>`;
-  document.body.append(launcher,drawer);
-  launcher.onclick=()=>show(drawer.hidden?"table":null);
+  effectsButton=document.createElement("button");effectsButton.id="lng-effects-button";effectsButton.type="button";
+  effectsButton.textContent="✦ Effects";effectsButton.title="Ladies & Gentlemen · Token effects · Shift + X";
+  effectsButton.setAttribute("aria-expanded","false");
+  for(const button of [launcher,effectsButton])button.setAttribute("aria-controls",drawer.id);
+  document.body.append(launcher,effectsButton,drawer);
+  launcher.onclick=()=>toggle("table");
+  effectsButton.onclick=()=>toggle("effects");
   drawer.onkeydown=e=>{if(e.key==="Escape"){e.stopPropagation();show(null);}};
   drawer.onchange=e=>{if(e.target.hasAttribute("data-game"))handle(()=>send({action:"switch",game:e.target.value}));};
   drawer.onclick=e=>handle(async()=>{
@@ -165,6 +188,13 @@ function init(){
     if(tab)return show(tab);
     if(action==="hide")return show(null);
     if(action==="install")return install();
+    if(action==="sample")return replay();
+    if(action==="family"||action==="preview"){
+      const next=action==="family"?Object.keys(effects).find(k=>effects[k][3]===b.dataset.family):key;
+      if(!Object.hasOwn(effects,next)||exclusive(next)&&!game.user.isGM)return;
+      choice=next;refresh();
+      drawer.querySelector('[data-action="'+action+'"][aria-pressed="true"]')?.focus({preventScroll:true});return;
+    }
     if(action==="fx")return run(key);
     if(discard!==undefined){
       if(picks.has(+discard))picks.delete(+discard);
@@ -181,9 +211,16 @@ function init(){
   });
 }
 Hooks.once("init",()=>{
-  game.settings.register(ID,"table",{scope:"world",config:false,restricted:true,type:String,default:"",onChange:refresh});
-  game.keybindings.register(ID,"open",{name:"Ladies & Gentlemen · Midnight Salon",editable:[{key:"KeyG",modifiers:["Shift"]}],onDown:()=>{if(!drawer)return false;show(drawer.hidden?"table":null);return true;}});
+  game.settings.register(ID,"table",{scope:"world",config:false,restricted:true,type:String,default:"",onChange:refreshTable});
+  game.keybindings.register(ID,"open",{name:"Ladies & Gentlemen · Midnight Salon",editable:[{key:"KeyG",modifiers:["Shift"]}],onDown:()=>toggle("table")});
+  game.keybindings.register(ID,"effects",{name:"Ladies & Gentlemen · Token effects",editable:[{key:"KeyX",modifiers:["Shift"]}],onDown:()=>toggle("effects")});
   game.modules.get(ID).api={run,install:()=>handle(install)};
+});
+Hooks.on("getSceneControlButtons",controls=>{
+  const tools=controls.tokens?.tools;
+  if(!tools)return;
+  tools.lngEffects={name:"lngEffects",title:"Ladies & Gentlemen · Effects (Shift + X)",
+    icon:"fa-solid fa-wand-magic-sparkles",button:true,order:Object.keys(tools).length+1,onChange:()=>show("effects")};
 });
 Hooks.once("ready",init);
 Hooks.on("updateUser",updateUser);

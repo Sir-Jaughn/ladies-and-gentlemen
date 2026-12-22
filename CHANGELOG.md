@@ -1,5 +1,12 @@
 # Version history
 
+## 0.9.0 · Midnight Salon & Token Effects module · 22 December 2026
+
+- Named the manual download `lng-salon.zip` so the default Windows extraction folder matches the module ID. The module can now ship separately from the Foundry 0.8.0 game system.
+- Added a dedicated Effects button, token wand, Shift + X shortcut and private previews. Scene playback still uses a selected token and optional visible target, with reduced motion support.
+- Added five effects each for Shadow, Vampire, Priest and Gunslinger. GMs can play Blood moon and Blackwood requiem across the scene. Refreshing shortcuts now gives 34 player macros and 12 GM macros.
+- Added installation troubleshooting and the same 22 previews to Downloads.
+
 ## 0.8.0 · The Midnight Salon · 22 December 2026
 
 - Added the optional Foundry 14 Salon module with a GM dealer, six guest seats, three games, fictional chips, token animations and 24 player and GM shortcuts.
