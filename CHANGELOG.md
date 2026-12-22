@@ -1,5 +1,10 @@
 # Version history
 
+## Website · Account roles · 23 December 2026
+
+- Kept new registrations at Player and restricted the portal to one administrator. The administrator can assign Player, GM or Suspended to other members.
+- Replaced the owner's role dropdown with an Admin label. Role changes now check the previous role before saving.
+
 ## 0.10.0 · Midnight Salon & Token Effects module · 22 December 2026
 
 - Moved the two floating map buttons to one wand under Token Controls. The smaller, draggable panel closes after a successful effect unless pinned. Both keyboard shortcuts and hotbar macros still work.

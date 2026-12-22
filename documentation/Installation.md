@@ -51,7 +51,7 @@ where r.id = u.id
 returning r.id, r.role;
 ```
 
-Expect one row. Reload the site. Later role changes go through the Admin Panel. The panel manages portal roles, suspension, campaign assignments, publications and notices. Supabase Authentication manages password, email, identity removal and MFA. Only a project owner should perform recovery of the last administrator.
+Expect one row. Reload the site. The Admin Panel labels this account **Admin · You**. A unique index allows only one portal administrator. New registrations always start as Players. Only the administrator can change other members between Player, GM and Suspended. The panel cannot demote its owner or appoint another administrator. The project owner handles account recovery through Supabase. Foundry permissions are separate.
 
 ## Delivery
 

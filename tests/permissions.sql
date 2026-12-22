@@ -2,18 +2,33 @@
 begin;
 insert into auth.users(id,raw_user_meta_data)
  select ('01234567-89ab-4def-abcd-00000000000'||i)::uuid,'{"role":"admin"}' from generate_series(1,4)i;
-update public.roles set role='gm' where id='01234567-89ab-4def-abcd-000000000002';
-update public.roles set role='admin' where id='01234567-89ab-4def-abcd-000000000004';
+-- A clean database needs a test admin. With a commissioned admin, keep it.
+do $setup$
+begin
+ if (select count(*) from public.roles where id between '01234567-89ab-4def-abcd-000000000001' and '01234567-89ab-4def-abcd-000000000004'
+    and role='player') <> 4 then raise exception 'Signup did not assign Player';end if;
+ update public.roles set role='gm' where id='01234567-89ab-4def-abcd-000000000002';
+ if not exists(select 1 from public.roles where role='admin') then
+   update public.roles set role='admin' where id='01234567-89ab-4def-abcd-000000000004';
+ end if;
+ perform set_config('test.admin_account',(select id::text from public.roles where role='admin'),true);
+ begin
+   update public.roles set role='admin' where id='01234567-89ab-4def-abcd-000000000003';
+   raise exception 'A second administrator was allowed';
+ exception when unique_violation then null;end;
+end $setup$;
 set local role authenticated;
 do $$
 declare
  a uuid='01234567-89ab-4def-abcd-000000000001';
  g uuid='01234567-89ab-4def-abcd-000000000002';
  u uuid='01234567-89ab-4def-abcd-000000000003';
- adm uuid='01234567-89ab-4def-abcd-000000000004';
+ adm uuid=current_setting('test.admin_account')::uuid;
  c uuid; x uuid;
 begin
  perform set_config('request.jwt.claim.sub',g::text,true);
+ update public.roles set role='gm' where id=a;
+ if found then raise exception 'A GM changed an account role';end if;
  insert into public.campaigns(title) values('Test') returning id into c;
  insert into public.members(player,campaign) values(a,c);
  insert into public.records(campaign,kind,visibility,title,body) values(c,'case','team','Open','Clue'),(c,'evidence','gm','Closed','Truth'),
@@ -38,9 +53,21 @@ begin
  perform set_config('request.jwt.claim.sub',g::text,true);
  if not exists(select from public.characters where id=x) or exists(select from public.records where owner=a) then raise exception 'GM access';end if;
  perform set_config('request.jwt.claim.sub',adm::text,true);
+ update public.roles set role='player' where id=adm;
+ if found then raise exception 'The owner could demote themselves';end if;
+ begin
+   update public.roles set role='admin' where id=a;
+   raise exception 'Admin selected another admin';
+ exception when insufficient_privilege then null;end;
+ update public.roles set role='gm' where id=a;
+ if not found then raise exception 'Unable to make GM';end if;
  update public.roles set role='suspended' where id=a;
+ if not found then raise exception 'Unable to suspend';end if;
  perform set_config('request.jwt.claim.sub',a::text,true);
  if exists(select from public.characters where id=x) then raise exception 'Suspended read';end if;
+ perform set_config('request.jwt.claim.sub',adm::text,true);
+ update public.roles set role='player' where id=a;
+ if not found then raise exception 'Unable to restore Player';end if;
 end $$;
 set local role anon;
 select count(*) as leaked from public.records where visibility<>'public';

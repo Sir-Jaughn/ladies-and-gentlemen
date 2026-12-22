@@ -1,0 +1,15 @@
+.portal-accounts h2{margin-bottom:10px}
+.portal-accounts p{margin:0 0 20px}
+.portal-accounts .portal-member{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;padding:14px 0;border-top:var(--rule);flex-wrap:wrap}
+.portal-member>div,.portal-member strong{min-width:0;overflow-wrap:anywhere}
+.portal-member strong{color:var(--text);font:normal 21px/1.35 var(--lg-roman)}
+.portal-owner>span{display:inline-flex;align-items:center;gap:9px;color:var(--light);font-weight:600}
+.portal-owner .mark{height:19px;width:19px}
+.portal-member-id{color:#c8c5b7;display:block;font:13px/1.5 ui-monospace,monospace;overflow-wrap:anywhere;margin-top:3px;user-select:all}
+.portal-member select{width:150px;min-height:44px;max-width:100%;cursor:pointer}
+.portal-member select:disabled{cursor:wait;opacity:.7}
+.portal-accounts p.portal-awaiting{font-size:15px;margin:0;padding-top:14px;border-top:var(--rule)}
+@media(max-width:620px){
+ .portal-member:not(.portal-owner) select{width:100%}
+ .portal-accounts .portal-member{gap:8px 14px}
+}

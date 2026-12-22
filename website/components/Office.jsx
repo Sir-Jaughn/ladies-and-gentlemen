@@ -1,4 +1,5 @@
 import {Membership} from './Service.jsx'
+import {Mark} from './Mark.jsx'
 import React,{useState} from 'react'
 import {db,request,site} from '../services/database.js'
 export function Account({user,roster,open,recover,run,notify,role,refresh}){
@@ -20,7 +21,7 @@ export function Account({user,roster,open,recover,run,notify,role,refresh}){
  }
  return <form className="panel narrow" onSubmit={submit}><h2>{recover?'Set a new password':user?'Agency credentials':mode}</h2>
  {user&&!recover?<><Membership {...{user,roster,open,run}}/><p>{user.email} · {role}</p><p>Share this ID privately with your GM to join a case.</p><input aria-label="Private account ID" value={user.id} readOnly onFocus={e=>e.target.select()}/></>:<>
- {create&&!recover&&<label>Display name<input name="nickname" required maxLength="64"/></label>}
+ {create&&!recover&&<><p>New accounts start as <strong>Players</strong>.</p><label>Display name<input name="nickname" required maxLength="64"/></label></>}
  {!recover&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}
  {(!reset||recover)&&<label>Password<input type="password" required minLength="8" name="password" autoComplete={create||recover?'new-password':'current-password'}/></label>}</>}
  <button className="gold">{recover?'Save password':user?'Sign out':mode}</button>
@@ -62,10 +63,42 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  {cases&&!shown.length&&<p>{archive?'No closed cases in this campaign.':'No campaign briefings on file.'}</p>}
  {!rows.length&&!create&&['journal','evidence','encounter'].includes(kind)&&<p>{!uid?'Sign in to access this collection.':'No visible entries for this campaign.'}</p>}</section>
 }
-export function Office({admin,adminPage,cid,campaigns,canManage,write,run,people,members,logs,record}){
+const memberRoles={player:'Player',gm:'GM',suspended:'Suspended'}
+function Accounts({uid,people,write,run}){
+ const [saving,setSaving]=useState(null)
+ const self=people.find(p=>p.id===uid)
+ if(self?.roles?.role!=='admin')return null
+ const members=people.filter(p=>p.id!==uid).sort((a,b)=>a.nickname.localeCompare(b.nickname))
+ async function change(person,next){
+   const current=person.roles?.role
+   if(saving||person.id===uid||next===current||!Object.hasOwn(memberRoles,current)||!Object.hasOwn(memberRoles,next))return
+   if(!confirm('Change '+person.nickname+' from '+memberRoles[current]+' to '+memberRoles[next]+'?'))return
+   setSaving(person.id)
+   try{
+     await run(()=>write(db.from('roles').update({role:next}).eq('id',person.id).eq('role',current).select('id,role').single()))
+   }finally{setSaving(null)}
+ }
+ return <section className="panel portal-accounts" aria-labelledby="accounts-title">
+   <h2 id="accounts-title">Accounts</h2>
+   <p>New accounts start as <strong>Players</strong>. Only you can change member roles.</p>
+   <div className="portal-member portal-owner">
+     <strong>{self.nickname}</strong>
+     <span title="Your administrator role is locked"><Mark name="key"/>Admin · You</span>
+   </div>
+   {members.map(p=><div className="portal-member" key={p.id}>
+     <div><strong>{p.nickname}</strong><span className="portal-member-id">{p.id}</span></div>
+     {Object.hasOwn(memberRoles,p.roles?.role)?
+       <select aria-label={'Role for '+p.nickname} disabled={saving!==null} value={p.roles.role} onChange={e=>change(p,e.target.value)}>
+         {Object.entries(memberRoles).map(([value,label])=><option key={value} value={value}>{label}</option>)}
+       </select>:<span>Role unavailable</span>}
+   </div>)}
+   {!members.length&&<p className="portal-awaiting">When someone joins, you can set their role to Player, GM or Suspended here.</p>}
+ </section>
+}
+export function Office({uid,admin,adminPage,cid,campaigns,canManage,write,run,people,members,logs,record}){
  const c=campaigns.find(x=>x.id===cid)
  const save=(table,p,id)=>run(()=>write(db.from(table).update(p).eq('id',id).select().single()))
- if(adminPage)return <><div className="panel"><h2>Accounts</h2>{people.map(p=><div key={p.id} className="bar"><span>{p.nickname} · {p.id}</span><select value={p.roles.role} onChange={e=>confirm('Change access for '+p.nickname+'?')&&save('roles',{role:e.target.value},p.id)}>{['player','gm','admin','suspended'].map(k=><option key={k}>{k}</option>)}</select></div>)}</div>
+ if(adminPage)return <><Accounts {...{uid,people,write,run}}/>
  <h2>Announcements</h2>{record('announcement')}<h2>Site notices and settings</h2>{record('settings')}<h2>Recent activity</h2>{logs.map(x=><p key={x.id}>{new Date(x.event_time).toLocaleString()} · {x.collection} · {x.operation} · {x.actor}</p>)}</>
  return <><div className="panel"><h2>Campaigns</h2><div className="bar"><button className="gold" onClick={()=>{const title=prompt('Campaign title');if(title?.trim())run(()=>write(db.from('campaigns').insert({title})))}}>Create campaign</button><a className="btn" href="#create">Create NPC or threat</a></div>
  {canManage&&<><h3>{c.title}</h3><div className="bar"><button onClick={()=>{const title=prompt('Campaign title',c.title);if(title)save('campaigns',{title},cid)}}>Rename</button>
