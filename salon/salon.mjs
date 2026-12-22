@@ -3,8 +3,10 @@ import {move,openTable,projection,cardName} from "./table.mjs";
 import {tableView,palette,kit} from "./views.mjs";
 import {preview} from "./preview.mjs";
 import {schools} from "./arts.mjs";
-let choice="step",cancelPreview,effectsButton,returnFocus;
-let secret,drawer,launcher,view="table",queue=Promise.resolve();
+import {variants,selectLayer} from "./packs.mjs";
+const preferences=new Map();
+let choice="step",cancelPreview,returnFocus,pinned=false,position;
+let secret,drawer,view="table",queue=Promise.resolve();
 const lastRequests=new Map(),picks=new Set();
 let handKey="";
 const read=value=>{try{return JSON.parse(value||"{}")??{};}catch{return {};}};
@@ -124,7 +126,11 @@ function selectCards(){
 function refreshTable(){if(view==="table")refresh();}
 function replay(){
   cancelPreview?.();
-  cancelPreview=preview(drawer.querySelector(".lng-demo canvas"),choice);
+  const spec=selectLayer(variants(choice),preferences.get(choice));
+  const stage=drawer.querySelector(".lng-demo canvas");
+  cancelPreview=preview(stage,choice,spec,()=>{
+    if(stage?.isConnected)drawer.querySelector(".lng-demo-title span").textContent="Built-in fallback";
+  });
 }
 function refresh(){
   if(!drawer||drawer.hidden)return;
@@ -135,20 +141,50 @@ function refresh(){
   const y=content.scrollTop;
   const previous=content.querySelector("[data-wager]")?.value;
   drawer.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
-  content.innerHTML=view==="table"?tableView(t,game.user,host(t),claim(t),privateHand(t)):view==="effects"?palette(game.user.isGM,choice):kit(game.user.isGM);
+  content.innerHTML=view==="table"?tableView(t,game.user,host(t),claim(t),privateHand(t)):view==="effects"?palette(game.user.isGM,choice,preferences.get(choice)):kit(game.user.isGM);
   if(view==="effects")replay();
   content.scrollTop=y;
   const wager=content.querySelector("[data-wager]");
   if(wager&&previous)wager.value=previous;
   selectCards();
+  placePanel();
+}
+// Stay beside the tools and within the viewport, including after a tab
+// change, a smaller window or a change to Foundry's interface scale.
+function placePanel(){
+  if(!drawer||drawer.hidden)return;
+  const {width,height}=drawer.getBoundingClientRect();
+  const edge=document.querySelector("#scene-controls-tools")?.getBoundingClientRect().right;
+  const x=position?.x??(innerWidth<610?10:edge&&edge<innerWidth/3?edge+12:102);
+  const y=position?.y??(innerHeight<720?10:54);
+  const scale=width/drawer.offsetWidth||1;
+  drawer.style.left=Math.max(8,Math.min(innerWidth-width-8,x))/scale+"px";
+  drawer.style.top=Math.max(8,Math.min(innerHeight-height-8,y))/scale+"px";
+}
+function makeMovable(){
+  const title=drawer.querySelector("header");
+  let offset;
+  title.onpointerdown=e=>{
+    if(e.button!==0||e.target.closest("button")||!e.isPrimary)return;
+    const rect=drawer.getBoundingClientRect();
+    offset={x:e.clientX-rect.left,y:e.clientY-rect.top};
+    title.setPointerCapture(e.pointerId);e.preventDefault();
+  };
+  title.onpointermove=e=>{
+    if(!offset||!title.hasPointerCapture(e.pointerId))return;
+    position={x:e.clientX-offset.x,y:e.clientY-offset.y};placePanel();
+  };
+  title.onlostpointercapture=()=>{offset=null;};
+  title.ondblclick=e=>{if(!e.target.closest("button")){position=undefined;placePanel();}};
+  window.addEventListener("resize",placePanel);
+  if(globalThis.ResizeObserver)new ResizeObserver(placePanel).observe(drawer);
 }
 function show(tab){
   if(!drawer)return;
   if(drawer.hidden&&tab)returnFocus=document.activeElement;
   drawer.hidden=!tab;
-  launcher.setAttribute("aria-expanded",String(tab==="table"||tab==="kit"));
-  effectsButton.setAttribute("aria-expanded",String(tab==="effects"));
-  if(!tab){cancelPreview?.();cancelPreview=undefined;(returnFocus?.isConnected?returnFocus:launcher).focus?.();return;}
+  if(!tab){cancelPreview?.();cancelPreview=undefined;if(returnFocus?.isConnected)returnFocus.focus?.({preventScroll:true});return;}
+  drawer.dataset.tab=tab;
   view=tab;refresh();drawer.querySelector("main").scrollTop=0;
   drawer.querySelector('[data-view="'+tab+'"]')?.focus({preventScroll:true});
 }
@@ -161,32 +197,33 @@ export async function run(key){
     const entry=shortcut.find(([id])=>id===key);
     if(!entry||entry[3]&&!game.user.isGM)throw Error("Only a GM can run that macro.");
     if(key==="table"||key==="effects")return show(key);
-    if(Object.hasOwn(effects,key))return cast(key);
+    if(Object.hasOwn(effects,key))return cast(key,preferences.get(key));
     show("table");
     if(key==="host"&&host(state()))return;
     return send({action:key});
   });
 }
 function init(){
-  launcher=document.createElement("button");launcher.id="lng-salon-button";launcher.type="button";
-  launcher.innerHTML="♠ &nbsp; Salon";launcher.title="Ladies & Gentlemen · Shift + G";launcher.setAttribute("aria-expanded","false");
   drawer=document.createElement("aside");drawer.id="lng-salon";drawer.hidden=true;drawer.setAttribute("aria-label","Ladies & Gentlemen · Midnight Salon");
-  drawer.innerHTML=`<header><span>Ladies &amp; Gentlemen</span><button data-action="hide" aria-label="Close salon">×</button></header>
-    <nav><button data-view="table">Table</button><button data-view="effects">Effects</button><button data-view="kit">Macros &amp; rules</button></nav><main></main>`;
-  effectsButton=document.createElement("button");effectsButton.id="lng-effects-button";effectsButton.type="button";
-  effectsButton.textContent="✦ Effects";effectsButton.title="Ladies & Gentlemen · Token effects · Shift + X";
-  effectsButton.setAttribute("aria-expanded","false");
-  for(const button of [launcher,effectsButton])button.setAttribute("aria-controls",drawer.id);
-  document.body.append(launcher,effectsButton,drawer);
-  launcher.onclick=()=>toggle("table");
-  effectsButton.onclick=()=>toggle("effects");
+  drawer.innerHTML=`<header><span title="Drag to move · Double-click to reset">Ladies &amp; Gentlemen</span>
+    <button data-action="pin" title="Keep Effects open after playing" aria-label="Keep Effects open after playing" aria-pressed="false"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Pin</button>
+    <button data-action="hide" aria-label="Close panel">×</button></header>
+    <nav><button data-view="effects">Effects</button><button data-view="table">♠ Salon</button><button data-view="kit">Macros &amp; rules</button></nav><main></main>`;
+  document.body.append(drawer);makeMovable();
   drawer.onkeydown=e=>{if(e.key==="Escape"){e.stopPropagation();show(null);}};
-  drawer.onchange=e=>{if(e.target.hasAttribute("data-game"))handle(()=>send({action:"switch",game:e.target.value}));};
+  drawer.onchange=e=>{
+    if(e.target.hasAttribute("data-game"))handle(()=>send({action:"switch",game:e.target.value}));
+    if(e.target.hasAttribute("data-variant")){
+      preferences.set(choice,e.target.value);
+      drawer.querySelector(".lng-demo-title span").textContent="Private preview";replay();
+    }
+  };
   drawer.onclick=e=>handle(async()=>{
     const b=e.target.closest("button");if(!b)return;
     const {view:tab,action,discard,key,user,amount}=b.dataset;
     if(tab)return show(tab);
     if(action==="hide")return show(null);
+    if(action==="pin"){pinned=!pinned;b.setAttribute("aria-pressed",String(pinned));return;}
     if(action==="install")return install();
     if(action==="sample")return replay();
     if(action==="family"||action==="preview"){
@@ -195,7 +232,14 @@ function init(){
       choice=next;refresh();
       drawer.querySelector('[data-action="'+action+'"][aria-pressed="true"]')?.focus({preventScroll:true});return;
     }
-    if(action==="fx")return run(key);
+    if(action==="fx"){
+      b.disabled=true;
+      try{
+        await cast(key,preferences.get(key));
+        if(!pinned&&b.isConnected&&view==="effects"&&choice===key)show(null);
+      }finally{b.disabled=false;}
+      return;
+    }
     if(discard!==undefined){
       if(picks.has(+discard))picks.delete(+discard);
       else if(picks.size<3)picks.add(+discard);
@@ -219,8 +263,8 @@ Hooks.once("init",()=>{
 Hooks.on("getSceneControlButtons",controls=>{
   const tools=controls.tokens?.tools;
   if(!tools)return;
-  tools.lngEffects={name:"lngEffects",title:"Ladies & Gentlemen · Effects (Shift + X)",
-    icon:"fa-solid fa-wand-magic-sparkles",button:true,order:Object.keys(tools).length+1,onChange:()=>show("effects")};
+  tools.lngEffects={name:"lngEffects",title:"Ladies & Gentlemen · Effects (Shift + X) · Salon (Shift + G)",
+    icon:"fa-solid fa-wand-magic-sparkles",button:true,order:Math.max(0,...Object.values(tools).map(t=>Number(t.order)||0))+1,onChange:()=>toggle("effects")};
 });
 Hooks.once("ready",init);
 Hooks.on("updateUser",updateUser);

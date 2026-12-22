@@ -1,5 +1,11 @@
 # Version history
 
+## 0.10.0 · Midnight Salon & Token Effects module · 22 December 2026
+
+- Moved the two floating map buttons to one wand under Token Controls. The smaller, draggable panel closes after a successful effect unless pinned. Both keyboard shortcuts and hotbar macros still work.
+- Added local Sequencer layers for JB2A, Eskie Effects Free and BLFX across 37 animated actions. The selector previews available pack options locally. The original animations remain available without extra modules.
+- Refined sword and claw timing, strike direction and sparks. Video layers respect reduced motion, visibility and scene changes. The distribution contains no third-party pack assets.
+
 ## 0.9.0 · Midnight Salon & Token Effects module · 22 December 2026
 
 - Named the manual download `lng-salon.zip` so the default Windows extraction folder matches the module ID. The module can now ship separately from the Foundry 0.8.0 game system.

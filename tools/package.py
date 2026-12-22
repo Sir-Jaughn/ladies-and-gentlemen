@@ -27,7 +27,7 @@ zipup('Foundry',((f,f.relative_to(folder)) for f in sorted(folder.rglob('*'))))
 salon=base/'salon'
 module=json.loads((salon/'module.json').read_text('utf-8'))
 assert module['id']=='lng-salon' and module['download'].endswith('/lng-salon.zip')
-required=[*module['esmodules'],*module['styles'],'table.mjs','effects.mjs','views.mjs','arts.mjs','preview.mjs']
+required=[*module['esmodules'],*module['styles'],'table.mjs','effects.mjs','views.mjs','arts.mjs','preview.mjs','packs.mjs']
 assert all((salon/name).is_file() for name in required)
 zipup('Midnight-Salon',((f,f.relative_to(salon)) for f in sorted(salon.iterdir()) if f.suffix in {'.json','.mjs','.css','.md'}))
 if '--source' in sys.argv:

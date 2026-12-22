@@ -251,7 +251,7 @@ function exercise(){
    fits('Gazette')
    await route('downloads','.install-zip')
    check(q('.lng-addon input')?.value.endsWith('/lng-salon/module.json')&&q('.lng-addon .install-zip').href.endsWith('/lng-salon.zip'),'Module download')
-   check(q('.lng-addon small').textContent.includes('0.9.0')&&q('.lng-addon a.install-zip').download==='lng-salon.zip','Independent module version and folder-safe download')
+   check(q('.lng-addon small').textContent.includes('0.10.0')&&q('.lng-addon a.install-zip').download==='lng-salon.zip','Independent module version and folder-safe download')
    check(all('.fx-schools button').length===5&&q('.fx-stage canvas')&&all('.fx-picks button').length===5,'Effects library')
    all('.fx-schools button')[3].click()
    await wait(()=>q('.fx-caption h3')?.textContent==='Quick draw','Gunslinger preview')

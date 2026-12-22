@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {move,projection,openTable,total,poker,color,wheel,rouletteWin} from "../salon/table.mjs";
+import {layers,variants,selectLayer,createClip} from "../salon/packs.mjs";
 import {schools,arts} from "../salon/arts.mjs";
 import {drawSample} from "../salon/preview.mjs";
 import {palette} from "../salon/views.mjs";
@@ -97,7 +98,7 @@ test("Midnight equipment and gifts work with the existing schema 1 format",()=>{
   }
   const pkg=JSON.parse(readFileSync(new URL("../salon/module.json",import.meta.url)));
   assert.equal(pkg.id,"lng-salon");
-  assert.equal(pkg.version,"0.9.0");
+  assert.equal(pkg.version,"0.10.0");
   assert.equal(pkg.download.split("/").at(-1),pkg.id+".zip");
   assert(pkg.manifest.endsWith("/lng-salon/module.json"));
   assert(exclusive("eclipse")&&exclusive("rift")&&exclusive("beast")&&exclusive("clear"));
@@ -137,4 +138,51 @@ test("Every private preview draws finite geometry and balances the canvas stack"
       draws=0;drawSample(g,key,t);assert.equal(depth,0,key);assert(draws>0,key);
     }
   }
+});
+
+test("Every animated cue has three local pack choices, including indexed JB2A takes",t=>{
+  assert.deepEqual(Object.keys(layers).sort(),Object.keys(effects).filter(k=>k!=="clear").sort());
+  const prev={game:globalThis.game,Sequencer:globalThis.Sequencer,matchMedia:globalThis.matchMedia};
+  t.after(()=>Object.assign(globalThis,prev));
+  const module={active:true},user={role:1};let permitted=true,enabled=true;
+  globalThis.game={user,modules:new Map([["sequencer",module]]),settings:{get:(_,key)=>key==="effectsEnabled"?enabled:(permitted?0:1)}};
+  const row=key=>({dbPath:key,getAllFiles:()=>["modules/pack/"+key+".webm"]});
+  globalThis.Sequencer={Database:{getEntry:key=>key.startsWith("jb2a.")?[row(key+".0"),row(key+".1")]:row(key)}};
+  globalThis.matchMedia=()=>({matches:false});
+  for(const key in layers){
+    const list=variants(key);
+    assert.deepEqual(list.map(s=>s.pack).sort(),["blfx","eskie-free","jb2a"]);
+    assert.equal(selectLayer(list,"auto"),list[0]);
+    assert.equal(selectLayer(list,"base"),undefined);
+    assert.equal(selectLayer(list,"jb2a").file.endsWith(".0.webm"),true);
+  }
+  assert.equal(variants("clear").length,0);
+  assert.equal(variants("__proto__").length,0);
+  module.active=false;assert.equal(variants("sword").length,0);module.active=true;
+  permitted=false;assert.equal(variants("sword").length,0);permitted=true;
+  enabled=false;assert.equal(variants("sword").length,0);enabled=true;
+  globalThis.matchMedia=()=>({matches:true});assert.deepEqual(variants("sword"),[]);
+  globalThis.matchMedia=()=>({matches:false});
+  globalThis.Sequencer.Database.getEntry=k=>[row(k+".unrelated")];
+  assert.deepEqual(variants("sword"),[]);
+  globalThis.Sequencer.Database.getEntry=k=>({dbPath:k,file:"https://example.invalid/file.webm"});
+  assert.deepEqual(variants("sword"),[]);
+  globalThis.Sequencer.Database.getEntry=()=>{throw Error("Unavailable")};
+  assert.deepEqual(variants("sword"),[]);
+  assert(palette(false,"sword").includes("Built-in"));
+});
+
+test("Releasing an effect stops its video, with no late play or leaked decoder",t=>{
+  const old=globalThis.document;
+  t.after(()=>{globalThis.document=old});
+  let plays=0,pauses=0,frames=0;
+  const video={readyState:4,videoWidth:500,videoHeight:500,duration:1,play(){plays++},pause(){pauses++},load(){},removeAttribute(){this.src=""}};
+  globalThis.document={createElement:()=>video};
+  const clip=createClip({...layers.sword[0],file:"modules/pack/sample.webm"},960);
+  const g={save(){},restore(){},rotate(){},drawImage(){frames++}};
+  clip.draw(g,0,-1,0);assert.equal(plays,0);
+  video.onloadeddata();clip.draw(g,.1,-1,0);clip.draw(g,.25,-1,0);
+  assert.equal(plays,1);assert.equal(frames,2);assert(video.muted);
+  clip.close();clip.close();clip.draw(g,.4,-1,0);
+  assert.equal(pauses,1);assert.equal(video.src,"");assert.equal(frames,2);
 });

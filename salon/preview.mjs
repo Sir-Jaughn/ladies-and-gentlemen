@@ -1,4 +1,5 @@
-import {effects,duration,paint,still,sceneWide} from "./effects.mjs";
+import {effects,duration,composite,still,sceneWide} from "./effects.mjs";
+import {createClip} from "./packs.mjs";
 
 const travel=new Set(["bullet","arc","step","lance","siphon","flock","quickdraw","volley","ricochet","deadeye","scatter"]);
 
@@ -28,7 +29,7 @@ function seal(g,x,y,r,target){
   }
   ring(.105,color,.021);g.restore();
 }
-export function drawSample(g,key,p){
+export function drawSample(g,key,p,clip){
   const w=g.canvas.width,h=g.canvas.height;
   const pair=travel.has(key),wide=sceneWide(key);
   const x=pair?w*.78:w/2,y=h/2,r=Math.min(h/(wide?2.55:3.75),w/(pair?8.45:4.55));
@@ -51,21 +52,22 @@ export function drawSample(g,key,p){
   if(pair)seal(g,src,y,r,false);
   if(!wide)seal(g,x,y,r,true);
   g.translate(x,y);g.scale(r,r);
-  paint(g,key,p,(src-x)/r,0);
+  composite(g,key,p,(src-x)/r,0,clip);
   g.restore();
 }
-export function preview(canvas,key){
+export function preview(canvas,key,spec,onError){
   if(!canvas||!Object.hasOwn(effects,key)||key==="clear")return;
   const g=canvas.getContext("2d");if(!g)return;
   const reduced=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   let frame,start;
+  const clip=reduced?undefined:createClip(spec,duration(key),onError);
   function draw(time){
     start??=time;
     const p=Math.max(0,(time-start)/duration(key));
-    if(reduced||p>=1){drawSample(g,key,still(key));return;}
-    drawSample(g,key,p);
+    if(reduced||p>=1){clip?.close();drawSample(g,key,still(key));return;}
+    drawSample(g,key,p,clip);
     frame=requestAnimationFrame(draw);
   }
   draw(performance.now());
-  return ()=>cancelAnimationFrame(frame);
+  return ()=>{cancelAnimationFrame(frame);clip?.close();};
 }

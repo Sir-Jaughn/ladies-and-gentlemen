@@ -1,3 +1,4 @@
+import {variants,selectLayer,createClip} from "./packs.mjs";
 import {arts,renderArt} from "./arts.mjs";
 export const ID="lng-salon";
 const wolf="icons/creatures/mammals/wolf-shadow-black.webp";
@@ -29,7 +30,7 @@ export const sceneWide=k=>["bloodmoon","requiem","eclipse","clear"].includes(k);
 export const duration=k=>effects[k][4]??(k==="bullet"?560:k==="eclipse"?3000:effects[k][3]==="Strike"?820:1900);
 export const still=k=>({step:.47,flock:.58,lance:.42,quickdraw:.26,volley:.43,ricochet:.36,deadeye:.64,scatter:.28,bullet:.36,bloodmoon:.43})[k]??.52;
 const owns=(token,user)=>user.isGM||!!token?.actor?.testUserPermission(user,"OWNER");
-export async function cast(k){
+export async function cast(k,preference){
   if(typeof k!=="string"||!Object.hasOwn(effects,k)||exclusive(k)&&!game.user.isGM)throw Error("GM effect only.");
   if(!globalThis.canvas?.ready)throw Error("View a scene first.");
   const src=canvas.tokens.controlled[0];
@@ -45,13 +46,15 @@ export async function cast(k){
     // Keep changes local to this token, including when the LnG appearance sync is enabled.
     await d.update(patch,{lngMirror030:true});
   }
-  const event={k,scene:canvas.scene.id,source:sceneWide(k)?null:src.id,target:sceneWide(k)?null:dest.id,id:foundry.utils.randomID()};
+  const pack=selectLayer(variants(k),preference)?.pack??"base";
+  const event={k,pack,scene:canvas.scene.id,source:sceneWide(k)?null:src.id,target:sceneWide(k)?null:dest.id,id:foundry.utils.randomID()};
   await game.user.setFlag(ID,"cue",JSON.stringify(event));
   receive(game.user,event);
 }
 let layer,frame;
 const playing=[],recent=new Map();
 export function stop(){
+  for(const fx of playing)fx.clip?.close();
   playing.length=0; cancelAnimationFrame(frame);layer?.remove();layer=null;
 }
 export function receive(user,event){
@@ -64,9 +67,14 @@ export function receive(user,event){
   const seen=recent.get(user.id);
   if(seen&&(seen.id===event.id||now-seen.when<180))return;
   recent.set(user.id,{id:event.id,when:now});
-  if(playing.length>=14)playing.shift();
+  if(playing.length>=14)playing.shift().clip?.close();
   const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-  playing.push({src,dst,k,now,reduce,duration:reduce?450:duration(k)});
+  const ms=reduce?450:duration(k);
+  // Keep a bounded number of active decoders. Basic effects always render,
+  // even when the optional pack is missing, disabled, late or incompatible.
+  const spec=!reduce&&event.pack!=="base"&&playing.filter(v=>v.clip).length<4?
+    selectLayer(variants(k,user),event.pack):undefined;
+  playing.push({src,dst,k,now,reduce,duration:ms,clip:createClip(spec,ms)});
   if(!layer){
     layer=document.createElement("canvas");layer.id="lng-stage-fx";layer.setAttribute("aria-hidden","true");
     document.body.append(layer);frame=requestAnimationFrame(tick);
@@ -82,19 +90,25 @@ function tick(ts){
     return [rect.left+p.x*rect.width/screen.width,rect.top+p.y*rect.height/screen.height];
   };
   for(let i=playing.length-1;i>=0;i--){
-    const {src,dst,k,now,duration,reduce}=playing[i],u=Math.max(0,(ts-now)/duration);
-    if(u>=1||!sceneWide(k)&&(!src?.visible||!dst?.visible||dst.destroyed||src.destroyed)){playing.splice(i,1);continue;}
+    const {src,dst,k,now,duration,reduce,clip}=playing[i],u=Math.max(0,(ts-now)/duration);
+    if(u>=1||!sceneWide(k)&&(!src?.visible||!dst?.visible||dst.destroyed||src.destroyed)){clip?.close();playing.splice(i,1);continue;}
     const [x,y]=sceneWide(k)?[innerWidth/2,innerHeight/2]:point(dst);
     const [a,b]=sceneWide(k)?[x,y]:point(src);
     const r=sceneWide(k)?Math.min(innerWidth,innerHeight)*.38:Math.max(18,Math.min(225,Math.max(dst.w,dst.h)*canvas.stage.scale.x*.65));
     g.save();g.translate(x,y);g.scale(r,r);
-    paint(g,k,reduce?still(k):u,(a-x)/r,(b-y)/r,reduce?Math.sin(Math.PI*u):1);
+    composite(g,k,reduce?still(k):u,(a-x)/r,(b-y)/r,clip,reduce?Math.sin(Math.PI*u):1);
     g.restore();
   }
   if(playing.length)frame=requestAnimationFrame(tick);else stop();
 }
 const tau=2*Math.PI;
 const sat=x=>Math.min(1,Math.max(0,x));
+export function composite(g,k,p,x,y,clip,opacity=1){
+  const overlay=k==="bloodmoon"||k==="eclipse";
+  if(!overlay)clip?.draw(g,p,x,y);
+  g.save();paint(g,k,p,x,y,opacity);g.restore();
+  if(overlay)clip?.draw(g,p,x,y);
+}
 export function paint(g,k,p,dx,dy,opacity=1){
   if(Object.hasOwn(arts,k))return renderArt(g,k,p,dx,dy,opacity);
   const hue=effects[k][2],fade=opacity*Math.min(1,(1-p)*3,p*12);
@@ -129,14 +143,31 @@ export function paint(g,k,p,dx,dy,opacity=1){
     return;
   }
   if(k==="sword"||k==="claw"){
-    g.rotate(Math.atan2(-dy,-dx)*.15-.72);
-    for(let i=0;i<(k==="sword"?1:3);i++){
-      const q=sat((p-i*.065)*1.6),y=k==="sword"?0:i*.33-.36;
+    const blade=k==="sword",angle=Math.hypot(dx,dy)<.1?0:Math.atan2(-dy,-dx);
+    g.rotate(angle-(blade?.64:.92));
+    // A moving, tapered cutting edge, then separate flecks of metal or embers.
+    for(let i=0;i<(blade?1:3);i++){
+      const q=sat((p-i*.056)*1.98),y=blade?0:i*.34-.34;
       if(!q)continue;
-      const stroke=Array.from({length:27},(_,j)=>{const a=q*j/26;return [(a-.5)*2.75,y+(k==="claw"?.25:.69)*Math.sin(a*Math.PI)];});
-      for(let j=1;j<27;j++){
-        const w=.115*Math.sin(j*Math.PI/27);
-        path(stroke.slice(j-1,j+1),w);path(stroke.slice(j-1,j+1),w*.28,"#fff");
+      const xy=t=>[(t-.5)*2.98,y+(blade?.69:.29)*Math.sin(t*Math.PI)];
+      const tail=sat((p-.3)*1.56-i*.03),edge=xy(q);
+      const curve=Array.from({length:24},(_,j)=>xy(tail+(q-tail)*j/23));
+      g.globalAlpha=fade*.53;g.shadowBlur=10;
+      path(curve,blade?.1:.07);
+      g.globalAlpha=fade;g.shadowBlur=0;
+      for(let j=1;j<24;j++){
+        const w=(blade?.14:.084)*Math.sin(j*Math.PI/24)*(1-tail);
+        path(curve.slice(j-1,j+1),w,"#fff8ed");
+      }
+      if(q<1)gem(...edge,.085,"#fffde2");
+      const t=sat((p-.22-i*.045)*1.46);
+      if(t>0){
+        g.globalAlpha=fade*(1-t);
+        for(let j=0;j<(blade?19:9);j++){
+          const a=j*2.39+i,r=t*(.49+j%6*.24),v=r-.21*(1-t);
+          const pt=d=>[Math.cos(a)*d+.28,y+Math.sin(a)*d+.49+t*t*.31];
+          path([pt(v),pt(r)],.026,j%3?hue:"#ffe197");
+        }
       }
     }return;
   }

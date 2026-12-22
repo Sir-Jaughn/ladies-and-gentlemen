@@ -1,17 +1,28 @@
-# Ladies & Gentlemen · Midnight Salon & Token Effects · 0.9.0
+# Ladies & Gentlemen · Midnight Salon & Token Effects · 0.10.0
 
 An optional Foundry VTT 14 module. All chips are fictional. No payments, wallets, actor funds or external service are involved.
 
 ## Open Effects
 
-After enabling the module, press **Shift + X**, click **✦ Effects**, or choose the wand in Token Controls. The Ladies & Gentlemen 0.8.0 sheet also has an **Effects** button. Pick an effect to preview it privately, even without a selected token. Press **Replay preview** to watch it again. Use **Play on scene** to share it. The **GM only** tab keeps scene cues and the moon beast separate.
+After enabling the module, choose the **wand** in **Token Controls** or press **Shift + X**. Both the Salon and Effects tabs are inside that panel. The Ladies & Gentlemen 0.8.0 sheet also has an **Effects** button. Pick an effect to preview it privately, even without a selected token. Press **Replay** to watch it again. Use **Play on scene** to share it. The **GM only** tab keeps scene cues and the moon beast separate.
 
-You can [try all 22 new animations in Downloads](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads) before you install. No other animation module or account is required.
+Drag the panel by its title bar or double-click the title to return it beside the toolbar. A successful cast closes Effects so you can see the map. Press **Pin** to leave Effects open between casts. The keyboard shortcuts and existing hotbar entries still work.
+
+## Add your own pack layers
+
+1. To upgrade, use **Setup → Add-on Modules → Update** on Midnight Salon. The game system remains at 0.8.0.
+2. In **Manage Modules**, enable Sequencer plus any of JB2A, Eskie Effects Free or BLFX. Reload. These packs are optional, installed separately and provided by their authors.
+3. In Effects, choose a technique. **Animation** lists the available local variants. **Auto** picks the first available pack for that technique. Select **Built-in** to use only the original effect. Each choice is remembered for the current session, including when running the corresponding macro.
+4. Try **Strike → Sword arc**, **Vampire → Fang strike** or **Priest → Seraph wings**. **Replay** is private. **Play on scene** shares the cue with viewers who can see the tokens.
+
+All 37 animations have a layer for each supported pack. A muted WebM from the local Sequencer database is composited with the original artwork in the same token coordinates as the private preview. Only registered local module paths are supported. The file stays in the installed pack. Missing clips, disabled effects, insufficient Sequencer permissions or reduced motion use the built-in renderer. **Clear effects** removes the Salon’s live overlays and releases their players.
+
+[Try 22 built-in previews in Downloads](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads). The website does not load your Foundry assets.
 
 ## Installation and updates
 
 1. Back up the world. In **Setup → Add-on Modules → Install Module**, paste the [module manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon/module.json). For a manual installation, close Foundry and extract the module ZIP so that `Data/modules/lng-salon/module.json` exists.
-2. In the world, open **Manage Modules**, enable **Ladies & Gentlemen | Midnight Salon & Token Effects** and reload. Use the **♠ Salon** button or **Shift + G**. You can change the shortcut in Foundry.
+2. In the world, open **Manage Modules**, enable **Ladies & Gentlemen | Midnight Salon & Token Effects** and reload. Use the wand’s **♠ Salon** tab or **Shift + G**. You can change the shortcut in Foundry.
 3. As GM, choose **Macros & rules → Install or refresh macros**. Open the Macro Directory and look under **Ladies & Gentlemen**. Drag entries from **Players** or **GM only** to your hotbar. The buttons in the Effects tab work without shortcuts.
 4. **Table → Take the dealer seat** opens one table for this world. Use one browser session per account. The GM who claims the seat runs the table.
 

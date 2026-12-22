@@ -11,7 +11,7 @@ export function EffectPreview(){
  useEffect(()=>preview(screen.current,key),[key,replay])
  function choose(k){select(k);bump(n=>n+1)}
  return <section id="effect-stage" className="lng-samples" tabIndex={-1} aria-labelledby="effects-title">
-   <header><div><small>Midnight Salon · 22 new animations</small><h2 id="effects-title">Token effects</h2></div>
+   <header><div><small>Midnight Salon · 22 built-in previews</small><h2 id="effects-title">Token effects</h2></div>
      <a href="#rules/guide/salon">Dealer &amp; effects guide →</a>
    </header>
    <div className="fx-schools" role="group" aria-label="Effect category">
@@ -28,6 +28,6 @@ export function EffectPreview(){
        </div>
      </div>
    </div>
-   <p className="fx-help">In Foundry, press <b>Shift + X</b>. {group==='Director'?'As GM, choose GM only to play an effect for the whole scene.':'Select your token and optionally target another. Choose an effect, preview it, then press Play on scene.'}</p>
+   <p className="fx-help">For your Sequencer packs, press <b>Shift + X</b> in Foundry. {group==='Director'?'As GM, choose GM only to play an effect for the whole scene.':'Select your token and optionally target another. Choose an effect, preview it, then press Play on scene.'}</p>
  </section>
 }

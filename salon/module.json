@@ -1,8 +1,8 @@
 {
   "id": "lng-salon",
   "title": "Ladies & Gentlemen | Midnight Salon & Token Effects",
-  "version": "0.9.0",
-  "description": "Open Effects with Shift + X to preview Shadow, Vampire, Priest and Gunslinger animations. Shift + G opens the GM-led salon, fictional chips and player or GM macros.",
+  "version": "0.10.0",
+  "description": "Use the wand in Token Controls for Effects (Shift + X) and the Midnight Salon (Shift + G). Preview built-in animations or add layers from your enabled Sequencer packs. Includes GM and player shortcuts and three fictional-chip table games.",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
