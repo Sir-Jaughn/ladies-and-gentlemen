@@ -46,96 +46,101 @@ export function paperPoint(start,x,y){
  return {pull,lift:clamp(lift,1,Math.min(width*.62,rect.height*.5))}
 }
 
-export function curl(slot,{before,after,reverse,held=false,collect=false,corner='b'}){
+// Use the manual's double-view geometry even when the screen only frames
+// one side. Slots 2 and 5 are stationary. Slots 3 and 4 are the paired
+// faces of a single sheet. Turn.js moves slot 4 into slot 3's curved
+// clipping plane (or slot 3 into slot 4's), never a reflection of the ink.
+export function curl(slot,{before,after,reverse,pan,compact,print,held=false,corner='b',duration=600}){
  const stage=panel('paper-turn'+(held?' held':''))
  stage.dataset.direction=reverse?'previous':'next'
  const {width,height}=slot.getBoundingClientRect(),half=width/2
- const single=!collect&&matchMedia('(max-width:1010px)').matches
- const pair=([left,right])=>(single?[right]:[left,right]).map((page,i)=>{
-  const face=panel(single||i?'leaf-recto':'leaf-verso')
-  if(page)face.append(printLeaf(page))
-  return face
- })
- // Leave the live destination underneath the turning leaf. Its reverse
- // carries the printed record that will settle on the other side.
- if(!single)stage.append(panel(''))
- stage.append(...pair(reverse?after:before),...pair(reverse?before:after))
- if(!single)stage.append(panel(''))
- else stage.classList.add('single')
- const book=$(stage),source=single?(reverse?2:1):(reverse?4:3),leaf=$(stage.children[source-1])
- const under=stage.children[single?(reverse?0:1):(reverse?1:4)]
+ function pair({left,right}){
+  return [left,right].map((page,i)=>{
+   const face=panel(i?'leaf-recto':'leaf-verso')
+   if(page){
+    face.dataset.page=page.end?'end':page.number
+    face.append(print(page))
+   }else face.dataset.lining=i?'back':'front'
+   return face
+  })
+ }
+ if(pan){
+  stage.classList.add('pan')
+  stage.append(...pair(before))
+ }else{
+  const [earlier,later]=reverse?[after,before]:[before,after]
+  stage.append(panel(''),...pair(earlier),...pair(later),panel(''))
+  stage.dataset.front=earlier.right.number
+  stage.dataset.back=later.left.end?'end':later.left.number
+ }
+ const source=reverse?4:3,book=$(stage),leaf=pan?null:$(stage.children[source-1])
  const edge=corner+(reverse?'l':'r')
- const duration=collect?295:560
- let timer,frame,disposed=false,pending=false
- const close=()=>{
+ let timer,frame,slide,disposed=false,pending=false,position={pull:0,lift:0}
+ function close(){
   if(disposed)return
   disposed=true
   clearTimeout(timer)
   cancelAnimationFrame(frame)
-  leaf.animatef(false)
+  slide?.cancel()
+  leaf?.animatef(false)
   slot.classList.remove('crossing')
   book.remove()
  }
- function setUnder(paper){
-  under.replaceChildren(...(!single&&paper?[printLeaf(paper)]:[]))
+ function offset(progress){
+  return 'translateX('+((pan!==reverse?1-progress:progress)*50)+'%)'
  }
  function crossing(pull){
-  slot.classList.toggle('crossing',pull>half*.82&&pull<half*1.97)
+  slot.classList.toggle('crossing',!pan&&pull>half*.82&&pull<half*1.97)
+  if(compact)stage.style.transform=offset(clamp(pull/(pan?half:width),0,1))
  }
  function peel({pull,lift},animate=false){
   if(disposed||pending)return
+  position={pull,lift}
   crossing(pull)
-  leaf.flip('peel',edge,reverse?pull:half-pull,corner==='b'?height-lift:lift,animate)
+  leaf?.flip('peel',edge,reverse?pull:half-pull,corner==='b'?height-lift:lift,animate)
  }
  function point(){
+  if(pan)return position
   const p=leaf.data().f?.point
   return p?{pull:reverse?p.x:half-p.x,lift:corner==='b'?height-p.y:p.y}:{pull:1,lift:1}
  }
  function hold(){
-  leaf.animatef(false)
+  leaf?.animatef(false)
   return point()
  }
- function release(commit=true){
+ function release(commit=true,done){
   if(disposed||pending)return
   pending=true
   stage.classList.remove('held')
-  // Let the reader engine complete its own curved path from the exact
-  // point of release. Keep the rings behind the paper only as it crosses.
+  if(!commit)stage.classList.add('returning')
+  const finish=()=>{
+   if(disposed)return
+   close()
+   done?.()
+  }
+  if(pan){
+   slide=stage.animate([{transform:stage.style.transform},{transform:offset(commit?1:0)}],
+    {duration:Math.min(285,duration),easing:'ease-out',fill:'forwards'})
+   slide.onfinish=finish
+   return
+  }
   const follow=()=>{
    if(disposed)return
    crossing(point().pull)
    frame=requestAnimationFrame(follow)
   }
-  const start=()=>{
-   if(disposed)return
-   leaf.one('end',()=>queueMicrotask(close))
-   timer=setTimeout(close,duration+400)
-   if(commit)leaf.flip('turnPage',edge)
-   else{
-    stage.classList.add('returning')
-    leaf.flip('hideFoldedPage',true)
-   }
-   follow()
-  }
-  const images=[...slot.parentElement.querySelectorAll(':scope > .file-leaf img')].filter(i=>!i.complete)
-  if(!images.length||held||collect)start()
-  else{
-   let waiting=true
-   const ready=()=>{
-    if(!waiting||disposed)return
-    waiting=false
-    clearTimeout(timer)
-    start()
-   }
-   timer=setTimeout(ready,160)
-   Promise.allSettled(images.map(i=>i.decode())).then(ready)
-  }
+  if(!commit&&!leaf.data().f?.point){finish();return}
+  leaf.one('end',()=>queueMicrotask(finish))
+  timer=setTimeout(finish,duration+400)
+  if(commit)leaf.flip('turnPage',edge)
+  else leaf.flip('hideFoldedPage',true)
+  follow()
  }
+ crossing(0)
  slot.append(stage)
  try{
-  book.turn({width:single?half:width,height,page:source,display:single?'single':'double',
+  if(!pan)book.turn({width,height,page:source,display:'double',
    gradients:true,acceleration:true,elevation:2,duration})
-  if(single)book.data().pageObjs[0].append(printLeaf(before[1]))
  }catch(error){close();throw error}
- return {peel,hold,release,close,setUnder}
+ return {peel,hold,release,close}
 }

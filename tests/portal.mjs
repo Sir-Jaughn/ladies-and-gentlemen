@@ -133,24 +133,81 @@ function exercise(){
    check(Math.abs(q('.rings').getBoundingClientRect().left+q('.rings').offsetWidth/2-right.left)<1,'Rings on spine')
    check(getComputedStyle(q('.personnel-title img')).filter.includes('grayscale'),'Monochrome identification copy')
    check(getComputedStyle(q('.identity-band .avatar')).filter==='none','Original portrait inside the file')
-   button('Skills').click()
-   await wait(()=>pageControl()?.options.length>1&&q('.turn-layer .paper-turn'),'Multiple skill pages with a curl')
+   const compact=innerWidth<=1010
+   const settled=()=>!q('.turn-layer .paper-turn')&&q('.binder-tools')?.getAttribute('aria-busy')==='false'
+   const live=side=>q('.file-board>.file-leaf>.leaf-paper[data-side="'+side+'"]')
+   const visiblePages=()=>['left','right'].map(side=>live(side)?.dataset.page||'-').join('|')
+   const selected=section=>settled()&&q('.binder-tools .leaf-number b').textContent===section
+   const pages=()=>all('.paper-turn .turn-page').map(el=>getComputedStyle(el).transform).join('|')
+   const pick=n=>{
+    pageControl().value=String(n)
+    pageControl().dispatchEvent(new Event('change',{bubbles:true}))
+   }
+   const checkFold=(n,reverse=false)=>{
+    const stage=q('.paper-turn')
+    check(stage.dataset.direction===(reverse?'previous':'next'),'Physical direction')
+    check(+stage.dataset.front===n&&+stage.dataset.back===n+1,'Front and reverse of sheet '+n)
+    const prints=all('.paper-turn .leaf-paper')
+    const expected=[n-1,n,n+1,n+2].filter(p=>p>0)
+    check(prints.length===expected.length&&expected.every(p=>prints.some(el=>+el.dataset.page===p&&+el.querySelector('.sheet-folio').textContent===p)),'Each printed side is present exactly once during fold '+n)
+    for(const el of prints){
+     const flow=el.querySelector('.leaf-flow')
+     const column=+el.style.getPropertyValue('--column')
+     const pitch=flow.offsetWidth+parseFloat(getComputedStyle(flow).columnGap)
+     const offset=new DOMMatrixReadOnly(getComputedStyle(flow).transform).m41
+     check(Math.abs(offset+pitch*column)<1+column,'Printed column aligns with its folio')
+    }
+   }
+   check(visiblePages()==='-|1'&&pageControl().value==='1','Inside cover faces only page one')
+   button('Next page ›').click()
+   await wait(()=>q('.paper-turn[data-front="1"]'),'Opening sheet')
+   checkFold(1)
    check(!q('.paper-turn .tabs,.paper-turn .file-vitals,.paper-turn .leaf-controls'),'Only the paper curls')
    check(Math.abs(tabs().y-startY)<1,'Tabs remain above the turn')
-   const skillPage=()=>all('.file-board>.file-leaf .skill summary:not([inert])')
-   const first=skillPage()[0]
-   button('Next page ›').click()
-   await wait(()=>pageControl()?.value==='1'&&first.inert,'Second page of skills')
-   check(sameSize()&&skillPage().length>0,'Skills keep the same clipboard and expose new rows')
-   check(q('.inside-cover .file-print [data-section=Skills] .skill')&&q('.inside-cover .file-print .sheet-folio')?.textContent==='01','Turned skill page stays across the rings')
-   q('.binder-tools .leaf-controls>button:first-of-type').click()
-   await wait(()=>pageControl()?.value==='0'&&q('.paper-turn[data-direction=previous] .leaf-recto .leaf-flow'),'Return a printed page from the spine')
-   check(q('.paper-turn .turn-page')&&q('.turn-layer').inert&&sameSize(),'Previous uses a two-faced fold at the spine')
-   const pages=()=>all('.paper-turn .turn-page').map(el=>getComputedStyle(el).transform).join('|')
+   check(pageControl().value==='1','Page number waits for the fold')
+   await wait(()=>settled()&&pageControl().value==='2','First sheet lands on its reverse')
+   check(visiblePages()===(compact?'-|2':'2|3'),'First spread has no page one')
+   if(compact){
+    button('Next page ›').click()
+    await wait(()=>q('.paper-turn.pan'),'Pan from the left face to the facing right page')
+    await wait(()=>settled()&&visiblePages()==='-|3','Third page on phone')
+   }else{
+    check(live('left').getBoundingClientRect().right<right.left&&live('right').getBoundingClientRect().left>right.left,'Text frames straddle the spine')
+    check(q('.leaf-number .page-picker').textContent.startsWith('02–03 /'),'Counter names the open spread')
+   }
+   document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}))
+   await wait(()=>q('.paper-turn[data-front="3"]'),'Lift page 3 with keyboard')
+   checkFold(3)
    const start=pages()
    await wait(()=>q('.paper-turn')&&pages()!==start,'Page curls between frames')
    fits('Moving the paper over the rings')
-   await wait(()=>!q('.paper-turn'),'Fold settles')
+   await wait(()=>settled()&&visiblePages()===(compact?'-|4':'4|5'),'Only 4 and 5 remain on the second spread')
+   q('.binder-tools .leaf-controls>button:first-of-type').click()
+   await wait(()=>q('.paper-turn[data-direction=previous] .leaf-recto .leaf-flow'),'Return a printed page from the spine')
+   checkFold(3,true)
+   check(q('.paper-turn .turn-page')&&q('.turn-layer').inert&&sameSize(),'Previous uses a two-faced fold at the spine')
+   await wait(()=>settled()&&visiblePages()===(compact?'-|3':'2|3'),'Return from the second spread')
+   pick(1)
+   await wait(()=>settled()&&visiblePages()==='-|1','Choose page one')
+   button('Skills').click()
+   await wait(()=>q('.turn-layer .paper-turn'),'Section jump curls')
+   await wait(()=>selected('Skills'),'Multiple skill pages')
+   const skillPage=()=>all('.file-board>.file-leaf [data-section=Skills]:not([inert]) .skill summary:not([inert])')
+   const first=skillPage()[0],firstSkill=+pageControl().value
+   check(first&&sameSize(),'The first skill is visible')
+   button('Next page ›').click()
+   await wait(()=>settled()&&+pageControl().value>firstSkill&&first.inert,'Second spread of skills')
+   check(sameSize()&&skillPage().length>0,'Skills keep the same clipboard and expose new rows')
+   if(!compact){
+    const windowBox=q('.file-leaf [data-section=Skills] .leaf-window').getBoundingClientRect()
+    const boxes=skillPage().map(el=>el.getBoundingClientRect())
+    check(boxes.some(r=>r.left<right.left)&&boxes.some(r=>r.left>right.left),'Live skill rows fill both sides of the spread')
+    check(boxes.every(r=>r.left>=windowBox.left-1&&r.right<=windowBox.right+1),'Active rows fit their printed columns')
+    const names=skillPage().map(el=>el.textContent)
+    check(names.length===new Set(names).size,'No duplicate skill rows across the binding')
+   }
+   pick(firstSkill)
+   await wait(()=>settled()&&+pageControl().value===firstSkill&&!first.inert,'Return to the first skill')
    const search=q('.file-board>.file-leaf [aria-label="Search skills"]')
    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Channeling')
    search.dispatchEvent(new Event('input',{bubbles:true}))
@@ -167,7 +224,7 @@ function exercise(){
    q('.file-board>.file-leaf [aria-label="Mark Channeling"]').click()
    check(!button('Journal')&&all('.binder-tools .tabs button').length===6,'Six sheet tabs without a Journal')
    button('Notes').click()
-   await wait(()=>q('.marked-list')?.textContent.includes('Channeling'),'review list')
+   await wait(()=>selected('Notes')&&q('.marked-list')?.textContent.includes('Channeling'),'review list')
    button('Edit sheet').click()
    await wait(()=>q('.case-review textarea'),'edit case notes')
    const note=q('.case-review textarea')
@@ -175,7 +232,7 @@ function exercise(){
    note.dispatchEvent(new Event('input',{bubbles:true}))
    await wait(()=>note.value==='Keep the brass key.','case notes update')
    button('Inventory').click()
-   await wait(()=>q('.more-gear'),'catalog equipment')
+   await wait(()=>selected('Inventory')&&q('.more-gear'),'catalog equipment')
    q('.more-gear').open=true
    for(const [key,name] of [['polestar','Polestar'],['tux','dinner jacket'],['pistolbox','Pistol rounds']]){
     const search=q('.more-gear input[type=search]'),count=all('.inventory-plate').length
@@ -210,9 +267,8 @@ function exercise(){
    await wait(()=>!button('Save sheet')&&read('lng-v3-local')?.length===1,'save guest copy')
    check(!read('lng-draft-guest'),'draft cleared on save')
    for(const section of ['Abilities','Notes','Token','Overview']){
-    const lastTurn=q('.paper-turn')
     button(section).click()
-    await wait(()=>q('.binder-tools .leaf-number b').textContent===section&&q('.paper-turn')&&q('.paper-turn')!==lastTurn,'Flip to '+section)
+    await wait(()=>selected(section),'Flip to '+section)
     check(sameSize(),section+' stays on the same size clipboard')
    }
    button('Export JSON').click()
@@ -265,7 +321,7 @@ function exercise(){
      pointerId:31,pointerType:kind,isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:y
     }))
     const at=(type,x,y)=>pointer(paper,type,rect.right-x,rect.top+y)
-    const current=()=>q('.file-board>.file-leaf .sheet-folio').textContent
+    const current=()=>pageControl().value.padStart(2,'0')
     const ready=()=>!q('.turn-layer .paper-turn')
     const y=scrollY
     at('pointermove',76,65)
@@ -276,10 +332,11 @@ function exercise(){
     const angled=pages()
     at('pointermove',202,254)
     check(lifted===q('.turn-layer .paper-turn.held')&&pages()!==angled,'Same leaf follows a vertical drag')
-    check(current()==='02'&&pageControl().value==='0','Next page lies underneath until release')
+    check(current()==='01'&&lifted.querySelector('.leaf-recto[data-page="3"]'),'Page three is ready underneath while page one is held')
+    checkFold(1)
     check(lifted.querySelector('.turn-page .leaf-paper .record-photo img'),'Fold carries the printed record')
     at('pointerup',202,254)
-    await wait(()=>ready()&&pageControl().value==='1','Drop a diagonal pull')
+    await wait(()=>ready()&&pageControl().value==='2'&&visiblePages()===(compact?'-|2':'2|3'),'Drop a diagonal pull')
     const leftSide=q('.file-board>.inside-cover')
     const back=(type,x)=>pointer(leftSide,type,leftSide.getBoundingClientRect().left+x,rect.bottom-22,'touch')
     back('pointerdown',19)
@@ -306,31 +363,40 @@ function exercise(){
    corner.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}))
    await wait(()=>q('.turn-layer .paper-turn.held'),'Preview corner')
    corner.click()
-   await wait(()=>q('.grip-bl')&&q('.paper-turn[data-direction=next]:not(.held)'),'Open another page from the corner')
-   await wait(()=>!q('.paper-turn'),'The turn settles')
+   await wait(()=>q('.paper-turn[data-direction=next]:not(.held)'),'Open another page from the corner')
+   await wait(()=>settled()&&q('.grip-bl'),'The turn settles')
    q('.grip-tl').click()
    await wait(()=>q('.paper-turn[data-direction=previous]'),'Turn back from the top left')
    await wait(()=>!q('.paper-turn')&&!q('.grip-tl'),'Return to the inside cover')
    button('Skills').click()
-   await wait(()=>q('.inside-cover .file-print>.leaf-paper'),'Page rests in the left side')
+   await wait(()=>selected('Skills')&&q('.grip-bl'),'Section turn settles across the rings')
    q('.close-folder').click()
    await wait(()=>q('.dossier[data-phase=gathering] .inside-file')?.inert&&!q('.folder-motion'),'Gather before closing')
-   await wait(()=>q('.dossier[data-phase=closing] .folder-hinge')&&!q('.file-print,.paper-turn'),'Close over settled stack')
+   await wait(()=>q('.dossier[data-phase=closing] .folder-hinge')&&!q('.paper-turn'),'Close over settled stack')
    await wait(()=>q('.agent-file .file-cover'),'Close folder')
    reduced=true
    await chooseFolder()
    await wait(()=>q('.dossier[data-phase=open] .swing-shut'),'Open inside cover')
+   const lastPage=pageControl().options.length
+   pick(lastPage)
+   await wait(()=>settled()&&+pageControl().value===lastPage,'Open the last printed reverse')
+   check(button('Next page ›').disabled&&!q('.grip-br')&&q('.grip-bl'),'No phantom next sheet')
+   const lastFolio=pageControl().selectedOptions[0].textContent==='End of file'?'end':String(lastPage)
+   check(visiblePages()===(compact?'-|'+lastFolio:lastFolio+'|-'),'Last verso faces the inside back cover')
+   if(!compact)check(q('.rear-lining').getAttribute('aria-hidden')==='false','Rear lining is visible')
+   pick(1)
+   await wait(()=>settled()&&visiblePages()==='-|1','Back to the cover')
    q('.swing-shut').click()
    await wait(()=>q('.agent-file .file-cover'),'Shut the cover to return to the selector')
    await chooseFolder()
    await wait(()=>q('.dossier.view-mode[data-phase=open]')&&button('Notes'),'Reopen folder')
    button('Notes').click()
-   await wait(()=>q('.file-board>.file-leaf .note-commands'),'Notebook page')
+   await wait(()=>selected('Notes')&&q('.file-board>.file-leaf .note-commands'),'Notes section')
    check(!q('.folder-motion,.paper-turn')&&!q('.inside-file').inert,'Reduced motion opens a usable file and changes pages without a curl')
    reduced=false
    button('New note').click()
    await wait(()=>q('.file-board>.file-leaf .writing svg'),'Sketch on the sheet')
-   const frame=q('.file-board>.file-leaf .leaf-window').getBoundingClientRect()
+   const frame=q('.file-board>.file-leaf [data-section=Notes] .leaf-window').getBoundingClientRect()
    for(const el of all('.file-board>.file-leaf .writing :is(svg,textarea,button.gold)')){
     const area=el.getBoundingClientRect()
     check(area.left>=frame.left-1&&area.right<=frame.right+1&&area.bottom<=frame.bottom+1,'Write, draw and file on one page')
@@ -676,7 +742,7 @@ async function run(width){
  let receive,timer,browser
  const complete=new Promise((resolve,reject)=>{
   receive=resolve
-  timer=setTimeout(()=>reject(Error('Timed out at '+width+'px')),55000)
+  timer=setTimeout(()=>reject(Error('Timed out at '+width+'px')),95000)
  })
  const server=createServer((request,response)=>{
   const path=new URL(request.url,'http://localhost').pathname
@@ -711,7 +777,7 @@ async function run(width){
   browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
-  console.log('Passed at '+width+'px · creation, branch search, dossier curls and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
+  console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, curls and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
   if(browser?.pid&&browser.exitCode===null&&browser.signalCode===null){const ended=once(browser,'exit');browser.kill();await ended}

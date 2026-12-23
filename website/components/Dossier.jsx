@@ -286,7 +286,7 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  }
  const check=(k,label,v)=>catalog[k]?<details><summary>{label}</summary><p>{catalog[k].description} <a href={'#compendium/Skills/'+k} target="_blank">Skill notes ↗</a></p><button type="button" onClick={()=>train(k)}>Practice {label}</button></details>:<span>{label}</span>
  const stats=statsFor(c),suggested=recommendations(c)
- const visible=tab!=='Skills'?[]:Object.entries(stats).filter(([k,[n]])=>{
+ const visible=Object.entries(stats).filter(([k,[n]])=>{
   const def=catalog[k]
   if(!def&&!s.extra[k])return false
   return [n,def?.description,def?.category].join(' ').toLowerCase().includes(search.trim().toLowerCase())&&
@@ -319,7 +319,7 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  </div></details></div></div>
  <FlipPage ref={book} serial={serial(c)} phase={phase} close={close}
   cover={phase!=='open'&&phase!=='gathering'&&<Cover c={c} version={row.version} phase={phase} open={()=>setPhase('opening')} finish={()=>phase==='opening'?setPhase('open'):closeFile()}/>}
-  tab={tab} tabs={tabs} turn={turn} filter={JSON.stringify([search,cat,noteDraft?.id,pack,kind])}
+  tab={tab} tabs={tabs} turn={turn} filters={{Skills:JSON.stringify([search,cat]),Inventory:JSON.stringify([pack,kind]),Notes:noteDraft?.id??''}}
   head={<>
    <div className="file-vitals">
     <div className="tracks">{Object.entries(trackNames).map(([k,n])=><div key={k} className={k}>
@@ -344,10 +344,11 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
    <span>{editing?'Editing':dirty?'Unsaved':'Play view'}</span>
    <a href={'#rules/guide/'+({Overview:'roleplay',Skills:'checks',Inventory:'combat',Abilities:'spells',Notes:'leveling',Token:'salon'})[tab]} target="_blank"><span>{({Overview:'Roleplay',Skills:'Checks',Inventory:'Combat',Abilities:'Spells',Notes:'Advancement',Token:'Token effects'})[tab]}</span><span>Guide</span> ↗</a>
   </div>}
-  tools={tab==='Skills'&&<>
+  tools={<>
  <div className="bar skill-tools"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button className="gold" onClick={()=>train(visible.length===1?visible[0][0]:'')}>Practice D100</button>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
  <div className="skill-key" aria-hidden="true"><span>Skill</span><span>Regular</span><span>Hard</span><span>Extreme</span><span>Pin</span><span>Mark</span></div>
   </>}>
+ {tab=><>
  {noteDraft&&tab!=='Notes'&&<p role="status">A note is still in progress. <button onClick={()=>T('Notes')}>Return to the note</button></p>}
  {tab==='Overview'&&<>
   <div className="personnel-title">
@@ -431,6 +432,7 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  {tab==='Notes'&&<FiledNotes s={s} changed={changed} current={noteDraft} edit={writeNote}/>}
  {tab==='Notes'&&!noteDraft&&<><Review c={c} field={field}/><h3 className="entry-heading">Case notes & contacts</h3><div className="fields case-fields">{field(s,'notes','Notes',null)}{Object.entries({...history,...fields,clues:'Evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history',assignment:'Assignment'}).map(([k,n])=>field(s.bio,k,n,null))}</div></>}
  {tab==='Token'&&<><h3 className="entry-heading">Portrait &amp; token</h3><div className="fields token-pair">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="preview" src={image(c[k])||image(art(0))} alt={k}/>{editing&&<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/>}</label>)}</div><div className="fields token-pref">{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}</div>{editing&&<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button>}</>}
+ </>}
  </FlipPage>
  <details className="lng-transfer"><summary>Transfer between the website and Foundry VTT</summary>
  <p>From Foundry, use Export JSON on the world Actor. On the website choose My Dossiers → Import JSON. Compare the saved and incoming versions, then open a copy or review the changes.</p>

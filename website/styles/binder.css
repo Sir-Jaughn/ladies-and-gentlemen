@@ -76,7 +76,7 @@
  /* A full spread with one geometric center for the hardware, fold and cover. */
  .file-board{
   --rim:12px;--spine:clamp(22px,1.7vw,31px);--hinge:50%;--rest:-25%;
-  --inset:calc(var(--spine) / 2);--right:calc(var(--hinge) + var(--inset));
+  --inset:calc(var(--spine) / 2);--folio-gap:calc(var(--spine) + 2 * var(--edge) + 2px);--right:calc(var(--hinge) + var(--inset));
   --cover:linear-gradient(90deg,#96602b29,transparent 2%,#fff3cb40 42%,transparent 93%,#68402147),repeating-linear-gradient(21deg,#744b240a 0 1px,transparent 1px 4px),#e0bf80;
   position:relative;isolation:isolate;height:var(--file-height);width:min(100%,calc(1.6 * var(--file-height)));margin:12px auto 0
  }
@@ -104,16 +104,28 @@
   box-shadow:inset 0 0 0 5px #fff5e0,inset 0 0 0 6px #94643c50;
   container:document / inline-size
  }
- .file-board>.file-leaf>.leaf-paper{filter:drop-shadow(calc(var(--unread)*.8px) calc(var(--unread)*.8px) 0 #e0ca97) drop-shadow(1px 2px 2px #3a211d8a)}
- .file-board .file-print,.file-desk .file-board .previous-leaf{
-  position:absolute;inset:var(--rim) var(--inset) var(--rim) var(--rim);margin:0;padding:0;outline-offset:-4px
+ .file-board .rear-lining{position:absolute;inset:0;background:var(--cover);box-shadow:inset 0 0 0 6px #ac7e42,inset 0 0 0 7px #79522f;border-radius:0 9px 8px 0;overflow:hidden}
+ .file-board .leaf-paper[data-side=parked]{visibility:hidden;pointer-events:none}
+ .file-board .leaf-paper[data-side=right]{
+  z-index:1;filter:drop-shadow(calc(var(--unread)*.8px) calc(var(--unread)*.8px) 0 #e0ca97) drop-shadow(1px 2px 2px #3a211d8a)
  }
- .file-board .file-print{filter:drop-shadow(calc(var(--filed)*-.85px) calc(var(--filed)*.8px) 0 #f2ddae) drop-shadow(-1px 2px 2px #3a211d8a)}
- .file-board .file-print:empty{display:none}
- .file-board .file-print>.leaf-paper{inset:0}
- .file-desk .file-board .previous-leaf,.file-desk .file-board .previous-leaf:hover{
-  background:transparent;border:0;color:transparent;box-shadow:none;cursor:w-resize
+ .file-board .leaf-paper[data-side=left]{
+  z-index:2;transform:translateX(calc(-100% - var(--spine)));
+  filter:drop-shadow(calc(var(--filed)*-.85px) calc(var(--filed)*.8px) 0 #f2ddae) drop-shadow(-1px 2px 2px #3a211d8a)
  }
+ /* One column pitch equals one page plus the space between its text
+    and the next page's text. Each window has a 5px bleed on both sides. */
+ .file-board .leaf-flow{
+  column-gap:var(--folio-gap);transform:translateX(calc(-1 * var(--column) * (100% + var(--folio-gap))))
+ }
+ .file-board .leaf-paper[data-span="2"]>.leaf-window{width:calc(200% + var(--folio-gap) + 10px);box-sizing:border-box}
+ .file-board .leaf-paper[data-span="2"] .leaf-flow{width:calc((100% - var(--folio-gap)) / 2)}
+ .file-board .filing-mark{justify-content:space-between}
+ .filing-mark .end-stamp{
+  align-self:center;text-align:center;transform:rotate(-5deg);font:13px/1.7 'Courier New',monospace;letter-spacing:.12em;
+  text-transform:uppercase;color:#833325;border:3px double;padding:13px 20px;opacity:.82
+ }
+ .filing-mark .end-stamp strong{font-size:21px;display:block}
  .file-board .paper-heading,.file-board .paper-foot{
   display:flex;justify-content:space-between;align-items:center;font:bold 11px/1.3 'Courier New',monospace;
   letter-spacing:.115em;text-transform:uppercase;color:#825232;min-width:0
@@ -123,26 +135,26 @@
  .file-board .paper-heading b{color:#762e25}
  .file-board .turn-layer{
   position:absolute;inset:var(--rim) var(--rim) var(--rim) auto;width:calc((100% - var(--hinge) - var(--rim))*2);
-  pointer-events:none;z-index:4
+  pointer-events:none;z-index:4;transform-style:preserve-3d
  }
  .file-board .turn-layer.crossing{z-index:6}
  .file-board .paper-turn{position:absolute!important;inset:0;overflow:visible}
  .file-board .paper-turn *{animation:none!important;transition:none!important}
  .file-board .paper-turn .leaf-paper{inset:0 0 0 var(--inset)}
  .file-board .paper-turn .leaf-verso>.leaf-paper{inset:0 var(--inset) 0 0}
- /* Show the printed back of the leaf as it bends across the binding.
-    On compact screens the active page occupies the right half of the stage. */
- .file-board .paper-turn.single{left:50%}
- .file-board .paper-turn.single .p-temporal{background:var(--sheet)}
+ .file-board .paper-turn :is(.turn-page,.leaf-paper){backface-visibility:hidden}
+ .file-board .paper-turn.pan{display:grid;grid-template-columns:1fr 1fr}
+ .file-board .paper-turn.pan>div{position:relative}
  .file-board .paper-turn .leaf-paper{box-shadow:inset 0 0 0 5px #fff5e0,inset 0 0 0 6px #94643c50,inset 0 0 22px #83521f1a}
  /* Turn.js rotates a larger hidden canvas around each corner. Constrain
     that canvas to the board's horizontal footprint, leaving the lift free. */
  .file-board:has(.paper-turn){overflow-x:clip}
- .file-board:has(.paper-turn) .file-print{visibility:hidden}
+ .file-board:has(.paper-turn)>.file-leaf>.leaf-paper{opacity:0}
+ .file-board:has(.paper-turn)>.file-leaf>.leaf-paper[data-side=parked]{visibility:hidden}
  .file-board:has(.paper-turn:not(.held,.returning))>:is(.file-leaf,.inside-cover){pointer-events:none}
  .file-board .leaf-paper img{-webkit-user-drag:none}
  .file-board.paper-held,.file-board.paper-held *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
- .file-board:has(.paper-turn.held):not(.paper-held) :is(.leaf-paper,.previous-leaf){cursor:grab}
+ .file-board:has(.paper-turn.held):not(.paper-held) .leaf-paper{cursor:grab}
  .file-desk .folder-motion{position:absolute;inset:0 0 0 var(--hinge);z-index:8;pointer-events:none;perspective:calc(13 * var(--file-height));perspective-origin:0 50%}
  .folder-hinge{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d}
  .file-board .cover-lining{inset:0;padding:0;transform:rotateY(180deg);overflow:hidden}
@@ -203,7 +215,7 @@
  .file-board .page-grip:is(.grip-tl,.grip-tr):after{transform:scale(.47)}
  .file-board .paper-foot{padding-inline:9px}
  .file-board .paper-heading{padding-inline:4px}
- .file-board:has(.paper-turn.held) .inside-cover .swing-shut{z-index:7}
+ .file-desk .file-board .inside-cover.has-pages .swing-shut{z-index:7}
  .file-board .page-grip:is(:hover,:focus-visible):after{transform:scale(1)}
  .file-board:has(.paper-turn) .page-grip:after{opacity:0}
  .file-desk .file-board button.swing-shut{
@@ -311,10 +323,8 @@
  @media(max-width:1010px){
   .stationery.file-desk{--tools-height:117px;--file-height:clamp(382px,calc(100svh - var(--desk-top) - var(--id-height) - var(--tools-height) - 31px),810px)}
   .file-board{width:min(100%,calc(.8 * var(--file-height) + var(--hinge)));--rim:10px;--hinge:37px;--rest:calc(var(--hinge) * -.5);--spine:20px}
-  .file-board .turn-layer{clip-path:inset(-28px -12px -20px calc(50% - var(--hinge)))}
-  .file-board .file-print{left:6px}
-  .file-board .file-print>.leaf-paper{display:none}
-  .file-desk .file-board .previous-leaf,.file-desk .file-board .previous-leaf:hover{left:3px;right:9px;background:#f4e7bf;color:#895632;font:24px var(--lg-roman)}
+  .file-board .turn-layer{clip-path:inset(-28px 0 -20px 50%)}
+  .file-board .paper-turn .leaf-verso>.leaf-paper{inset:0 0 0 var(--inset)}
   .file-board .rings{width:36px}
   .file-board .rings:before{inset-inline:8px}
   .file-desk .identity-band{padding:5px 17px;gap:10px}
