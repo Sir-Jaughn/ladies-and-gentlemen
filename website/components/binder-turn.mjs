@@ -23,26 +23,50 @@ export function printLeaf(leaf){
  return copy
 }
 
+const clamp=(value,min,max)=>Math.max(min,Math.min(max,value))
+
+// Use the same two coordinates as the field manual. Pull is measured from
+// the outside edge, lift from the selected corner, in CSS pixels.
+export function paperPoint(start,x,y){
+ const {rect,width,reverse,corner,held,edge}=start
+ const dx=(x-start.x)*(reverse?1:-1),dy=(y-start.y)*(corner==='b'?-1:1)
+ const inset=reverse?start.x-rect.left:rect.right-start.x
+ const reach=corner==='b'?rect.bottom-start.y:start.y-rect.top
+ if(edge){
+  return {
+   pull:clamp((held?.pull??inset)+dx,1,width*1.98),
+   lift:clamp((held?.lift??reach)+dy,1,rect.height-1)
+  }
+ }
+ // Ease in the inset for a grab on the text, so the first few pixels of
+ // movement don't instantly expose half the next page.
+ const distance=Math.max(0,dx)
+ const pull=clamp(distance+Math.min(clamp(inset,0,width*.64),distance*1.25),1,width*1.98)
+ const lift=Math.min(reach+dy,pull*pull/(2*Math.max(1,reach)))
+ return {pull,lift:clamp(lift,1,Math.min(width*.62,rect.height*.5))}
+}
+
 export function curl(slot,{before,after,reverse,held=false,collect=false,corner='b'}){
  const stage=panel('paper-turn'+(held?' held':''))
  stage.dataset.direction=reverse?'previous':'next'
  const {width,height}=slot.getBoundingClientRect(),half=width/2
- const pair=([left,right])=>[left,right].map((page,i)=>{
-  const face=panel(i?'leaf-recto':'leaf-verso')
+ const single=!collect&&matchMedia('(max-width:1010px)').matches
+ const pair=([left,right])=>(single?[right]:[left,right]).map((page,i)=>{
+  const face=panel(single||i?'leaf-recto':'leaf-verso')
   if(page)face.append(printLeaf(page))
   return face
  })
- // The two middle leaves share the spine. The first and last are unused
- // endpapers. Transparent wells show the actual lining or the live next page.
- stage.append(panel(''),...pair(reverse?after:before),...pair(reverse?before:after),panel(''))
- const book=$(stage),source=reverse?4:3,leaf=$(stage.children[source-1])
- const back=stage.children[reverse?2:3].firstElementChild
- // The return face carries the same filed information. During the first
- // half of the fold only the faint impression in the paper should show.
- back?.classList.add('turn-back')
+ // Leave the live destination underneath the turning leaf. Its reverse
+ // carries the printed record that will settle on the other side.
+ if(!single)stage.append(panel(''))
+ stage.append(...pair(reverse?after:before),...pair(reverse?before:after))
+ if(!single)stage.append(panel(''))
+ else stage.classList.add('single')
+ const book=$(stage),source=single?(reverse?2:1):(reverse?4:3),leaf=$(stage.children[source-1])
+ const under=stage.children[single?(reverse?0:1):(reverse?1:4)]
  const edge=corner+(reverse?'l':'r')
- const duration=collect?295:held?525:790
- let timer,frame,disposed=false,pending=false,position=0
+ const duration=collect?295:560
+ let timer,frame,disposed=false,pending=false
  const close=()=>{
   if(disposed)return
   disposed=true
@@ -52,47 +76,66 @@ export function curl(slot,{before,after,reverse,held=false,collect=false,corner=
   slot.classList.remove('crossing')
   book.remove()
  }
- function peel(distance,animate=false){
-  if(disposed)return
-  position=Math.min(half*2-1,Math.max(1,distance))
-  // Lift the outer corner first. As the crease travels towards the rings,
-  // lower it to keep the far corner inside the board's head and foot.
-  const ink=Math.max(0,Math.min(1,(position/half-.76)/.37))
-  if(back)back.style.setProperty('--tint',1-ink*ink*(3-2*ink))
-  const bend=Math.min(1,position/Math.min(height*.63,half*.68))
-  const lift=Math.min(position*.68,height*.17,half*.21)*(1-bend*bend*(3-2*bend))+
-   Math.min(position*.14,Math.min(29,half*.042))*(1-position/(2*half))
-  slot.classList.toggle('crossing',position>half*.84&&position<half*1.97)
-  leaf.flip('peel',edge,reverse?position:half-position,corner==='b'?height-lift:lift,animate)
+ function setUnder(paper){
+  under.replaceChildren(...(!single&&paper?[printLeaf(paper)]:[]))
+ }
+ function crossing(pull){
+  slot.classList.toggle('crossing',pull>half*.82&&pull<half*1.97)
+ }
+ function peel({pull,lift},animate=false){
+  if(disposed||pending)return
+  crossing(pull)
+  leaf.flip('peel',edge,reverse?pull:half-pull,corner==='b'?height-lift:lift,animate)
+ }
+ function point(){
+  const p=leaf.data().f?.point
+  return p?{pull:reverse?p.x:half-p.x,lift:corner==='b'?height-p.y:p.y}:{pull:1,lift:1}
+ }
+ function hold(){
+  leaf.animatef(false)
+  return point()
  }
  function release(commit=true){
   if(disposed||pending)return
   pending=true
   stage.classList.remove('held')
+  // Let the reader engine complete its own curved path from the exact
+  // point of release. Keep the rings behind the paper only as it crosses.
+  const follow=()=>{
+   if(disposed)return
+   crossing(point().pull)
+   frame=requestAnimationFrame(follow)
+  }
   const start=()=>{
    if(disposed)return
-   const origin=position||1,target=commit?2*half-1:1
-   const time=performance.now(),travel=commit?duration:235
-   const step=now=>{
-    if(disposed)return
-    const p=Math.max(0,Math.min(1,(now-time)/travel))
-    const eased=p*p*(3-2*p)
-    peel(origin+(target-origin)*eased)
-    if(p===1)close()
-    else frame=requestAnimationFrame(step)
+   leaf.one('end',()=>queueMicrotask(close))
+   timer=setTimeout(close,duration+400)
+   if(commit)leaf.flip('turnPage',edge)
+   else{
+    stage.classList.add('returning')
+    leaf.flip('hideFoldedPage',true)
    }
-   timer=setTimeout(close,travel+200)
-   step(time)
+   follow()
   }
-  // Wait for the incoming artwork and the browser's first layout of the
-  // destination. A rapid second command disposes this particular fold only.
-  const images=[...slot.parentElement.querySelectorAll(':scope > .file-leaf img,:scope > section img')].filter(i=>!i.complete)
+  const images=[...slot.parentElement.querySelectorAll(':scope > .file-leaf img')].filter(i=>!i.complete)
   if(!images.length||held||collect)start()
-  else Promise.allSettled(images.map(i=>i.decode())).then(()=>{if(!disposed)frame=requestAnimationFrame(start)})
+  else{
+   let waiting=true
+   const ready=()=>{
+    if(!waiting||disposed)return
+    waiting=false
+    clearTimeout(timer)
+    start()
+   }
+   timer=setTimeout(ready,160)
+   Promise.allSettled(images.map(i=>i.decode())).then(ready)
+  }
  }
  slot.append(stage)
  try{
-  book.turn({width,height,page:source,display:'double',gradients:true,acceleration:true,elevation:2,duration})
+  book.turn({width:single?half:width,height,page:source,display:single?'single':'double',
+   gradients:true,acceleration:true,elevation:2,duration})
+  if(single)book.data().pageObjs[0].append(printLeaf(before[1]))
  }catch(error){close();throw error}
- return {peel,release,close}
+ return {peel,hold,release,close,setUnder}
 }

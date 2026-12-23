@@ -257,6 +257,50 @@ function exercise(){
    check(sameSize()&&all('.rings i').length===4&&!q('.file-board .board-clip'),'Saved dossier is side bound')
    check(q('.inside-file').inert&&getComputedStyle(q('.inside-cover')).visibility==='hidden','Closed cover hides left side')
    await wait(()=>q('.dossier[data-phase=open]'),'Open folder settles')
+   // Grab a lifted corner away from its small button. Moving only the
+   // vertical coordinate must change the crease on the very same leaf.
+   {
+    const paper=q('.file-board>.file-leaf>.leaf-paper'),rect=paper.getBoundingClientRect()
+    const pointer=(target,type,x,y,kind='mouse')=>target.dispatchEvent(new PointerEvent(type,{
+     pointerId:31,pointerType:kind,isPrimary:true,bubbles:true,cancelable:true,clientX:x,clientY:y
+    }))
+    const at=(type,x,y)=>pointer(paper,type,rect.right-x,rect.top+y)
+    const current=()=>q('.file-board>.file-leaf .sheet-folio').textContent
+    const ready=()=>!q('.turn-layer .paper-turn')
+    const y=scrollY
+    at('pointermove',76,65)
+    const lifted=q('.turn-layer .paper-turn.held')
+    check(lifted&&current()==='01','Printed corner lifts without advancing')
+    at('pointerdown',76,65)
+    at('pointermove',202,107)
+    const angled=pages()
+    at('pointermove',202,254)
+    check(lifted===q('.turn-layer .paper-turn.held')&&pages()!==angled,'Same leaf follows a vertical drag')
+    check(current()==='02'&&pageControl().value==='0','Next page lies underneath until release')
+    check(lifted.querySelector('.turn-page .leaf-paper .record-photo img'),'Fold carries the printed record')
+    at('pointerup',202,254)
+    await wait(()=>ready()&&pageControl().value==='1','Drop a diagonal pull')
+    const leftSide=q('.file-board>.inside-cover')
+    const back=(type,x)=>pointer(leftSide,type,leftSide.getBoundingClientRect().left+x,rect.bottom-22,'touch')
+    back('pointerdown',19)
+    back('pointermove',138)
+    check(q('.paper-turn.held[data-direction=previous]'),'Touch can pull the left corner')
+    back('pointercancel',138)
+    await wait(()=>ready()&&current()==='02','Cancelled return restores the original page')
+    back('pointerdown',19)
+    back('pointermove',132)
+    back('pointerup',132)
+    await wait(()=>ready()&&current()==='01','Release touch to turn back')
+    const photo=q('.file-board>.file-leaf .record-photo img')
+    const box=photo.getBoundingClientRect()
+    const pull=(type,x)=>pointer(photo,type,box.left+box.width/2-x,box.top+box.height/2)
+    pull('pointerdown',0)
+    pull('pointermove',87)
+    check(q('.paper-turn.held'),'Can grab the identification photograph')
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true,bubbles:true}))
+    await wait(()=>ready()&&current()==='01'&&q('.dossier[data-phase=open]'),'Escape puts the page back and leaves the folder open')
+    check(Math.abs(scrollY-y)<2&&sameSize(),'Grabbing a page keeps the binder fixed')
+   }
    const corner=q('.grip-br')
    check(corner&&q('.grip-tr')&&!q('.grip-bl')&&parseFloat(getComputedStyle(corner,'::after').width)>20,'Visible folded corners point forward on the first sheet')
    corner.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerType:'mouse'}))
@@ -667,7 +711,7 @@ async function run(width){
   browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
-  console.log('Passed at '+width+'px · creation, branch search, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
+  console.log('Passed at '+width+'px · creation, branch search, dossier curls and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
   if(browser?.pid&&browser.exitCode===null&&browser.signalCode===null){const ended=once(browser,'exit');browser.kill();await ended}

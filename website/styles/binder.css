@@ -130,18 +130,19 @@
  .file-board .paper-turn *{animation:none!important;transition:none!important}
  .file-board .paper-turn .leaf-paper{inset:0 0 0 var(--inset)}
  .file-board .paper-turn .leaf-verso>.leaf-paper{inset:0 var(--inset) 0 0}
- .file-board .paper-turn .turn-back:after{
-  content:"L&G";display:grid;place-items:center;position:absolute;inset:7px;opacity:var(--tint,1);
-  color:#8b603031;font:italic 12cqi var(--lg-serif);letter-spacing:-.09em;
-  background:repeating-linear-gradient(0deg,#af81531a 0 1px,transparent 1px 28px),linear-gradient(108deg,#e8d7b6ee,#faf2ddeb 46%,#ebdbc1ec)
- }
- .file-board .paper-turn .turn-back img{opacity:calc(1 - var(--tint,1))}
+ /* Show the printed back of the leaf as it bends across the binding.
+    On compact screens the active page occupies the right half of the stage. */
+ .file-board .paper-turn.single{left:50%}
+ .file-board .paper-turn.single .p-temporal{background:var(--sheet)}
+ .file-board .paper-turn .leaf-paper{box-shadow:inset 0 0 0 5px #fff5e0,inset 0 0 0 6px #94643c50,inset 0 0 22px #83521f1a}
  /* Turn.js rotates a larger hidden canvas around each corner. Constrain
     that canvas to the board's horizontal footprint, leaving the lift free. */
  .file-board:has(.paper-turn){overflow-x:clip}
  .file-board:has(.paper-turn) .file-print{visibility:hidden}
- .file-board:has(.paper-turn:not(.held))>:is(.file-leaf,.inside-cover){pointer-events:none}
- .file-board:has(.paper-turn.held){user-select:none;-webkit-user-select:none}
+ .file-board:has(.paper-turn:not(.held,.returning))>:is(.file-leaf,.inside-cover){pointer-events:none}
+ .file-board .leaf-paper img{-webkit-user-drag:none}
+ .file-board.paper-held,.file-board.paper-held *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+ .file-board:has(.paper-turn.held):not(.paper-held) :is(.leaf-paper,.previous-leaf){cursor:grab}
  .file-desk .folder-motion{position:absolute;inset:0 0 0 var(--hinge);z-index:8;pointer-events:none;perspective:calc(13 * var(--file-height));perspective-origin:0 50%}
  .folder-hinge{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d}
  .file-board .cover-lining{inset:0;padding:0;transform:rotateY(180deg);overflow:hidden}

@@ -1,11 +1,13 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState} from 'react'
 
-import {curl,printLeaf,quiet} from './binder-turn.mjs'
+import {flushSync} from 'react-dom'
+import {curl,paperPoint,printLeaf,quiet} from './binder-turn.mjs'
 
 // CSS columns lay the content out once in page-sized fragments. Only the
 // visible page participates in keyboard navigation. Keep a disclosure or
 // input on screen if opening it moves the row to the following page.
 const interactive='a[href],button,summary,input,select,textarea,[tabindex]'
+const blocked='button,input,textarea,select,option,label,a,summary,.sketch,[contenteditable],[role="button"]'
 const gap=32
 const number=v=>String(v).padStart(2,'0')
 export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,shortcuts,reference,filter,children,cover,serial,phase,close},api){
@@ -15,6 +17,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
  const [{index,count},setPage]=useState({index:0,count:1})
  const current=useRef({index:0,count:1})
  const [turned,stack]=useState([])
+ const [heldTools,setHeldTools]=useState(null)
  const section=tabs.indexOf(tab),left=useRef(null)
  const canBack=section>0||index>0,canNext=section<tabs.length-1||index<count-1
  const facing=index?{tab,index:index-1}:turned.at(-1)
@@ -23,8 +26,9 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
  function go(target,page=0,grab){
   if(!target||phase!=='open'||touch.current?.started&&!grab)return
   if(tab===target&&current.current.index===page&&!request.current)return
-  cancel.current?.()
-  if(!grab)touch.current=null
+  if(grab?.fold)peek.current=null
+  else cancel.current?.()
+  if(!grab)drop()
   const reverse=target===tab?page<current.current.index:tabs.indexOf(target)<section
   const source={tab,index:current.current.index,print:printLeaf(paper.current)}
   // Keep one print for each earlier section, and derive the neighboring
@@ -37,7 +41,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   if(target!==tab)turn(target)
  }
  function gather(){
-  touch.current=null
+  drop()
   cancel.current?.()
   request.current=null
   const hasPages=!!left.current?.firstElementChild
@@ -133,14 +137,18 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   const {grab,source,reverse,prior,oldLeft,restore}=change
   if(restore)return
   const dest=paper.current
-  const fold=quiet()?null:curl(slot.current,{
-   before:[oldLeft||null,source.print],after:[left.current?.firstElementChild||null,reverse?dest:null],
+  // A hovered leaf stays in the reader when caught. Only its underlying
+  // print changes when the next section has finished laying out.
+  const under=reverse?left.current?.firstElementChild:null
+  const fold=grab?.fold??(quiet()?null:curl(slot.current,{
+   before:[oldLeft||(reverse?dest:null),source.print],after:[reverse?under:source.print,reverse?dest:null],
    reverse,held:!!grab&&!grab.tap,corner:grab?.corner
-  })
+  }))
+  if(grab?.fold)fold.setUnder(under)
   cancel.current=fold?.close
+  if(grab?.position)fold?.peel(grab.position)
   if(grab&&!grab.tap){
    grab.fold=fold
-   fold?.peel(grab.distance)
    grab.undo=()=>{
     request.current={page:source.index,restore:true}
     stack(prior)
@@ -148,41 +156,84 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
    }
   }else{
    window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
-   if(grab?.distance)fold?.peel(grab.distance)
    fold?.release()
   }
  },[turned,index,count])
  useLayoutEffect(()=>{
-  function reset(){touch.current=null;cancel.current?.()}
-  window.addEventListener('resize',reset)
-  return ()=>{window.removeEventListener('resize',reset);reset()}
+  const controller=new AbortController(),options={signal:controller.signal}
+  window.addEventListener('resize',interrupt,options)
+  window.addEventListener('blur',interrupt,options)
+  window.addEventListener('scroll',withdraw,options)
+  return ()=>{controller.abort();touch.current=null;cancel.current?.()}
  },[])
  useEffect(()=>{
   function keys(e){
+   if(e.key==='Escape'&&(peek.current||touch.current)){
+    e.preventDefault()
+    interrupt()
+    return
+   }
+   withdraw()
    if(phase!=='open'||touch.current||e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||
     e.target.closest('input,select,textarea,[contenteditable]'))return
    if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}
   }
-  document.addEventListener('keydown',keys)
-  return ()=>document.removeEventListener('keydown',keys)
+  document.addEventListener('keydown',keys,true)
+  return ()=>document.removeEventListener('keydown',keys,true)
  })
- // The preview bends a print only. Turning the real page measures the new
- // content first and continues from the same corner and distance.
- function preview(e,back,corner){
-  if(phase!=='open'||quiet()||e.pointerType!=='mouse'||e.buttons||touch.current||slot.current.firstChild)return
+ // A wider corner can be caught anywhere on the paper. Controls and the
+ // sketch pad still receive their own pointer and keyboard events.
+ function cornerAt(e,back,rect){
+  const grip=e.target.closest('.page-grip')
+  if(grip)return grip.matches('.grip-tl,.grip-tr')?'t':'b'
+  const inset=back?e.clientX-rect.left:rect.right-e.clientX
+  if(inset<0||inset>100)return null
+  return e.clientY<rect.top+100?'t':e.clientY>rect.bottom-100?'b':null
+ }
+ function surface(e){
+  if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.target.closest('.swing-shut'))return null
+  if(e.target.closest(blocked)&&!e.target.closest('.page-grip,.previous-leaf'))return null
+  const box=slot.current.getBoundingClientRect(),width=box.width/2
+  const compact=matchMedia('(max-width:1010px)').matches
+  // The narrow layout hides the left half of the stage. Grab the visible
+  // left edge instead of measuring from a full page offscreen.
+  const rect={left:compact?box.right-width:box.left,right:box.right,top:box.top,bottom:box.bottom,height:box.height}
+  const back=e.currentTarget===left.current?.parentElement||
+   compact&&canBack&&e.clientX-rect.left<76&&!e.target.closest('.grip-tr,.grip-br')
+  return {back,rect,width,corner:cornerAt(e,back,rect)}
+ }
+ function preview(e){
+  if(phase!=='open'||quiet()||e.pointerType!=='mouse'||e.buttons||touch.current)return
+  const side=surface(e)
+  if(!side?.corner||!(side.back?canBack:canNext)){withdraw();return}
+  const {back,corner,width}=side
+  if(peek.current?.back===back&&peek.current.corner===corner)return
+  if(!peek.current&&slot.current.firstChild)return
+  cancel.current?.()
   const sheet=paper.current,prior=left.current?.firstElementChild
   if(back&&!prior)return
-  const fold=curl(slot.current,{before:[prior,sheet],after:[null,back?prior:sheet],reverse:back,held:true,corner})
-  const distance=Math.min(56,sheet.clientWidth*.14)
-  peek.current={fold,distance,back,corner}
+  // Show the neighboring column beneath a lifted corner without changing
+  // the live controls, section or page number.
+  let under=null
+  if((!back&&index+1<count)||(back&&index>1)){
+   under=printLeaf(sheet)
+   align(under,back?index-2:index+1)
+  }else if(back&&index===1)under=turned.at(-1)?.print
+  const fold=curl(slot.current,{before:[prior,sheet],after:back?[under,prior]:[sheet,under],reverse:back,held:true,corner})
+  const lift=Math.min(50,width/6)
+  peek.current={fold,back,corner}
   cancel.current=()=>{peek.current=null;fold.close()}
-  fold.peel(distance,true)
+  fold.peel({pull:lift,lift},true)
  }
  function withdraw(){
-  const preview=peek.current
-  if(!preview||touch.current)return
+  if(!peek.current||touch.current)return
+  peek.current.fold.release(false)
   peek.current=null
-  preview.fold.release(false)
+ }
+ function tap(back,corner){
+  const lifted=peek.current
+  const fold=lifted?.back===back&&lifted.corner===corner?lifted.fold:null
+  move(back?-1:1,{tap:true,corner,fold,position:fold?.hold()})
  }
  function corners(back){
   if(phase!=='open'||!(back?canBack:canNext))return null
@@ -191,64 +242,96 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
    aria-label={label+' from '+(corner==='t'?'top':'bottom')+' corner'}
    title={label+' · Click or drag'}
    className={'page-grip grip-'+corner+(back?'l':'r')}
-   onPointerMove={e=>preview(e,back,corner)} onPointerLeave={withdraw}
-   onClick={()=>move(back?-1:1,{tap:true,corner,distance:peek.current?.distance})}/>)
+   onClick={()=>tap(back,corner)}/>)
  }
  function start(e){
+  if(!e.isPrimary){interrupt();return}
   swiped.current=false
-  if(phase!=='open'||e.button!==0||!e.isPrimary||e.target.closest('input,textarea,select,label,svg,[contenteditable]'))return
-  const across=!!e.target.closest('.inside-cover')
-  const edge=!!e.target.closest('.page-grip')
+  if(phase!=='open'||e.button!==0)return
   const cover=!!e.target.closest('.swing-shut')
-  if(!across&&!edge&&e.target.closest('button,a')&&(e.pointerType==='mouse'||!paper.current.contains(e.target)))return
-  const bounds=paper.current.getBoundingClientRect()
-  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,across,cover,edge,lift:peek.current?.distance||0,corner:e.clientY<bounds.top+bounds.height/2?'t':'b'}
+  const side=surface(e)
+  if(!side&&!cover){withdraw();return}
+  const {back,rect,corner}=side||{back:true,rect:slot.current.getBoundingClientRect()}
+  const edge=!!corner&&(back?canBack:canNext)
+  const fold=edge&&peek.current?.back===back&&peek.current.corner===corner?peek.current.fold:null
+  if(!fold)cancel.current?.()
+  const holder=e.currentTarget
+  // Capture on the board for a text/photo pull. Leave buttons alone until
+  // the pointer actually moves, so an ordinary click still works.
+  if(e.isTrusted&&!e.target.closest('button'))holder.setPointerCapture(e.pointerId)
+  holder.parentElement.classList.add('paper-held')
+  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,holder,
+   rect,width:side?.width??rect.width/2,back,cover,edge,fold,held:fold?.hold(),
+   corner:corner||(e.clientY<rect.top+rect.height/2?'t':'b')}
+ }
+ function drop(){
+  const point=touch.current
+  touch.current=null
+  if(!point)return
+  const {holder,id}=point
+  holder.parentElement?.classList.remove('paper-held')
+  if(holder.hasPointerCapture(id))holder.releasePointerCapture(id)
+  if(point.started)setHeldTools(null)
+ }
+ function interrupt(){
+  const point=touch.current
+  drop()
+  point?.undo?.()
+  cancel.current?.()
  }
  function drag(e){
   const point=touch.current
-  if(!point||point.id!==e.pointerId)return
+  if(!point){if(e.type==='pointermove')preview(e);return}
+  if(point.id!==e.pointerId)return
   const dx=e.clientX-point.x,dy=e.clientY-point.y
   if(!point.started){
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){touch.current=null;withdraw();return}
-   if(point.across&&dx<0||point.edge&&!point.across&&dx>0||Math.abs(dx)<10||Math.abs(dx)<1.5*Math.abs(dy))return
-   const {index,count}=current.current
-   if(dx<0&&index===count-1&&section===tabs.length-1)return
-   if(dx>0&&!index&&!section)point.cover=true
-   e.currentTarget.setPointerCapture(e.pointerId)
+   if(Math.abs(dx)<6&&Math.abs(dy)<7)return
+   if(!point.edge&&Math.abs(dy)>Math.abs(dx)){drop();withdraw();return}
+   point.reverse=point.edge?point.back:dx>0
+   if(!point.reverse&&(point.holder===left.current?.parentElement||!canNext)){drop();withdraw();return}
+   if(point.reverse&&!canBack)point.cover=true
+   if(e.isTrusted&&e.type==='pointermove')point.holder.setPointerCapture(e.pointerId)
+   swiped.current=true
    point.started=true
-   point.distance=Math.abs(dx)+point.lift
-   if(!point.cover)move(dx<0?1:-1,point)
+   if(point.cover)return
+   point.position=paperPoint(point,e.clientX,e.clientY)
+   // Lay out the destination beneath the fold in this event, even for a
+   // flick with no intermediate move. The toolbar waits for release.
+   flushSync(()=>{
+    setHeldTools({head,controls})
+    move(point.reverse?-1:1,point)
+   })
+   return
   }
-  swiped.current=true
   if(point.cover)return
-  const selection=window.getSelection()
-  if(selection?.anchorNode&&slot.current.parentElement.contains(selection.anchorNode))selection.removeAllRanges()
-  point.distance=Math.max(2,point.lift+dx*(point.reverse?1:-1))
-  point.fold?.peel(point.distance)
+  point.position=paperPoint(point,e.clientX,e.clientY)
+  point.fold?.peel(point.position)
  }
  function stop(e){
   const point=touch.current
-  if(!point||point.id!==e.pointerId)return
-  touch.current=null
-  const dx=e.clientX-point.x
-  const commit=e.type==='pointerup'&&Math.abs(dx)>Math.min(52,paper.current.clientWidth*.14)&&
-   Math.abs(dx)>1.35*Math.abs(e.clientY-point.y)
+  if(!point||e.pointerId!==point.id)return
+  const up=e.type==='pointerup'
+  if(up)drag(e)
+  if(!touch.current)return
+  drop()
   if(!point.started){
-   if(commit&&(!point.across||dx>0)){
-    swiped.current=true
-    if(point.cover||dx>0&&!canBack)close()
-    else move(dx<0?1:-1)
-   }else if(e.type!=='pointerup'||!e.target.closest('.page-grip'))withdraw()
+   if(!up)withdraw()
+   else if(point.held&&!e.target.closest('button'))tap(point.back,point.corner)
    return
   }
-  if(point.cover){if(commit&&dx>0)close();return}
-  const finish=commit&&point.reverse===(dx>0)
+  const dx=(e.clientX-point.x)*(point.reverse?1:-1)
+  const finish=up&&(dx>=Math.min(72,Math.max(42,point.width*.14))||dx>=32&&e.timeStamp-point.time<260)
+  if(point.cover){
+   if(finish&&dx>Math.abs(e.clientY-point.y))close()
+   return
+  }
   if(finish)window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
   else point.undo?.()
   point.fold?.release(finish)
  }
  const gestures={
-  onPointerDownCapture:()=>{if(!peek.current)cancel.current?.()},onPointerDown:start,onPointerMove:drag,onPointerUp:stop,onPointerCancel:stop,
+  onPointerDown:start,onPointerMove:drag,onPointerUp:stop,onPointerCancel:stop,onPointerLeave:withdraw,
+  onDragStart:e=>{if(touch.current)e.preventDefault()},
   onLostPointerCapture:e=>{if(e.target===e.currentTarget)stop(e)},
   onClickCapture:e=>{if(swiped.current&&e.detail){e.preventDefault();e.stopPropagation();swiped.current=false}}
  }
@@ -268,7 +351,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   {reference}
  </nav>
  return <>
-  <div className="binder-tools">{controls}{head}</div>
+  <div className="binder-tools" inert={heldTools?'':undefined}>{heldTools?.controls??controls}{heldTools?.head??head}</div>
   <div className="file-board" style={{'--filed':Math.min(5,turned.length+index),'--unread':Math.min(5,count-index-1+tabs.length-section-1)}}>
    <div className="rings" aria-hidden="true"><i/><i/><i/><i/></div>
    <div className="file-leaf" {...gestures}>
@@ -286,7 +369,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
     <div className="file-pocket" aria-hidden="true"/>
     {phase==='open'&&<div className="file-print" ref={left} aria-hidden="true" inert=""/>}
     {phase==='open'&&facing&&<button className="previous-leaf" aria-label="Turn back from the rings"
-      title={'Return to '+facing.tab+' · '+number(facing.index+1)} onClick={()=>move(-1)}>‹</button>}
+      title={'Return to '+facing.tab+' · '+number(facing.index+1)} onClick={()=>tap(true,peek.current?.corner||'b')}>‹</button>}
     {phase==='open'&&<button type="button" className="swing-shut" title="Click or drag right to close the folder"
      aria-label="Close from the inside cover" onClick={close}><span>Close file　›</span></button>}
     {corners(true)}

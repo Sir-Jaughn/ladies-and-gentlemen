@@ -1,5 +1,11 @@
 # Version history
 
+## Website 0.20.2 · Turning character sheets · 23 December 2026
+
+- Drag a corner diagonally to lift a character sheet, or pull across its text or portrait. The paper follows your hand and uses the Field Manual’s page turn on release.
+- A short pull returns the page. Press Escape while holding a corner to cancel the turn and keep the dossier open.
+- On phones, the page turns from the visible edge. The file controls stay above the moving paper.
+
 ## Website 0.20.1 · Dossier tabs · 23 December 2026
 
 - File numbers run down the right edge of each portrait folder. Click the tab on the shelf to select a dossier, then click the tab on its closed cover to open it.
