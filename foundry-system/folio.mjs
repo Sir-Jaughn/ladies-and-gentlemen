@@ -230,7 +230,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  // Capture the reading position before removing either leaf. Shorter spreads
  // must not lower the document's scroll limit below that position.
  const position=old?window.scrollY:null
- const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span></span>'
+ const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span class="fl-gesture">Drag left to begin</span>'
  const next=page+1<spreads.length?jump(n,first?'Begin　›':'Turn page　›',page+1):n===24?jump(0,'Start again　›'):jump(n+1,'Next chapter　›')
  const resumeLink=(resume||last)&&!route[1]&&reading[resume]?jump(resume,'Resume · '+num(resume),last):''
  function leaf(side,n,page){

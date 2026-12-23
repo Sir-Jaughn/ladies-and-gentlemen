@@ -83,15 +83,25 @@ function flipbook($,book,from,to,back,corner){
  return {peel,finish,dispose,sheetWidth}
 }
 
+// The gesture is independent of the animation. A swipe still turns a page
+// while the optional bundle loads, when offline, or with reduced motion.
 export function bindTurns(book,old,preview){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const controller=new AbortController(),options={signal:controller.signal}
  const binding=book.parentElement
  const links=book.closest('.fl-desk').querySelector('.fl-bottom')
- let $,active,drag
+ const previous=links.querySelector('a:first-child'),next=links.querySelector('a:last-child')
+ let $,active,drag,suppressClick=false
+ const release=()=>{
+  const pointer=drag
+  drag=null
+  binding.classList.remove('fl-held','fl-pulling')
+  if(pointer?.target.hasPointerCapture(pointer.id))pointer.target.releasePointerCapture(pointer.id)
+ }
  const stop=()=>{
+  release()
   active?.dispose()
-  active=drag=null
+  active=null
  }
  const begin=(from,to,back,corner)=>{
   active?.dispose()
@@ -104,13 +114,13 @@ export function bindTurns(book,old,preview){
   loadEngine().then(jq=>{
    if(!jq||controller.signal.aborted||motion.matches||!book.isConnected)return
    $=jq
-   const previous=old
+   const source=old
    old=null
-   if(!previous||previous.dataset.number===book.dataset.number)return
-   const grab=handoff.get(previous)
+   if(drag||!source||source.dataset.number===book.dataset.number)return
+   const grab=handoff.get(source)
    const point=grab?.hash===location.hash?grab:null
-   const back=point?.back??(Number(previous.dataset.number)>Number(book.dataset.number))
-   begin(previous,book,back,point?.corner??(back?'bl':'br')).finish(point)
+   const back=point?.back??(Number(source.dataset.number)>Number(book.dataset.number))
+   begin(source,book,back,point?.corner??(back?'bl':'br')).finish(point)
   })
  }
  motion.addEventListener('change',()=>{old=null;enable()},options)
@@ -118,8 +128,10 @@ export function bindTurns(book,old,preview){
  window.addEventListener('blur',stop,options)
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag)stop()},options)
  enable()
+ // Keep the corners as ordinary links for taps and clicks. Pointer gestures
+ // belong to the binding so they can also start on the text or the picture.
  for(const back of [false,true]){
-  const link=links.querySelector(back?'a:first-child':'a:last-child')
+  const link=back?previous:next
   if(!link)continue
   for(const edge of ['b','t']){
    const corner=edge+(back?'l':'r')
@@ -130,43 +142,74 @@ export function bindTurns(book,old,preview){
    grip.tabIndex=-1
    grip.draggable=false
    binding.append(grip)
-   let moved=false
-   grip.addEventListener('pointerdown',e=>{
-    if(e.button!==0||!e.isPrimary||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
-    moved=false
-    if(motion.matches||!$)return
-    stop()
-    grip.setPointerCapture(e.pointerId)
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,started:e.timeStamp}
-   })
-   grip.addEventListener('pointermove',e=>{
-    if(drag?.id!==e.pointerId)return
-    const dx=(e.clientX-drag.x)*(back?1:-1)
-    if(!moved&&Math.abs(dx)<5)return
-    if(!moved){
-     moved=true
-     begin(book,preview(link.hash),back,corner)
-    }
-    const rect=book.getBoundingClientRect(),w=active.sheetWidth
-    const pull=clamp((back?e.clientX-rect.left:rect.right-e.clientX)/w,0.005,1.98)
-    const lift=clamp(edge==='b'?rect.bottom-e.clientY:e.clientY-rect.top,1,Math.min(w*0.65,rect.height*0.5))
-    drag.point={pull,lift,back,corner,hash:link.hash}
-    active.peel(drag.point)
-   })
-   grip.addEventListener('pointerup',e=>{
-    if(drag?.id!==e.pointerId)return
-    const {point,x,started}=drag
-    drag=null
-    if(!point)return
-    const dx=(e.clientX-x)*(back?1:-1)
-    if(dx>active.sheetWidth*.32||(dx>38&&e.timeStamp-started<250)){
-     handoff.set(book,point)
-     link.click()
-    }else active.finish(null,true)
-   })
-   grip.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)stop()})
-   grip.addEventListener('click',e=>{if(moved&&e.detail)e.preventDefault()})
   }
  }
+ binding.addEventListener('pointerdown',e=>{
+  if(!e.isPrimary){stop();return}
+  suppressClick=false
+  if(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+  if(e.target.closest('button,input,select,textarea,option,label,summary,[contenteditable],[role="button"],.fl-turn'))return
+  stop()
+  const rect=book.getBoundingClientRect()
+  const w=rect.width/(matchMedia('(max-width: 800px)').matches?1:2)
+  const top=e.clientY-rect.top<rect.height/2
+  // Capture on the original target. A tap on an index link still opens it.
+  const target=e.target
+  target.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,target,x:e.clientX,y:e.clientY,started:e.timeStamp,rect,w,top,corner:!!target.closest('.fl-corner')}
+  if(e.pointerType!=='touch')binding.classList.add('fl-held')
+ },options)
+ binding.addEventListener('dragstart',e=>{if(drag)e.preventDefault()},options)
+ binding.addEventListener('pointermove',e=>{
+  if(drag?.id!==e.pointerId)return
+  const {x,y,w,rect,top}=drag
+  const dx=e.clientX-x,dy=e.clientY-y
+  if(!drag.point){
+   if(Math.abs(dx)<6&&(drag.corner||Math.abs(dy)<7))return
+   // Let normal vertical scrolling and zooming pass through.
+   if(!drag.corner&&Math.abs(dy)>Math.abs(dx)){release();return}
+   suppressClick=true
+   const back=dx>0,link=back?previous:next
+   if(!link){release();return}
+   const corner=(top?'t':'b')+(back?'l':'r')
+   drag.point={back,corner,hash:link.hash}
+   binding.classList.add('fl-pulling')
+   if($&&!motion.matches)begin(book,preview(link.hash),back,corner)
+  }
+  const point=drag.point
+  if(!active)return
+  // Starting mid-sheet must not tear off half a page on the first pixel.
+  // Ease in the inset and keep the moving fold visible beside the pointer,
+  // even when the top and bottom corners are outside a phone's viewport.
+  const distance=Math.max(0,point.back?dx:-dx)
+  const inset=clamp(point.back?x-rect.left:rect.right-x,0,w*.64)
+  const pull=clamp(distance+Math.min(inset,distance*1.25),1,w*1.98)
+  const reach=Math.max(1,top?y-rect.top:rect.bottom-y)
+  point.pull=pull/w
+  point.lift=clamp(Math.min(reach+(top?dy:-dy),pull*pull/(2*reach)),1,Math.min(w*.62,rect.height*.5))
+  active.peel(point)
+ },options)
+ binding.addEventListener('pointerup',e=>{
+  if(drag?.id!==e.pointerId)return
+  const {point,x,w,started}=drag
+  release()
+  if(!point)return
+  const dx=(e.clientX-x)*(point.back?1:-1)
+  // A short deliberate pull is sufficient on large screens too.
+  if(dx>=clamp(w*.14,42,72)||(dx>=32&&e.timeStamp-started<260)){
+   if(active)handoff.set(book,point)
+   const link=point.back?previous:next
+   link.click()
+  }else active?.finish(null,true)
+ },options)
+ const cancel=e=>{if(drag?.id===e.pointerId)stop()}
+ binding.addEventListener('pointercancel',cancel,options)
+ binding.addEventListener('lostpointercapture',cancel,options)
+ binding.addEventListener('click',e=>{
+  if(!suppressClick||!e.detail)return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  suppressClick=false
+ },{...options,capture:true})
  return ()=>{controller.abort();stop()}
 }

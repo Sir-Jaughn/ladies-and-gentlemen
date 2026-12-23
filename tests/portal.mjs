@@ -248,6 +248,27 @@ function exercise(){
    await turn('last','.fl-bottom>a:first-child')
    check(q('.fl-tl').hash===q('.fl-bottom>a:first-child').hash&&q('.fl-br').hash===q('.fl-bottom>a:last-child').hash,'Corner links follow page navigation')
    await turn('first','.fl-index')
+   const dragPage=async(selector,dx,marker)=>{
+    const target=q(selector)
+    const {left,top,width,height}=target.getBoundingClientRect()
+    const y=scrollY
+    const pointer=(type,delta)=>target.dispatchEvent(new PointerEvent(type,{
+     pointerId:19,pointerType:'mouse',isPrimary:true,bubbles:true,cancelable:true,
+     clientX:left+width/2+delta,clientY:top+height/2
+    }))
+    // Synthetic pointers have no native capture target in the browser.
+    target.setPointerCapture=()=>{}
+    try{
+     pointer('pointerdown',0)
+     pointer('pointermove',dx)
+     pointer('pointerup',dx)
+    }finally{delete target.setPointerCapture}
+    await wait(()=>q(marker),'Drag from '+selector)
+    await wait(()=>!q('.fl-turn'),'Settled drag')
+    check(Math.abs(scrollY-y)<2,'Book holds position after drag')
+   }
+   await dragPage('.fl-inn',-95,'.fl-bottom>a:first-child')
+   await dragPage('.fl-book>.fl-left p',95,'.fl-index')
    check(all('.fl-nav a').every(a=>a.scrollWidth<=a.clientWidth+1),'Chapter labels fit their links')
    await route('rules/8','[data-complete]')
    q('[data-complete]').click();q('[data-mark]').click();q('[data-saved]').click()

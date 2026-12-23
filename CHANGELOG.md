@@ -1,5 +1,10 @@
 # Version history
 
+## 0.13.2 · Drag the page · Website and Foundry system · 23 December 2026
+
+- Drag left to turn forward or right to go back. Start on the paper, text, illustration or contents list. Short pulls work on wide screens and swipes still work with reduced motion.
+- Tap a link to open it, scroll vertically on touchscreens, or hold Shift and drag to select text with a mouse.
+
 ## 0.13.1 · Turn the page · Website and Foundry system · 23 December 2026
 
 - Turn the Field Ledger by dragging or tapping its outer corners. A short pull returns the page. Back, Turn page and the arrow keys use the same paper curl and retain your reading position.

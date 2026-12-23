@@ -26,6 +26,7 @@
 .reader .fl-bottom>a{justify-self:start;color:#e6c683;border:1px solid #a48755;padding:9px 18px}
 .reader .fl-bottom>a:last-child{justify-self:end}
 .reader .fl-status{font:13px var(--office);color:#c9c8bb;justify-content:center;margin-top:6px;gap:12px}
+.reader .fl-gesture{font:italic 15px var(--roman);color:#e2c595}
 .reader .fl-status button{font-size:13px;min-height:28px;padding:3px 9px}
 .reader .fl-desk .read-columns{display:block;margin:0;position:relative}
 .reader .fl-desk .contents{position:absolute;z-index:8;inset:0 auto auto 0;width:min(390px,100%);max-height:min(69vh,680px);overflow:auto;background:#0d211f;box-shadow:0 12px 45px #0009;border:1px solid #c5a160;padding:9px 18px 22px;scrollbar-color:#b29659 #132923}
@@ -117,6 +118,13 @@
 .reader .fl-turn .fl-page{min-height:0}
 .reader .fl-turn .p-temporal{background:linear-gradient(120deg,#75441b24,transparent 30%,#724e2010),var(--leaf)}
 .reader .fl-turn *{animation:none!important;transition:none!important}
+.reader article.fl-binding{touch-action:pan-y pinch-zoom;cursor:grab}
+.reader .fl-binding :is(a,button,select,summary){cursor:pointer}
+.reader .fl-binding :is(input,textarea,[contenteditable]){cursor:auto}
+.reader .fl-binding .fl-page :is(a,img){-webkit-user-drag:none}
+.reader .fl-binding:is(.fl-held,.fl-pulling),.reader .fl-binding:is(.fl-held,.fl-pulling) *{
+ -webkit-user-select:none;user-select:none;cursor:grabbing
+}
 .reader .fl-binding .fl-corner{
  position:absolute;z-index:4;display:block;width:48px;height:48px;border:0;background:none;outline-offset:-3px;
  touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;-webkit-tap-highlight-color:transparent
