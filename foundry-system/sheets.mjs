@@ -148,6 +148,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
   await super._onClose(options)
  }
  async _prepareContext(opts){
+ if(typeof document!=='undefined')this.turning??=await import('./binder-turn.mjs')
  const ctx=await super._prepareContext(opts),a=this.actor,s=a.system,guard=defenses(s,a.items)
  const tabs={bio:['Overview',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Notes',()=>filedNotes(s)+area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
@@ -203,7 +204,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
    }
    el.querySelector('[data-no-skills]').hidden=!!el.querySelector('[data-grouping]:not([hidden])')
   }
-  q.oninput=g.onchange=filter;filter()
+  q.oninput=g.onchange=e=>{filter();this.binding.reflow(e.target)};filter()
  }
  const office=el.querySelector('[data-office]')
  if(office)office.onchange=e=>{e.stopPropagation();const b=byCode[office.value];if(this.isEditable)safe(()=>this.actor.update({'system.bio.branch':office.value,'system.group':b?profile(b).alias:''}))}
@@ -213,7 +214,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  const rows=Array.from(el.querySelectorAll('[data-chapter=inventory] [data-cargo]'))
  const filter=()=>{this.findKit=finder.value;this.kitSort=order.value
  for(const row of rows)row.hidden=!(row.textContent+' '+row.dataset.shelf).toLowerCase().includes(finder.value.toLowerCase())||!!order.value&&order.value!==row.dataset.type&&order.value!==row.dataset.shelf&&row.dataset[order.value]!=='true'}
- finder.oninput=order.onchange=filter;filter()
+ finder.oninput=order.onchange=e=>{filter();this.binding.reflow(e.target)};filter()
  if(this.isEditable&&this.editing)for(const row of rows){
  row.ondragstart=e=>{this.dragged=row.dataset.cargo;e.dataTransfer.setData('text/plain',this.dragged);e.stopPropagation()}
  row.ondragover=e=>{if(this.dragged)e.preventDefault()}
@@ -225,9 +226,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  }}
  if(this.file.focus.tab!==this.page)this.file={open:true,focus:{tab:this.page}}
  if(this.editing)this.file.open=true
- const turning=await import('./binder-turn.mjs')
- if(!el.isConnected)return
- this.binding=bindDossier(el,this.file,tab=>this.page=tab,turning)
+ this.binding=bindDossier(el,this.file,tab=>this.page=tab,this.turning)
  el.onclick=e=>{const key=e.target.closest('[data-lng]')?.dataset;if(key)safe(()=>this.doAction(key.lng,key.arg))}
  }
  async doAction(cmd,k){

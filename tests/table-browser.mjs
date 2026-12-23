@@ -108,7 +108,7 @@ export async function exerciseTable(sheet,check,wait){
  const search=field('[data-find]')
  search.value='Channeling';search.dispatchEvent(new Event('input'))
  const channel=field('[data-lng=check][data-arg=channel]')
- check(!channel.disabled&&!channel.closest('.lng-ability').hidden,'Channeling available')
+ check(!channel.disabled&&!channel.closest('[hidden],[inert]')&&channel.getClientRects().length,'Channeling available on the filtered page')
  inputs.push({diff:1,mod:0})
  channel.click()
  await wait(()=>chat.length===1,'D100 card')

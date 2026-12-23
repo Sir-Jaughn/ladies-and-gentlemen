@@ -381,8 +381,6 @@ export function bindDossier(root,state,select,{curl,paperPoint,printLeaf,quiet})
   step(e.key==='ArrowLeft'?-1:1)
  })
  on(stack,'toggle',e=>measure(e.target),true)
- on(root,'input',e=>{if(e.target.matches('[data-find],[data-pack]'))measure(e.target)})
- on(root,'change',e=>{if(e.target.matches('[data-group],[data-sort]'))measure(e.target)})
  on(window,'blur',()=>{if(peek||drag)cancel()})
  let last=board.clientWidth+'-'+board.clientHeight
  const observer=new ResizeObserver(()=>{
@@ -393,7 +391,7 @@ export function bindDossier(root,state,select,{curl,paperPoint,printLeaf,quiet})
   resizeTimer=setTimeout(()=>measure(),70)
  })
  observer.observe(board)
- return {go,destroy(){
+ return {go,reflow:measure,destroy(){
   controller.abort()
   observer.disconnect()
   clearTimeout(coverTimer)
