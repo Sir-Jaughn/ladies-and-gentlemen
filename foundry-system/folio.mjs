@@ -80,7 +80,7 @@ const callouts=(n,web)=>'<div class="fl-more">'+({
  13:jump(12,'Test your armor →')+'<a href="#rules/guide/combat">Combat guide ↗</a>',
  16:'<a href="#rules/guide/spells">Spells guide ↗</a>',19:'<a href="#rules/guide/leveling">Leveling guide ↗</a>',
  21:'<a href="#compendium/Gadgets">Gadgets ↗</a><a href="#compendium/Healing%20items">Medical supplies ↗</a>',
- 20:'<a href="#compendium/Locations/safe-zones">Safe Zones ↗</a><a href="#compendium/Locations/critical-zones">Critical Zones ↗</a><a href="#map/zones">World Atlas ↗</a>'
+ 20:'<a href="#compendium/Locations/safe-zones">Safe Zones ↗</a><a href="#compendium/Locations/unsafe-zones">Unsafe Zones ↗</a><a href="#compendium/Locations/critical-zones">Critical Zones ↗</a><a href="#map/zones">World Atlas ↗</a>'
 }[n]||'')+'</div>'
 function laboratory(n){
  const opening=[[0,'Your first ten minutes',1],[4,'Create an Agent'],[8,'Roll a skill check'],[12,'Armor & ammunition'],[13,'Combat & reactions'],[16,'Abilities & spells'],[19,'Advance a skill']]
@@ -227,9 +227,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const marks=getPref('marks',[]),finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
  let paper=getPref('light',true),size=getPref('size',18),savedOnly=false
  const first=n===0&&page===0
- // A curled facsimile must show the same lines as a scrolled leaf.
  const position=old?window.scrollY:null
- if(old)for(const body of old.querySelectorAll(':scope > .fl-page > .fl-body'))body.readingOffset=body.scrollTop
  const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span class="fl-gesture">Drag left to begin</span>'
  const next=page+1<spreads.length?jump(n,first?'Begin　›':'Turn page　›',page+1):n===24?jump(0,'Start again　›'):jump(n+1,'Next chapter　›')
  const resumeLink=(resume||last)&&!route[1]&&reading[resume]?jump(resume,'Resume · '+num(resume),last):''

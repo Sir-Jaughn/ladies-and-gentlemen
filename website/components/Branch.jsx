@@ -4,13 +4,13 @@ import {zones,zoneSearch,designations} from '../../foundry-system/zones.mjs'
 import {Mark} from './Mark.jsx'
 
 const offices=branches.map(b=>{
-  const file=profile(b),zone=zones.find(z=>z.office===b.code)
+  const file=profile(b),zone=zones.filter(z=>z.office===b.code)
   const names=[b.country,b.city,b.code,file.period,file.city,file.alias,b.house]
-  return {b,zone,names:names.map(fold),query:fold([...names,zone&&zoneSearch(zone)].join(' '))}
+  return {b,zone,names:names.map(fold),query:fold([...names,...zone.map(zoneSearch)].join(' '))}
 })
 function zoneLink(zone){
   if(!zone)return null
-  return <a className={'branch-zone '+zone.kind} target="_blank" rel="noopener" href={'#map/'+zone.key}>
+  return <a key={zone.key} className={'branch-zone '+zone.kind} target="_blank" rel="noopener" href={'#map/'+zone.key}>
     <Mark name={zone.kind==='safe'?'Sanctuary':'Warning'}/>{zone.name} · {designations[zone.kind].label} ↗
   </a>
 }
@@ -62,11 +62,11 @@ export function Branch({value,change}){
       <span role="status">{results.length?results.length+' matching '+(results.length===1?'office':'offices'):'No match. Try a country or city.'}</span>
       <div className="office-matches" key={term}>
         {results.map(({b,zone})=><button type="button" key={b.code} aria-pressed={b.code===value} onClick={()=>select(b.code)}>
-          <span>{b.country} · {b.city}{zone&&<small>{zone.name} · {designations[zone.kind].label}</small>}</span>
+          <span>{b.country} · {b.city}{zone.map(z=><small key={z.key}>{z.name} · {designations[z.kind].label}</small>)}</span>
           <b>{b.code}</b>
         </button>)}
       </div>
       <div><button type="button" onClick={close}>Cancel</button>{current&&<button type="button" onClick={()=>select('')}>Clear assignment</button>}</div>
-    </div>:zoneLink(zones.find(z=>z.office===current?.code))}
+    </div>:zones.filter(z=>z.office===current?.code).map(zoneLink)}
   </div>
 }

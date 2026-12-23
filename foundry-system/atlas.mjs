@@ -16,8 +16,22 @@ const regions=[...new Set(branches.map(x=>x.region))].sort()
 const limit=(v,a,b)=>Math.min(b,Math.max(a,v))
 const signals=key=>'<div class="signals"><h4>Unknown anomalies · Antarctica</h4>'+anomalies.map(a=>
  '<a href="#map/'+a.id+'" '+(a.id===key?'aria-current="location"':'')+'><small>'+a.id+'　·　'+Math.abs(a.lat)+'° S　'+Math.abs(a.lon)+'° '+(a.lon<0?'W':'E')+'</small><strong>'+esc(a.name)+'</strong>'+esc(a.note)+'</a>').join('')+'</div>'
+// Split only the relevant subpaths of the period layer. A sanctuary in
+// Alaska must never shade the contiguous US or the Hawaiian islands.
+const boundaries=period.flatMap(([code,name,shape])=>{
+ if(code!=='US'&&code!=='DK')return [[code,name,shape]]
+ const mainland=[],local=[]
+ for(const part of shape.split('M').slice(1)){
+  const [x,y]=part.split(' ')[0].split(',').map(Number)
+  const island=code==='DK'?x<565:y<111&&(x<175||x>1160)
+  ;(island?local:mainland).push('M'+part)
+ }
+ const rows=mainland.length?[[code,name,mainland.join('')]]:[]
+ if(local.length)rows.push([code==='DK'?'GL':'AK',code==='DK'?'Greenland':'Alaska',local.join('')])
+ return rows
+})
 const modes=[['branches','Branches',branches.length],['zones','All zones',zones.length],...Object.keys(designations).map(id=>[id,designations[id].title,zonesOf(id).length])]
-const zoneTone=z=>z.kind==='safe'?'#9fe1c0':'#ff9988'
+const zoneTone=z=>z.kind==='safe'?'#9fe1c0':z.kind==='unsafe'?'#ffcc64':'#ff9988'
 const zoneIcon=z=>emblem(z.kind==='safe'?'Sanctuary':'Warning')
 function zoneMarker(z){
  const label=esc(z.name)+' · '+designations[z.kind].label
@@ -42,23 +56,23 @@ export function atlas(el,code,{web=false,files={},editBranch,art='assets/'}={}){
  let active=startZone||lookup(code)||(!zoning&&byCode.PH)||pool[0],zoom=1,cx=600,cy=290,drag=null,matched=pool
  el.innerHTML=`<div class="atlas">
  <div class="atlas-top"><div><span class="kicker">Ladies &amp; Gentlemen</span><h2>World Atlas</h2></div><span class="count">October 1932 · ${branches.length} offices · ${zones.length} known zones</span></div>
- <div class="atlas-modes" role="group" aria-label="Map view">${modes.map(([id,title,num])=>'<a href="#map/'+id+'" class="'+id+'" '+(id===scope?'aria-current="page"':'')+'>'+(id==='safe'||id==='critical'?zoneIcon({kind:id}):'')+title+' <small>'+num+'</small></a>').join('')}</div>
+ <div class="atlas-modes" role="group" aria-label="Map view">${modes.map(([id,title,num])=>'<a href="#map/'+id+'" class="'+id+'" '+(id===scope?'aria-current="page"':'')+'>'+(designations[id]?zoneIcon({kind:id}):'')+title+' <small>'+num+'</small></a>').join('')}</div>
  <div class="atlas-tools"><input type="search" placeholder="${zoning?'Find a zone or custodian…':'Find a country, city, town or branch…'}" aria-label="${zoning?'Find a zone':'Find a branch'}"><select aria-label="Region" ${zoning?'hidden':''}><option value="">All regions</option>${regions.map(n=>'<option>'+n+'</option>').join('')}</select><button data-reset>Reset map</button><button data-full>Fullscreen</button></div>
  <div class="zone-hits"></div>
- ${zoning?'<div class="zone-intro">'+(scope==='zones'?'Shields mark sanctuaries. Diamonds mark areas with entities and possible anomalies.':esc(designations[scope].description))+' <a href="#rules/20">Field manual ↗</a></div>':''}
+ ${zoning?'<div class="zone-intro">'+(scope==='zones'?'Shields mark sanctuaries. Amber marks unsafe sites. Red diamonds mark Critical Zones.':esc(designations[scope].description))+' <a href="#rules/20">Field manual ↗</a></div>':''}
  <details class="layerpick" ${zoning?'hidden':''}><summary>Map layers &amp; legend</summary><div>${layers.map((l,i)=>'<label><input type="checkbox" data-layer="'+i+'" '+(i<3||i===8?'checked':'')+'>'+l+'</label>').join('')}</div><div>${statuses.map((s,i)=>'<span><b style="background:'+colors[i]+'"></b>'+s+'</span>').join('')}</div><small>Symbols · headquarters ◆, cases +, activity ✧, containment □, restriction ×, incident ◷, unknown ?. The ship, aircraft and radio movements are simulated. Daylight and town lights follow the current UTC date. Sensitive campaign reports appear only with permission.</small></details>
  <div class="atlas-grid"><div class="plot">${chartBar}<div class="terrain">
  <canvas class="chart-ground" aria-hidden="true" width="2400" height="1160"></canvas>
  <svg viewBox="0 0 1200 580" class="planet" aria-label="Earth with ${zoning?'zone':'branch'} locations. Select a location in the directory." role="img">
  <defs><pattern id="ruling" width="50" height="50" patternUnits="userSpaceOnUse" y="30"><path d="M0 50V0H50" fill="none" stroke="#fff4cb" opacity=".35" stroke-width=".8" vector-effect="non-scaling-stroke"/></pattern>
  </defs>
- <g class="sphere"><path d="${coast}" fill="transparent" stroke="#1a394a" stroke-width=".55" vector-effect="non-scaling-stroke"/><path class="antarctica" data-territory="AQ" data-name="Antarctica" d="${south}" fill="transparent" stroke="#1a394a" stroke-width=".55" vector-effect="non-scaling-stroke"/><g class="politics">${period.map(([k,n,d])=>'<path data-territory="'+k+'" data-name="'+esc(n)+'" d="'+d+'" fill-rule="evenodd" vector-effect="non-scaling-stroke"/>').join('')}</g>
+ <g class="sphere"><path d="${coast}" fill="transparent" stroke="#1a394a" stroke-width=".55" vector-effect="non-scaling-stroke"/><path class="antarctica" data-territory="AQ" data-name="Antarctica" d="${south}" fill="transparent" stroke="#1a394a" stroke-width=".55" vector-effect="non-scaling-stroke"/><g class="politics">${boundaries.map(([k,n,d])=>'<path data-territory="'+k+'" data-name="'+esc(n)+'" d="'+d+'" fill-rule="evenodd" vector-effect="non-scaling-stroke"/>').join('')}</g>
  <rect width="1200" height="580" pointer-events="none" fill="url(#ruling)"/><path d="M0 280H1200" stroke-dasharray="6 8" stroke="#cdaa75" opacity=".42" stroke-width=".9"/>
  <g class="oceans" pointer-events="none" text-anchor="middle"><text x="130" y="245">PACIFIC</text><text x="480" y="183">ATLANTIC</text><text x="853" y="351">INDIAN</text><text x="557" y="453">SOUTH ATLANTIC</text><text x="797" y="558">ANTARCTICA</text></g>
  <g class="routes" pointer-events="none"></g><g class="dots"></g><g class="echoes">${echoPins}</g><g class="highlight" pointer-events="none"></g></g><g class="place-labels" pointer-events="none" font-family="Georgia,serif" font-weight="bold" stroke="#102431" stroke-linejoin="round" paint-order="stroke"></g></svg>
  <div class="hover" hidden></div></div>
  <div class="atlas-foot"><div class="zoom"><button aria-label="Zoom in" data-z="2">+</button><button aria-label="Zoom out" data-z="0.5">−</button><button aria-label="Center selected location" data-z="focus">◎</button></div><span>Drag to pan · Double-click to zoom</span><span data-total></span>
- ${scope!=='safe'?'<a class="signal-link" href="#map/antarctica">3 unknown signals · Antarctica ↗</a>':''}</div>
+ ${['branches','zones','critical'].includes(scope)?'<a class="signal-link" href="#map/antarctica">3 unknown signals · Antarctica ↗</a>':''}</div>
  ${zoning?'<p class="zone-key">Shading marks whole territories. Pins for islands and regions show approximate locations.</p>':''}
  <div class="entry" aria-live="polite"></div></div>
  <div class="directory"><div class="listlabel">${zoning?'Zone register':'Branch directory'}</div><div class="branchlist"></div></div></div>
@@ -112,10 +126,10 @@ export function atlas(el,code,{web=false,files={},editBranch,art='assets/'}={}){
  if(!matched.length){get('.entry').innerHTML='<p>No matching locations. Clear your search or reset the map.</p>';return}
  for(const btn of list.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.code===idOf(active)))
  if(zoning){get('.entry').innerHTML=zoneFile(active,scope,signal?.id);return}
- const b=active,p=profile(b),v=status(b),file=files[b.code],related=zones.find(z=>z.office===b.code)
+ const b=active,p=profile(b),v=status(b),file=files[b.code],related=zones.filter(z=>z.office===b.code)
  const plate=({GB:0,PH:1,US:2,EG:3,JP:4,IN:3,SG:1,AU:5})[b.code]??({Europe:0,Asia:4,Africa:3,'North America':2,'South America':5,Oceania:1})[b.region]??5
  get('.entry').innerHTML=matched.length?`<div class="stamp">${b.code}</div><div><span class="kicker">${esc(p.period)}　·　${esc(p.city)}　/　${p.role}</span><h3>${esc(p.alias)}</h3><span class="status" style="border-color:${colors[v]}">Office · ${statuses[v]}</span>
- ${related?'<a class="zone-ref '+related.kind+'" href="#map/'+related.key+'">'+zoneIcon(related)+esc(related.name)+' · '+designations[related.kind].label+' ↗</a>':''}
+ ${related.map(z=>'<a class="zone-ref '+z.kind+'" href="#map/'+z.key+'">'+zoneIcon(z)+esc(z.name)+' · '+designations[z.kind].label+' ↗</a>').join('')}
  ${b.code==='AQ'?signals():''}
  <div class="branch-plate" role="img" aria-label="Illustrative agency office" style="background-image:url(${art}offices.png);background-position:${(plate%2)*100}% ${Math.floor(plate/2)*50}%"></div>
  <p><strong>The ${esc(b.house)}</strong> · Est. ${p.year} · Director ${p.director}</p>
@@ -123,7 +137,7 @@ export function atlas(el,code,{web=false,files={},editBranch,art='assets/'}={}){
  ${editBranch?'<button data-manage>Manage campaign report</button>':''}
  <p>${b.desk} · The office operates behind ${b.front}.</p><p><strong>Case lead</strong>　${b.lead} ${b.clue}</p><details><summary>Read the full branch file</summary>
  <p>Founded after ${p.founding}. ${p.incident} Local agents tell this story about the house. ${p.rumor}</p>
- <p><strong>${p.tier}</strong> · ${p.focus} · ${p.contact}. ${related?.kind==='safe'&&related.territory?p.hazard:'Reported presence · '+p.hazard}.</p>
+ <p><strong>${p.tier}</strong> · ${p.focus} · ${p.contact}. ${related.some(z=>z.kind==='safe'&&z.territory===b.code)?p.hazard:'Reported presence · '+p.hazard}.</p>
  <p>${p.kit}. ${p.lock} · Agent clearance for the front office, director approval for sealed holdings.</p>
  <a href="#map/${p.partner.code}">Partner office · ${esc(p.partner.city)} →</a></details><div class="links"><a href="#compendium/Skills/${b.skill}">${catalog[b.skill].name} ↗</a>${web?'<a href="#create//'+b.code+'">Create an Agent here →</a>':''}</div></div>`:'<p>No matching offices. Clear your search or select another region.</p>'
  if(get('[data-manage]'))get('[data-manage]').onclick=()=>editBranch(b)
@@ -192,7 +206,7 @@ export function atlas(el,code,{web=false,files={},editBranch,art='assets/'}={}){
  const pin=target.closest('[data-code]')?.dataset.code
  if(pin)return lookup(pin)
  const territory=target.dataset.territory
- return zoning?matched.find(z=>z.territory&&z.territory===territory):byCode[territory]
+ return zoning?matched.find(z=>z.territory&&z.territory===territory):byCode[territory==='AK'?'US':territory]
  }
  svg.onpointerdown=e=>{
  cancelAnimationFrame(frame)

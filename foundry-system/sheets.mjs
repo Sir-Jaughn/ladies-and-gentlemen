@@ -1,3 +1,4 @@
+import {readNotes,inks,strokePath} from './notebook.mjs'
 import {loadsFor,loadName,pools,defenses,poolName,gearPool,tierName} from './defense.mjs'
 import {relicMark} from './relic-marks.mjs'
 import {emblem} from './insignia.mjs'
@@ -32,6 +33,14 @@ const check=(k,t,v)=>'<label class="lng-flag"><input type="checkbox" name="syste
 const numbers=(s,defs)=>Object.entries(defs).map(([k,[n,hi=999,lo=0]])=>'<label>'+n+num(k,s[k]??lo,lo,hi)+'</label>').join('')
 const rawText=(s,defs)=>Object.entries(defs).map(([k,n])=>field(k,s[k],n)).join('')
 const prose=(s,defs)=>Object.entries(defs).map(([k,n])=>area('bio.'+k,s.bio?.[k],n)).join('')
+function filedNotes(s){
+ const notes=readNotes(s.bio)
+ if(!notes.length)return ''
+ return '<h3>Field notes</h3>'+notes.map(note=>'<details><summary>'+esc(note.title||'Untitled field note')+
+  '</summary><p style="white-space:pre-wrap">'+esc(note.body)+'</p>'+
+  (note.lines.length?'<svg role="img" aria-label="Field sketch" style="width:100%;background:#f3e7c9" viewBox="0 0 800 380">'+
+    note.lines.map(line=>'<path fill="none" stroke="'+inks[line[0]]+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="'+strokePath(line)+'"/>').join('')+'</svg>':'')+'</details>').join('')
+}
 function bio(a){
  const s=a.system,[org,job,,,feature]=meta[a.type],d=derive(s,a.items)
  return '<h3 class="lg-rule">Attributes</h3><div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99,n)+'</div>').join('')+'</div>'+
@@ -130,7 +139,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  editing=false
  async _prepareContext(opts){
  const ctx=await super._prepareContext(opts),a=this.actor,s=a.system,guard=defenses(s,a.items)
- const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
+ const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>filedNotes(s)+area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
  ctx.body=`<section class="lng-frame ${a.type}" data-mode="${this.editing?'edit':'play'}"><div class="lng-id">${this.editing?portrait(a):'<img class="lng-photo" src="'+esc(a.img)+'" alt="'+esc(a.name)+'">'} 

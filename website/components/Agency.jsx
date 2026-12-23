@@ -1,6 +1,7 @@
 import {DraftLink,ImportButton} from './Intake.jsx'
 import {branches,fold} from '../../foundry-system/branches.mjs'
-import {Badge,serial} from './Service.jsx'
+import {Seal} from './Papers.jsx'
+import {serial} from './Service.jsx'
 import React,{useEffect,useRef,useState} from 'react'
 import {Mark} from './Mark.jsx'
 import {roles} from '../../foundry-system/rules.mjs'
@@ -9,7 +10,7 @@ import {artFile,Clock,pages} from '../pages/Library.jsx'
 
 const primary=['dashboard','characters','rules','compendium','map']
 const sections=[
-  ['Agent desk',['dashboard','characters','create','journal']],
+  ['Agent desk',['dashboard','characters','create','notebook','journal']],
   ['Field library',['rules','compendium','map','archive']],
   ['Cases',['case','evidence','gm','admin']],
   ['At the table',['downloads','bulletin','news']]
@@ -72,7 +73,7 @@ const offices=new Map(branches.map(b=>[b.code,b.city+' '+b.country]))
 export function Register({roster,uid,run,open,refresh,exportFile}){
   const [query,setQuery]=useState('')
   const term=fold(query.trim())
-  const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group,s.bio?.branch,offices.get(s.bio?.branch)].join(' ')).includes(term))
+  const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group,s.bio?.location,s.bio?.branch,offices.get(s.bio?.branch)].join(' ')).includes(term))
   return <section className="register" aria-label="Dossiers">
     <div className="register-tools">
       <div className="register-location">
@@ -81,6 +82,7 @@ export function Register({roster,uid,run,open,refresh,exportFile}){
       </div>
       <div className="register-buttons">
         <a className="btn gold" href="#create"><Mark name="quill"/>Create an Agent</a>
+        <a className="btn" href="#notebook"><Mark name="quill"/>Field notebook</a>
         <ImportButton {...{roster,uid,open,run}}/>
         <button className="reload" title="Refresh dossiers" aria-label="Refresh dossiers" onClick={()=>run(()=>refresh())}><Mark name="refresh"/></button>
       </div>
@@ -97,8 +99,8 @@ export function Register({roster,uid,run,open,refresh,exportFile}){
             <button className="file-cover" onClick={()=>run(()=>open(x))}>
               <img src={image(c.img)||artFile(0)} alt=""/>
               <span><small>{roles[c.type]||c.type}{c.type==='agent'?' · '+c.system.calling:''}</small>
-              <strong>{c.name}</strong><span>{c.system.group||c.system.occupation||'Unassigned'}</span></span>
-              <Badge c={c}/>
+              <strong>{c.name}</strong><span>{c.system.bio?.location&&c.system.bio.location+' · '}{c.system.group||c.system.occupation||'Unassigned'}</span></span>
+              <Seal c={c}/>
             </button>
             <div className="file-foot"><span>Revision {x.version}</span>
               <button aria-label={'Export '+c.name+' as JSON'} onClick={()=>run(()=>exportFile(c))}><Mark name="export"/>Export JSON</button>

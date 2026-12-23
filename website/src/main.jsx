@@ -23,6 +23,8 @@ import '../../foundry-system/midnight.css'
 import '../styles/accounts.css'
 import '../../foundry-system/folio.css'
 import '../styles/salon-desk.css'
+import '../styles/papers.css'
+import {Notebook} from '../components/Notebook.jsx'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -127,6 +129,7 @@ function App(){
  F(v);remember(uid,v);await refresh()
  }
  if(row.draft)localStorage.removeItem(row.draft)
+ if(row.noteDraft)localStorage.removeItem(row.noteDraft)
  G(false);V([]);N(uid?'Saved to your cloud roster.':'Saved in this browser. Export JSON for a backup.')
  }).finally(()=>{saving.current=false;W(false)})
  }
@@ -145,6 +148,7 @@ function App(){
  if(role==='suspended')return <p>Account access is suspended.</p>
  if(page==='dashboard')return <>{link}<FieldDesk key={uid||'guest'} {...{roster,open,user,run,exportFile}}/>{record('announcement')}{record('settings')}</>
  if(page==='characters')return desk
+ if(page==='notebook')return <Notebook key={uid||'guest'} {...{uid,roster,open,run}}/>
  if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
  if(page==='sheet')return row?<>{versions.length>0&&<div className="panel">Load a previous revision, review, then save. {versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet key={row.sheet.uid} {...{row,dirty,update:r=>{N('');F(r);G(true)},save,backup:()=>run(()=>exportFile(row.sheet)),restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk

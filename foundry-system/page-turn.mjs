@@ -13,8 +13,6 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 function facsimile(book,single){
  const leaves=Array.from(book.querySelectorAll(':scope > .fl-page'),page=>{
   const copy=page.cloneNode(true)
-  const body=page.querySelector('.fl-body')
-  copy.querySelector('.fl-body').readingOffset=body.readingOffset??body.scrollTop
   const fields=page.querySelectorAll('select')
   copy.querySelectorAll('select').forEach((select,i)=>select.selectedIndex=fields[i].selectedIndex)
   for(const el of copy.querySelectorAll('*')){
@@ -63,9 +61,6 @@ function flipbook(book,from,to,back,corner){
  try{
   magazine.turn({width,height,page:source,display:single?'single':'double',
    acceleration:true,gradients:true,elevation:2,duration})
-  for(const sheet of [...a,...b]){
-   for(const body of sheet.querySelectorAll('.fl-body'))if(body.readingOffset)body.scrollTop=body.readingOffset
-  }
  }catch(error){
   dispose()
   throw error

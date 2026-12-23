@@ -13,10 +13,10 @@ import {serial} from './Service.jsx'
 function Assignment({c}){
   const b=branchFor(c)
   if(!b)return null
-  const zone=zones.find(z=>z.office===b.code)
+  const sites=zones.filter(z=>z.office===b.code)
   return <div className="station-line">
     <a href={'#map/'+b.code}><Mark name="Branches"/>{b.city} · {b.country}</a>
-    {zone&&<a href={'#map/'+zone.key}><Mark name={zone.kind==='safe'?'Sanctuary':'Warning'}/>{zone.name} · {designations[zone.kind].label}</a>}
+    {sites.map(zone=><a key={zone.key} href={'#map/'+zone.key}><Mark name={zone.kind==='safe'?'Sanctuary':'Warning'}/>{zone.name} · {designations[zone.kind].label}</a>)}
   </div>
 }
 

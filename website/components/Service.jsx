@@ -12,10 +12,10 @@ export const serial=c=>(office(c)?.code||'LG')+' · '+String(c.uid||'').replace(
 export function Badge({c}){
  return <span className="branch-seal" title={office(c)?.city||'Agency'}>{office(c)?.code||'LG'}</span>
 }
-export function Preview({c,train}){
+export function Preview({c,train,stamp}){
  const s=c.system,t=talentFor(c)
  return <aside className="live-file" aria-label="Dossier preview">
-  <div className="file-strip"><Badge c={c}/><div><small>{roles[c.type]} · {s.calling}</small><strong>{c.name||'New '+roles[c.type]}</strong><span>{office(c)?.city||'No branch'} · {s.bio.department}</span></div></div>
+  <div className="file-strip">{stamp||<Badge c={c}/>}<div><small>{roles[c.type]} · {s.calling}</small><strong>{c.name||'New '+roles[c.type]}</strong><span>{office(c)?.city||'No branch'} · {s.bio.department}</span></div></div>
   <img src={image(c.img)||fallback} alt=""/>
   <div className="folio-stats"><span>HP <b>{s.health.value}</b></span><span>Sanity <b>{s.sanity.value}</b></span><span>Focus <b>{s.focus.value}</b></span></div>
   {t&&<><small>Class talent</small><strong>{t.name}</strong></>}

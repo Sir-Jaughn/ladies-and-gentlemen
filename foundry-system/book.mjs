@@ -12,7 +12,7 @@ const original=[
 'The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.'],
 ['Character Creation',
 'Choose a name, an occupation and a calling. Describe a person you would come back for, a lie you tell at work and one item you refuse to leave behind. Use the printed scores or a starter Agent. A fresh Agent has 12 HP, 65 Sanity, 10 Focus and a service revolver.',
-'House · For a custom career, trade up to 15 points between characteristics, one for one. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.'],
+'House · In Point buy, distribute 465 points across nine scores from 1 to 99. Manual lets you enter agreed scores. Rolled uses 3d6 × 5 per trait, except Size, Intelligence and Education, which use (2d6 + 6) × 5. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.'],
 ['Characteristics and Derived Statistics',
 'STR measures force, CON endurance, SIZ mass, DEX coordination, APP presence, INT reasoning, POW conviction, EDU training and LUCK fortune. A check against a characteristic works like a skill.',
 'House · HP limit = floor((CON + SIZ) / 10) + 2. Focus limit = floor(POW / 5). Sanity ceiling = 100 minus Forbidden Knowledge. Keep all limits at least 1. Current points remain separate. New projections never refill existing tracks. The GM may apply limits or override individual values.',
@@ -120,7 +120,7 @@ export const introduction=[
  "04 · The Game Master (GM) plays the other people and describes what your decisions change. Agree which kinds of horror to leave offstage.",
  "05 · Use a hundred-sided die (D100) or two ten-sided dice for tens and units. Two zeroes mean 100. Foundry can roll for you.",
  "06 · Roll at or below your rating. At Spot Hidden 55, a 42 succeeds. A Hard check needs 27 or less. Extreme needs 11 or less.",
- "07 · Open My Dossiers → Create a character. Choose a portrait and office. Use standard scores and the recommended package. Review your kit and save.",
+ "07 · Open My Dossiers → Create a character. Choose a portrait and office. Choose Point Buy, Manual or Rolled scores and select your equipment. Review your kit and save.",
  "08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.",
  "09 · Follow a lead. Ask the clerk who last wound the clock. Record the answer and compare it to the register. A missed check may cost time.",
  "10 · A Medium can spend 2 Focus to try Telekinesis. Name a loose object within 30 feet, then use Abilities in Foundry to test Channeling.",
@@ -148,7 +148,7 @@ const sections=[
  [
   "Character Creation",
   3,
-  "Use the recommended package or customize your five trained skills. Set a branch and department. Talents require GM agreement. Standard scores remain available in Foundry."
+  "Use the recommended package or customize your five trained skills. Set a branch and department. Talents require GM agreement. Only an admin can approve a custom item. Submit it under Equipment, then add it after approval."
  ],
  [
   "Characteristics and Resources",
@@ -238,7 +238,8 @@ const sections=[
   "Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.",
   "A national branch reports to a continental directorate. Local and regional offices can call on research, containment and specialist teams. An international warrant goes to London.",
   zoneText('safe'),
-  elba.note+' Latvia and Nepal also offer sanctuary throughout their territories.',
+  elba.note+' Alaska, Greenland, Madagascar, Latvia and Nepal are also sanctuaries.',
+  zoneText('unsafe'),
   zoneText('critical'),
   "Australia, Antarctica, central Russia and the Amazon are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.",
   "Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch."

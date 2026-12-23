@@ -1,5 +1,14 @@
 # Version history
 
+## 0.15.0 · Personnel files · Website and Foundry system · 23 December 2026
+
+- The rulebook has wider, taller leaves with room for the text. Buttons and page dragging keep the animated turn.
+- Choose a location or write your own on the Identity page. A separate office determines the stamp. Point buy uses the standard total of 465. Manual scores run from 1 to 99. Rolled scores use 3d6 × 5 or (2d6 + 6) × 5 for SIZ, INT and EDU.
+- Browse illustrated equipment and submit new items for admin review. Signed-in players can only use approved requests. The database checks identity, description, skill and dice at save time, including imports. Apply the item_requests migration before deploying the portal. Keep the catalogue snapshot in sync with library.mjs.
+- Review a typed service record and open a stamped personnel folder. Use the tabs, arrows or a swipe to turn the pages. Original portraits stay in the JSON file.
+- File typed notes and drawings with an Agent. Attach a loose page from the field notebook or use Notes on the sheet, then save. Shared dossiers include notes. The Foundry Journal displays the filed pages.
+- Alaska, Madagascar and Greenland are Safe Zones. Site 51 in Nevada carries a local Unsafe Zone warning.
+
 ## 0.14.0 · World Atlas and Field Ledger · Website and Foundry system · 23 December 2026
 
 - The binding stays fixed across chapters, tables, examples and type sizes. Long leaves scroll inside their frames. Page curls always play, even with an older saved preference for instant turns.

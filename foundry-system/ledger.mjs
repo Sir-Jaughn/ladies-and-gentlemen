@@ -1,8 +1,9 @@
+import {readNotes} from './notebook.mjs'
 import {defenses,ammoTypes} from './defense.mjs'
 import {relicOf} from './relics.mjs'
 import {examples} from './skills.mjs'
 export const traits={str:'Strength',con:'Constitution',siz:'Size',dex:'Dexterity',app:'Appearance',int:'Intelligence',pow:'Power',edu:'Education',luck:'Luck'}
-export const identity={player:'Player name',alias:'Alias',age:'Age',gender:'Gender',nationality:'Nationality'}
+export const identity={player:'Player name',alias:'Alias',age:'Age',gender:'Gender',nationality:'Nationality',location:'Location'}
 export const history={background:'Background',personality:'Personality',beliefs:'Ideology and beliefs',people:'Significant people',places:'Meaningful locations',keepsakes:'Treasured possessions',scars:'Injuries and scars',fears:'Phobias and manias'}
 export const conditions=['Panic','Fear','Trauma','Phobia','Mania','Hallucinations','Temporary insanity','Indefinite insanity','Mental breakdown','Supernatural influence','Corruption','Recovery']
 export const groups={
@@ -85,6 +86,7 @@ export function character(c){
  }
  }
  validateWeapon(v)
+ readNotes(v.bio)
  for(const [k,x] of Object.entries(v)){
  if(!Object.hasOwn(s,k)&&!['damageType','category','maxRange','attacks','reloadCost','malfunction','penetration','special','jammed','weaponImage','tracking','recordID'].includes(k))continue
  if(typeof s[k]==='number'&&(!Number.isInteger(x)||x<0||x>9999||k in start&&(x<1||x>99)))throw Error('Invalid value for '+k)

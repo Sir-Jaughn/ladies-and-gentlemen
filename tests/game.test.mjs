@@ -8,12 +8,51 @@ import {relics,relicRule,loaded,ammoPatch,formPatch,formOf} from '../foundry-sys
 import {activeFile,example,practiceSkills,practiceRoll} from '../website/services/desk.mjs'
 import {readFileSync,statSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {catalog,derive,defaults,trauma,injuries,character} from '../foundry-system/ledger.mjs'
+import {start,catalog,derive,defaults,trauma,injuries,character} from '../foundry-system/ledger.mjs'
 import {faces,resolve,powers,powerStatus} from '../foundry-system/rules.mjs'
 import {loadout,plan,settle,reloadCount} from '../foundry-system/exchange.mjs'
 import {propagate,registerSync} from '../foundry-system/tokens.mjs'
 import {replaceInventory} from '../foundry-system/operations.mjs'
 import {chapters} from '../foundry-system/book.mjs'
+import {allocation,rollScores,budget,issuedItem,itemProblem} from '../website/services/intake.mjs'
+import {withNote,readNotes,strokePath} from '../foundry-system/notebook.mjs'
+test('point buy, manual scores and dice are distinct choices',()=>{
+ assert.equal(budget,465)
+ assert.equal(allocation({scores:start}).problem,'')
+ const scores={...start,str:73}
+ assert.ok(allocation({scores}).problem)
+ assert.equal(allocation({scores,method:'manual'}).problem,'')
+ assert.ok(allocation({scores:{...scores,str:0},method:'manual'}).problem)
+ const result=rollScores(()=>2)
+ assert.equal(result.scores.str,30)
+ assert.equal(result.scores.edu,50)
+ assert.equal(allocation({...result,method:'rolled'}).problem,'')
+ result.dice.int[0]=9
+ assert.ok(allocation({...result,method:'rolled'}).problem)
+})
+test('typed notes and pen strokes survive a dossier transfer with the branch intact',()=>{
+ const n={id:'abc',title:'Key',body:'Found by the door.',lines:[[1,12,32,37,104],[0,758,221]]}
+ const bio=withNote({branch:'JP',location:'Aboard a ship'},n)
+ const input={format:'lng-agent',schema:1,name:'Ada',uid:'demo0001',type:'agent',system:{bio},items:[]}
+ const copy=character(JSON.parse(JSON.stringify(character(input))))
+ assert.deepEqual(readNotes(copy.system.bio),[n])
+ assert.equal(copy.system.bio.location,bio.location)
+ assert.equal(copy.system.bio.branch,bio.branch)
+ assert.equal(strokePath(n.lines[0]),'M12 32 37 104')
+ assert.throws(()=>withNote(bio,{...n,lines:[[1,4,800]]}))
+ assert.throws(()=>withNote(bio,{...n,lines:[[2,5,'"><script>']]}))
+ assert.equal(readNotes(withNote(bio,n,true)).length,0)
+})
+test('only approved proposals issue gear and the server catalogue matches the client',()=>{
+ const form={name:'Stopwatch',skill:'spot',damage:'',healing:'',description:'Record a time.',kind:'gear',id:'clock'}
+ assert.equal(itemProblem(form),'')
+ assert.ok(itemProblem({...form,damage:'1d999'}))
+ for(const status of ['pending','rejected'])assert.equal(issuedItem({...form,status}),null)
+ const item=issuedItem({...form,status:'approved'})
+ assert.equal(item.system.approvalId,'clock')
+ const snapshot=JSON.parse(readFileSync(new URL('../supabase/migrations/20261223060000_item_requests.sql',import.meta.url),'utf8').split('$catalog$')[1])
+ assert.deepEqual(snapshot,Object.fromEntries(Object.entries(gear).map(([k,v])=>[v.name,[k,v.type,v.system.desc,v.system.skill||'',v.system.damage||'',v.system.healing||'',v.system.relic||'']])))
+})
 test('Atlas uses UTC solar lighting, with polar night and a gradual twilight',()=>{
  const at=(utc,lon,lat)=>darkness(sunlight(new Date(utc)).altitude(lon,lat))
  for(const [lon,lat] of [[123.9,10.31],[120.98,14.61]]){
@@ -403,14 +442,15 @@ test('play and edit modes share six sheet sections across all four actor types',
 
 test('sanctuaries and critical areas are independent of branch operations',()=>{
  const safe=zonesOf('safe'),critical=zonesOf('critical')
- assert.deepEqual(safe.map(z=>z.name),['Elba','Latvia','Nepal'])
+ assert.deepEqual(safe.map(z=>z.name),['Elba','Latvia','Nepal','Alaska','Madagascar','Greenland'])
  assert.deepEqual(critical.map(z=>z.name),['Australia','Antarctica','Central Russia','The Amazon'])
  assert.equal(new Set(zones.map(z=>z.key)).size,zones.length)
  assert.match(zoneByKey('elba').note,/Fortress Monastery of Veyrus.*Vyer Priests/)
  assert.match(zoneText('safe'),/Fae.*Agents.*free of anomalies/)
  assert.match(zoneText('critical'),/monsters.*eldritch.*Anomalies/)
- for(const code of ['IT','RU','BR','PH'])assert.equal(zoneByTerritory(code),undefined)
- for(const code of ['LV','NP'])assert.equal(zoneByTerritory(code).kind,'safe')
+ for(const code of ['IT','RU','BR','PH','US','DK'])assert.equal(zoneByTerritory(code),undefined)
+ assert.deepEqual(zonesOf('unsafe').map(z=>[z.name,z.office]),[['Site 51','US']])
+ for(const code of ['LV','NP','GL','MG','AK'])assert.equal(zoneByTerritory(code).kind,'safe')
  for(const code of ['AU','AQ'])assert.equal(zoneByTerritory(code).kind,'critical')
  for(const z of zones){
   assert(branches.some(b=>b.code===z.office))

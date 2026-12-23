@@ -112,12 +112,15 @@ function exercise(){
    note.dispatchEvent(new Event('input',{bubbles:true}))
    await wait(()=>note.value==='Keep the brass key.','journal update')
    button('Inventory').click()
-   const choose=()=>all('.dossier select').find(s=>s.querySelector('option[value="pistolbox"]'))
-   await wait(()=>choose(),'catalog equipment')
-   for(const key of ['polestar','tux','pistolbox']){
-    const select=choose(),count=all('.inventory-plate').length
-    select.value=key
-    select.dispatchEvent(new Event('change',{bubbles:true}))
+   await wait(()=>q('.more-gear'),'catalog equipment')
+   q('.more-gear').open=true
+   for(const [key,name] of [['polestar','Polestar'],['tux','dinner jacket'],['pistolbox','Pistol rounds']]){
+    const search=q('.more-gear input[type=search]'),count=all('.inventory-plate').length
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,name)
+    search.dispatchEvent(new Event('input',{bubbles:true}))
+    const choice=()=>q('.more-gear [data-stock="'+key+'"]')
+    await wait(()=>choice()?.closest('article').querySelector('p').textContent,'description '+key)
+    choice().click()
     await wait(()=>all('.inventory-plate').length===count+1,'inventory plate '+key)
    }
    const spent=q('.lg-tracks input[type=number]')
@@ -390,18 +393,22 @@ function exercise(){
    await route('map/A-01','.signals a[aria-current]')
    check(all('.signals a').length===3&&all('.unknown').length===3,'Three unknown Antarctic signals')
    await route('map/zones','.zone-file.safe')
-   check(all('.zone-pin').length===7&&all('[data-zone]').length>=4,'All seven zones and territorial shading')
+   check(all('.zone-pin').length===11&&all('[data-zone]').length>=7,'All eleven zones and territorial shading')
    check(!q('[data-territory="RU"][data-zone],[data-territory="IT"][data-zone],[data-territory="BR"][data-zone]'),'No whole-country classification for regional pins')
    check(q('.antarctica[data-zone=critical]'),'Antarctica on the map')
    fits('World zones')
    q('.atlas-modes .safe').click()
-   await wait(()=>all('.zone-pin').length===3,'Safe Zones filter')
+   await wait(()=>all('.zone-pin').length===6,'Safe Zones filter')
+   check(['AK','MG','GL'].every(k=>q('[data-territory="'+k+'"][data-zone="safe"]'))&&!q('[data-territory="US"][data-zone]'),'Safe region boundaries')
    const finder=q('[aria-label="Find a zone"]')
    finder.value='Vyer';finder.dispatchEvent(new Event('input',{bubbles:true}))
    check(all('.zone-pin').length===1&&q('.zone-file').textContent.includes('Fortress Monastery of Veyrus'),'Elba custodian lookup')
    q('[data-reset]').click()
    q('.branchlist [data-code=nepal]').click()
    check(q('.zone-file h3').textContent==='Nepal','Nepal sanctuary')
+   q('.atlas-modes .unsafe').click()
+   await wait(()=>all('.zone-pin').length===1&&q('.zone-file.unsafe h3')?.textContent==='Site 51','Site 51 is unsafe')
+   check(!q('[data-territory="US"][data-zone]'),'Warning is limited to the site')
    q('.atlas-modes .critical').click()
    await wait(()=>all('.zone-pin').length===4,'Critical Zones filter')
    q('.branchlist [data-code=amazon]').click()

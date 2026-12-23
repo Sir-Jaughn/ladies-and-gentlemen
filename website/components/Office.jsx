@@ -1,3 +1,4 @@
+import {Decisions} from './Requests.jsx'
 import {Membership} from './Service.jsx'
 import {Mark} from './Mark.jsx'
 import React,{useState} from 'react'
@@ -98,7 +99,7 @@ function Accounts({uid,people,write,run}){
 export function Office({uid,admin,adminPage,cid,campaigns,canManage,write,run,people,members,logs,record}){
  const c=campaigns.find(x=>x.id===cid)
  const save=(table,p,id)=>run(()=>write(db.from(table).update(p).eq('id',id).select().single()))
- if(adminPage)return <><Accounts {...{uid,people,write,run}}/>
+ if(adminPage)return <><Accounts {...{uid,people,write,run}}/><Decisions {...{uid,people}}/>
  <h2>Announcements</h2>{record('announcement')}<h2>Site notices and settings</h2>{record('settings')}<h2>Recent activity</h2>{logs.map(x=><p key={x.id}>{new Date(x.event_time).toLocaleString()} · {x.collection} · {x.operation} · {x.actor}</p>)}</>
  return <><div className="panel"><h2>Campaigns</h2><div className="bar"><button className="gold" onClick={()=>{const title=prompt('Campaign title');if(title?.trim())run(()=>write(db.from('campaigns').insert({title})))}}>Create campaign</button><a className="btn" href="#create">Create NPC or threat</a></div>
  {canManage&&<><h3>{c.title}</h3><div className="bar"><button onClick={()=>{const title=prompt('Campaign title',c.title);if(title)save('campaigns',{title},cid)}}>Rename</button>
