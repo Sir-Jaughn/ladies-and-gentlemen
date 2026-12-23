@@ -3,6 +3,12 @@ import {inks,paper} from '../../foundry-system/notebook.mjs'
 export const fabrics=['Leather','Linen','Velvet']
 export const fittings=['Ribbon','Brass corners','Elastic','Clasp']
 export const colors={Oxblood:'#722b25',Onyx:'#211c19',Pine:'#174237',Indigo:'#263b5d',Plum:'#59334e',Cognac:'#92532b'}
+// These fields are optional on older entries and only use space once written.
+export const annotations={caseRef:'Case no.',date:'Date & time',place:'Location',source:'Witness or source',caption:'Exhibit notes',lead:'Next lead'}
+export function pageText(page){
+ const line=key=>page[key]?.trim()?annotations[key]+' · '+page[key].trim():''
+ return [['caseRef','date','place','source'].map(line).filter(Boolean).join('\n'),page.text,line('caption'),line('lead')].filter(Boolean).join('\n\n')
+}
 export const blankPage=()=>({heading:'',text:'',lines:[],photos:[]})
 export const newJournal=()=>({
  title:'Field journal',visibility:'personal',color:colors.Oxblood,fabric:fabrics[0],
@@ -21,6 +27,7 @@ function isLine(line){
 }
 function isPage(page){
  return page&&typeof page.text==='string'&&typeof page.heading==='string'&&
+  Object.keys(annotations).every(k=>!(k in page)||typeof page[k]==='string')&&
   Array.isArray(page.lines)&&page.lines.length<=400&&page.lines.every(isLine)&&
   Array.isArray(page.photos)&&page.photos.length<=4&&page.photos.every(src=>
    typeof src==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(src))

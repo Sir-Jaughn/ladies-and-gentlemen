@@ -81,6 +81,7 @@ def paras(group,sz,render=False,guide=False):
         else:
             title,*body=reading[j]
             cap=('CHAPTER    '+f'{j:02}') if j else 'ORIENTATION'
+            if j==continuation:cap='CHAPTER    19    /    CONTINUED'
         if render:
             label(cap,43,y,'caps',10,wine)
             label(title,42,y-33,'title',min(27,sz*2.1),green,width=510)
@@ -117,7 +118,10 @@ def grid(rows,cols,x,y,row=20,size=11.8):
             tx+=w
         y-=row
     return y
-groups=[[0],[1,2],[3,4],[5,6],[7],[8],[9,10],[11],[12],[13,14],[15],[16],[17,18],[19],[20],[21,22],[23],[24]]
+# Keep the training examples with their rules. Count the continuation
+# when generating links for later chapters, the play guide and reference.
+continuation=len(reading)
+groups=[[0],[1,2],[3,4],[5,6],[7],[8],[9,10],[11],[12],[13,14],[15],[16],[17,18],[19],[continuation],[20],[21,22],[23],[24]]
 gsets=[[0,1],[2,3],[4,5],[6,7]]
 # Frontispiece and linked contents
 rect(0,0,W,H,'#120e0a')
@@ -163,6 +167,9 @@ for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill dire
     entry(346,420-i*24,207,t,first+len(gsets)+i)
 dial(448,199,79)
 c.showPage()
+split=next(i for i,line in enumerate(reading[19]) if line.startswith('Attribute · '))
+reading.append(['Attributes, specialties & talents',*reading[19][split:]])
+reading[19]=reading[19][:split]
 for group in groups:paginate(group)
 for group in gsets:paginate(group,True)
 start('Rolls and projections','REFERENCE')

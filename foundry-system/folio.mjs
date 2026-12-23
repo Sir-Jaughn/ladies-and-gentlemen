@@ -58,10 +58,22 @@ const slips={
  23:['Before the session','Open your Agent, check the active token and confirm your equipped weapon.']
 }
 const topLinks=[[4,'Create an Agent'],[6,'Classes'],[8,'Checks'],[12,'Armor & ammo'],[13,'Combat'],[16,'Abilities'],[19,'Advancement'],[24,'Tables']]
-const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:4,21:3}
+const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:5,21:3}
 function paginate([title,...lines],n){
  const spreads=[]
  if(n in firstCounts)spreads.push([lines.splice(0,firstCounts[n]),{lab:n}])
+ // Keep each training example beside its rule and retain the same three
+ // spreads for existing bookmarks, practice links and page numbers.
+ if(n===19){
+  for(const [left,right] of [['Optional training ledger','Attribute'],['New skill','New ability']]){
+   const group=label=>lines.findIndex(line=>line.startsWith(label+' · '))
+   const begin=group(left),split=group(right)
+   const end=left==='New skill'?lines.length:group('New skill')
+   if(begin>=0&&split>begin&&end>split)spreads.push([lines.slice(begin,split),lines.slice(split,end)])
+  }
+  if(spreads.length===3)return spreads
+  spreads.length=1
+ }
  // Distribute complete paragraphs across the entire chapter so the last
  // spread gets the same allowance as the first. Reserve space for headings.
  const cost=s=>s.length+46
@@ -126,7 +138,13 @@ function laboratory(n){
  case 16:return '<h3>Channel a gift</h3><div class="fl-lab">'+select('power','Medium · Channeling 65%',Object.entries(powers).map(([k,p])=>[k,p.name]))+'<div data-gift></div><div class="fl-ctrl"><button class="fl-prime" data-roll>Roll 1d100</button><button data-reset>Reset Focus</button></div><output aria-live="polite"></output></div>'
  case 6:return '<h3>Find your calling</h3><div class="fl-lab">'+select('calling','Agent class',Object.keys(professions).map(k=>[k,k]))+'<div data-career aria-live="polite"></div></div>'
  case 21:return '<h3>Try a field check</h3><div class="fl-lab">'+select('supply','Supply or gadget',Object.entries(gear).filter(([,g])=>g.recovery||g.category==='Gadgets').map(([k,g])=>[k,g.name]))+'<div data-supply></div><label>Skill rating<input name="ability" type="number" min="1" max="99" value="55" required></label><div class="fl-ctrl"><button data-roll class="fl-prime">Roll 1d100</button></div><output aria-live="polite">Practice only. Your dossier stays unchanged.</output></div>'
- case 19:return lead('At the debrief','Research 55 was marked during the case. Try one improvement check.')+'<div class="fl-lab">'+plate('journal')+'<button data-roll class="fl-prime">Roll for advancement</button><output aria-live="polite">Roll above 55 to improve.</output></div>'
+ case 19:return lead('At the debrief','Choose one marked skill. Compare the roll with the rating on the sheet before you count any situational bonuses.')+
+  '<div class="fl-lab">'+plate('journal')+
+  select('improve','Marked skill',[[55,'Research · 55'],[45,'Listen · 45'],[97,'Spot Hidden · 97']])+
+  '<div class="fl-ctrl"><button data-roll class="fl-prime">Roll for advancement</button></div>'+
+  '<output aria-live="polite">Roll above 55 to improve.</output></div>'+
+  example('Debrief checklist','Clear the mark even if the rating stays the same. Keep the favorite star if you use this skill often. Record the result in Journal before you close the case.')+
+  '<small>Practice rolls leave your dossier unchanged. Each attempt starts a fresh example.</small>'
  }
 }
 function meter(el,n){
@@ -235,10 +253,19 @@ function runLab(root,n,skill,practice){
   }
   show()
  }
- if(n===19)roll.onclick=()=>{
-  const d=die(100),gain=d>55?die(6):0
-  out.textContent='Rolled '+d+'. '+(gain?'Gain '+gain+' on 1d6. Research 55 → '+(55+gain)+'.':'Research stays at 55.')+' Clear the mark.'
-  roll.textContent='Try a fresh example'
+ if(n===19){
+  const skill=q('[name=improve]')
+  skill.onchange=()=>{
+   out.textContent='Roll above '+skill.value+' to improve.'
+   roll.textContent='Roll for advancement'
+  }
+  roll.onclick=()=>{
+   const base=Number(skill.value),name=skill.selectedOptions[0].text.split(' · ')[0]
+   const d=die(100),gain=d>base?die(6):0,next=Math.min(99,base+gain)
+   const result=gain?'The d6 shows '+gain+'. '+name+' '+base+' → '+next+(base+gain>99?' (limit 99)':'')+'.':name+' stays at '+base+'.'
+   out.textContent='Rolled '+d+'. '+result+' Clear the mark. Hard '+Math.floor(next/2)+' · Extreme '+Math.floor(next/5)+'.'
+   roll.textContent='Try a fresh example'
+  }
  }
 }
 
@@ -295,12 +322,13 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   else if(first)body='<div class="fl-title"><div class="fl-kicker">Ladies &amp; Gentlemen</div><h2>Official Agent Field Manual</h2><div class="fl-flourish">◆</div><div class="fl-inn" role="img" aria-label="An engraving of the manor at Blackwood"></div><p>“At midnight, the foyer clock struck thirteen.”</p><div class="fl-kicker">Blackwood　·　1932</div></div>'
   else{
    const head=side?'':page?'<h3>'+esc(n?title:'Your first ten minutes')+'</h3>':'<div class="fl-kicker">Chapter '+num(n)+'</div><h2>'+esc(n===12?'Armor & equipment':title)+'</h2>'
+   const topic=n===19&&page?['Training credits','Raising a characteristic','New skills & specialties','Talents in the field'][2*(page-1)+side]:null
    const copy=data.map((line,i)=>{
     const pieces=line.split(' · ')
     const label=pieces.length>1&&pieces[0].length<=34?'<strong>'+esc(pieces.shift())+' · </strong>':''
     return '<p'+(!i&&!label&&!side&&!page?' class="fl-initial"':'')+'>'+label+linked(pieces.join(' · '))+'</p>'
    }).join('')
-   body=head+(side&&!page&&slips[n]&&data.join('').length<570?plate(plates[n]):'')+copy
+   body=(topic?'<h3>'+topic+'</h3>':head)+(side&&!page&&slips[n]&&data.join('').length<570?plate(plates[n]):'')+copy
    if(side&&!page&&slips[n])body+=example(...slips[n])
    if(!side&&!page&&hasLab&&data.join('').length<490)body+=plate(plates[n])
    if(!side&&(!page||n===0))body+=callouts(n,web)
@@ -310,7 +338,15 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
     if(!page||!slips[n]||n===6)body+=example(...fieldNotes[n])
    }
    if(side&&page&&sparse&&slips[n])body+=plate(plates[n])+example(...slips[n])
-   if(n===19&&page&&side&&data.join('').length<790)body+=example('Ledger entry','Write the case, the mentor, the old and new ratings, the credits spent and the balance. Ask the GM to initial the entry.')
+   if(n===19&&page){
+    const entries=[
+     ['One week at Blackwood','Opening balance 1. Debrief +1. Objective +1. Listen tuition −2. Carry 1 credit into the next case.'],
+     ['Check the current value','Eight HP out of thirteen leaves five HP to recover. Raising a maximum does not heal an injury.'],
+     ['File the contact','Customs House, Pier 4. Mr. Reyes, night clerk. He remembers every ship by its whistle. What did he hear on the night of the disappearance?'],
+     ['Before you file','Confirm the check, cost, time and limit with the GM. Save the sheet and export the updated character for your next session.']
+    ]
+    body+=example(...entries[2*(page-1)+side])
+   }
    if(n===24&&side&&!page)body+=example('A single roll','With a rating of 65, a 29 is Hard. A 13 is Extreme. A 66 fails. Use the table on the next spread to check other ratings.')
   }
   return '<section class="fl-page '+(side?'fl-right':'fl-left')+'"><div class="fl-running">'+(side?hasLab&&!first?'Practice　/　'+captions[n]:n?captions[n]:'Agent’s handbook':'Ladies &amp; Gentlemen')+'</div><div class="fl-body">'+body+'</div><div class="fl-foot"><span>◆</span>'+num(folio)+'<span>◆</span></div></section>'

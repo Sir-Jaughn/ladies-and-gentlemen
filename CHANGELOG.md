@@ -1,5 +1,12 @@
 # Version history
 
+## 0.18.0 · Personnel records · 23 December 2026
+
+- Turn a paper leaf over the rings or drag it back. The identity, navigation and resource controls stay above the binder. The cover waits for the papers to settle when you close a file.
+- Use Change image to replace a portrait. The top strip keeps its color and the personnel record carries a monochrome print. Edit the birth date, description, clearance, status and signature in Overview.
+- Keep a case reference, date, location, witness, exhibit notes and next lead with each journal spread. Include these annotations when filing a copy in a dossier.
+- Record training credits and debrief notes on the sheet. Chapter 19 of the Field Manual now follows an Agent from a first mark through tuition, a specialty and a new talent.
+
 ## 0.17.0 · The bookbindery · 23 December 2026
 
 - Turn pages around the rings of an open dossier. Click the facing page or Previous to bring it back across the binding.

@@ -1,7 +1,8 @@
-import React,{useEffect,useMemo,useRef,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {Sketch} from './Notebook.jsx'
 import {db,request} from '../services/database.js'
-import {fabrics,fittings,colors,newJournal,blankPage,encodeBook,decodeBook,localJournals,photograph,cloudLimit} from '../services/journal.mjs'
+import {curl,quiet} from './binder-turn.mjs'
+import {fabrics,annotations,pageText,fittings,colors,newJournal,blankPage,encodeBook,decodeBook,localJournals,photograph,cloudLimit} from '../services/journal.mjs'
 import {character} from '../../foundry-system/ledger.mjs'
 import {withNote} from '../../foundry-system/notebook.mjs'
 import '../styles/journal.css'
@@ -58,24 +59,12 @@ function Bindery({book,change,cid,uid,submit,cancel}){
  </div>
 }
 
-// The paper pivots on the sewn center seam. The real editor is always the
-// current spread. A short-lived, non-interactive print carries the turn.
-function flip(book,back){
- if(!book||!book.animate||document.documentElement.dataset.motion==='quiet'||matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const page=book.querySelector(back?'.verso-page':'.recto-page')
- const leaf=page.cloneNode(true)
- leaf.querySelectorAll('button,input[type=file],.pens').forEach(node=>node.remove())
- leaf.querySelectorAll('input,textarea').forEach((node,i)=>{node.value=page.querySelectorAll('input:not([type=file]),textarea')[i].value})
- leaf.inert=true
- leaf.setAttribute('aria-hidden','true')
- leaf.classList.add('journal-turn')
- book.querySelector('.journal-turn')?.remove()
- book.append(leaf)
- const direction=back?1:-1
- const motion=leaf.animate([{transform:'rotateY(0)'},{transform:'rotateY('+(direction*108)+'deg)'},{transform:'rotateY('+(direction*178)+'deg)'}],
-  {duration:540,easing:'ease-in-out'})
- motion.onfinish=motion.oncancel=()=>leaf.remove()
+function Annotation({name,page,own,write,hint}){
+ return <label className="annotation">{annotations[name]}
+  <input maxLength={name==='caption'||name==='lead'?180:90} placeholder={own?hint:'—'} value={page[name]??''} readOnly={!own} onChange={event=>write({[name]:event.target.value})}/>
+ </label>
 }
+
 export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
  const [local,setLocal]=useState(null)
  const books=useMemo(()=>uid?records.filter(row=>row.kind==='journal'&&(!row.campaign||row.campaign===cid)).map(decodeBook):local,[uid,cid,records,local])
@@ -83,6 +72,20 @@ export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
  const [index,position]=useState(0),[busy,setBusy]=useState(false),[message,report]=useState('')
  const [dirty,mark]=useState(false),[photo,inspect]=useState(null),[destination,address]=useState('')
  const spread=useRef(null),undo=useRef(null),input=useRef(null)
+ const old=useRef(null),layer=useRef(null)
+ useLayoutEffect(()=>{
+  if(!old.current||!layer.current)return
+  const {before,reverse}=old.current
+  old.current=null
+  if(quiet())return
+  if(matchMedia('(max-width:720px)').matches){
+   spread.current.animate([{opacity:.65},{opacity:1}],{duration:190})
+   return
+  }
+  const turn=curl(layer.current,{before,reverse,after:[...spread.current.querySelectorAll(':scope > section')]})
+  turn.release()
+  return turn.close
+ },[index,mode])
  const own=!book.id||book.owner===uid
  const page=book.pages[index]
  const nextIndex=book.pages.length
@@ -132,7 +135,7 @@ export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
    if(!own)return
    patch({pages:[...book.pages,blankPage()]})
   }
-  flip(spread.current,to<index)
+  old.current={before:[...spread.current.querySelectorAll(':scope > section')],reverse:to<index}
   sound('turn')
   position(to)
  }
@@ -189,11 +192,12 @@ export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
  function attach(){
   const target=personal.find(r=>r.id===destination)
   if(!target||dirty)return
-  if(page.text.length>12000){report('Dossier notes can hold 12,000 characters. Divide this entry across two or more spreads before copying.');return}
+  const body=pageText(page)
+  if(body.length>12000){report('Dossier notes can hold 12,000 characters. Divide this entry across two or more spreads before copying.');return}
   run(()=>{
    const sheet=character(target.sheet)
    sheet.system.bio=withNote(sheet.system.bio,{
-    id:crypto.randomUUID(),title:(page.heading||book.title).slice(0,100),body:page.text,lines:page.lines
+    id:crypto.randomUUID(),title:(page.heading||book.title).slice(0,100),body,lines:page.lines
    })
    open({...target,sheet,initialTab:'Notes'},true)
   })
@@ -235,7 +239,14 @@ export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
      <section className="verso-page" key={'v'+index}>
       <span className="running-title">{book.title}</span>
       <input aria-label="Entry title" placeholder="Untitled entry" maxLength={100} readOnly={!own} value={page.heading} onChange={e=>write({heading:e.target.value})}/>
-      <textarea aria-label="Journal entry" placeholder={own?'Begin writing here…':''} readOnly={!own} value={page.text} onChange={e=>write({text:e.target.value})}/>
+      <div className="case-dateline">
+       <Annotation name="caseRef" {...{page,own,write}} hint="Branch reference"/>
+       <Annotation name="date" {...{page,own,write}} hint="When was this?"/>
+       <Annotation name="place" {...{page,own,write}} hint="Scene or address"/>
+       <Annotation name="source" {...{page,own,write}} hint="Name or alias"/>
+      </div>
+      <textarea aria-label="Journal entry" placeholder={own?'What did you see or hear? Record the exact words before drawing conclusions.':''} readOnly={!own} value={page.text} onChange={e=>write({text:e.target.value})}/>
+      <Annotation name="lead" {...{page,own,write}} hint="What will you check next?"/>
       <span className="page-number">◆　{numbering(index*2+1)}　◆</span>
      </section>
      <section className="recto-page" key={'r'+index}>
@@ -250,12 +261,14 @@ export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
        </div>
        {own&&<input hidden type="file" ref={input} multiple accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Journal images" onChange={e=>{append(Array.from(e.target.files));e.target.value=''}}/>}
       </div>
+      <Annotation name="caption" {...{page,own,write}} hint="Identify the exhibit and where it was found"/>
       <div className="drawing-paper">
        <span>{own?'Sketch in ink':'Sketch'}</span>
        <Sketch lines={page.lines} change={own?lines=>write({lines}):null}/>
       </div>
       <span className="page-number">◆　{numbering(index*2+2)}　◆</span>
      </section>
+     <div className="journal-layer" inert="" aria-hidden="true" ref={layer}/>
     </div>
    </fieldset>
    <div className="journal-end">
@@ -268,7 +281,7 @@ export function Journal({uid,cid,records,changed,refresh,roster,open,run}){
     }}>Remove spread</button>}
     {own&&!!personal.length&&<details>
      <summary>Copy to a dossier</summary>
-     <p>Save the journal first. Text and ink go to Notes. Photographs stay in the journal. Save the character sheet to keep the copy.</p>
+     <p>Save the journal first. Text, annotations and ink go to Notes. Photographs stay in the journal. Save the character sheet to keep the copy.</p>
      <select value={destination} aria-label="Destination dossier" onChange={e=>address(e.target.value)}>
       <option value="">Choose a character…</option>{personal.map(r=><option key={r.id} value={r.id}>{r.sheet.name}</option>)}
      </select>

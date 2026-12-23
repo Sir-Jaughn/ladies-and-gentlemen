@@ -84,6 +84,12 @@ export function Review({c,field}){
  return <section className="case-review"><h3 className="lg-rule">After the case</h3>
   <p>{marked.length?'Review marked skills with your GM before changing any ratings.':'Mark skills in the Skills tab to review them here.'}</p>
   <div className="marked-list">{marked.map(k=><span key={k}>{stats[k][0]} · {stats[k][1]}%</span>)}</div>
-  <div className="fields">{field(s.bio,'advancement','Experience and skill changes',null)}{field(s.bio,'talentLog','Talents earned',null)}</div>
+  <div className="fields review-ledger">
+   {field(s.bio,'debriefCase','Case reference')}{field(s.bio,'casesClosed','Cases closed')}{field(s.bio,'trainingCredits','Training credits')}
+  </div>
+  <p className="review-hint">If your table uses marks, roll above each marked skill on a D100 to gain 1d6, up to 99. Clear each mark after the attempt. <a href="#rules/19" target="_blank" rel="noopener">Practice a debrief ↗</a></p>
+  <div className="fields">{field(s.bio,'advancement','Experience and skill changes',null)}{field(s.bio,'talentLog','Talents earned',null)}
+   {field(s.bio,'studyLog','Mentor, training and credits spent',null)}{field(s.bio,'nextLead','Next lead',null)}
+  </div>
  </section>
 }

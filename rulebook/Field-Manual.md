@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Official Agent Field Manual · 0.17.0
+Official Agent Field Manual · 0.18.0
 
 ## 0. Start Here · Your first ten minutes
 
@@ -310,33 +310,47 @@ Example · An amber rail district surrounds the Critical area in central Russia.
 
 ## 19. Character Advancement
 
-Leveling happens through individual skills. There is no automatic character level, XP payout or increase to every score. Agree with the GM whether your table uses skill marks before play.
+Agents improve individual skills through fieldwork. Agree with the GM whether your table uses skill marks, training credits or both. There is no automatic increase to every score.
 
-Example · Research 55 was marked once. At the debrief a 72 exceeds 55. A 4 on the improvement die gives Research 59. Clear the mark. On 55 or below the score would stay at 55 and the mark would still clear.
+Blackwood, case 17 · Ada spots two signatures in the hotel register written by the same hand. Her successful Research check gives the team a lead. She marks Research once. Finding a second match that night gives her evidence but no second mark.
 
 House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.
 
-Example · Research 45, improvement roll 62, gain 4. Write 49 and remove the check. Favorites persist independently. Name a relationship changed by the case.
+Worked roll · Ada rolls 72 against Research 55. She rolls 4 on the improvement die and records 59. On a roll of 55 or less she would keep 55. Clear the mark in either case.
+
+On the sheet · Use the check in Skills to mark a success. The star pins a favorite. Open Journal to find the marks at debrief, then edit the ratings in Skills and save the sheet.
 
 Optional training ledger · The following proposal is for tables that want attribute and class growth. Agree before the first case. Record credits by hand in Journal. The website and Foundry do not grant or spend them automatically.
 
 Earning credits · Take 1 training credit for debriefing a completed case and 1 more if the team fulfilled its agreed objective. Keep unused credits between cases. One week of downtime allows one purchase with a mentor, a study plan or supervised practice.
 
+Skill tuition · For 2 credits add 5 percentage points to a known skill, up to 80 by tuition. Use the marked-skill rule for further gains up to 99. A skill tested for improvement this debrief cannot also receive tuition.
+
+The clerk’s lesson · Ada has already tested Research. She spends two credits on Listen instead. For a week the night clerk helps her distinguish the lift bell from the faint double ring of the service bell. Listen rises from 45 to 50.
+
 Attribute · Spend 4 credits for +5 to one characteristic, up to 90. No gain can take it above 90. Keep higher starting values. Describe the training and ask the GM before editing. The creation budget applies only when you build the Agent.
 
 Worked example · Ada completes two cases and meets both objectives. She spends all 4 credits on conditioning. CON rises from 55 to 60. With SIZ 50 her projected maximum HP rises from 12 to 13. If she had 8 HP she still has 8.
 
-Skill tuition · For 2 credits add 5 percentage points to a known skill, up to 80 by tuition. Use the marked-skill rule for further gains up to 99. A skill tested for improvement this debrief cannot also receive tuition.
+Recalculate · Review HP, Focus, resistance, carry, Build, initiative and base Dodge. With permission, apply changed maxima and check overrides. Preserve current pools and independent trained skills. Save and export the revised dossier.
+
+At the limit · If Ada begins at 88, the same course takes her to 90. The unused three points cannot be moved to another score. Confirm the result with the GM before spending credits.
 
 New skill · For 2 credits and a tutor, select an untrained skill and apply tuition to its printed base. A GM-created skill starts at 5 and rises to 10 with that first lesson. Agree on its uses, then enter it once under custom skills.
 
+First lesson · The GM approves Signal Flags for reading harbor messages. With a tutor and two credits the new entry goes from 5 to 10. In Skills, choose Add skill, enter the agreed name, and set its rating to 10. Enter the lesson in Journal.
+
 Class progression · After three completed cases and a related skill at 60, spend 3 credits for a specialty. Record it with the calling. Once per case the specialist may ask the GM for a relevant professional contact.
+
+At the quay · After her third case, Ada has Research 60 and three unspent credits. She takes Maritime Archives as her specialty. She asks the GM for a contact at the customs office. The clerk knows where the manifests are stored. Ada still has to earn his trust.
 
 New ability · After five cases, a specialty and a relevant skill at 70, spend 5 credits on one GM-approved talent. Agree on the check, action, effect and use limit. Ordinary training never unlocks Medium gifts.
 
 Record the result · Keep permanent training in the base rating. Record equipment and temporary effects with their expiry in Notes. A situational bonus die does not raise the rating used for improvement.
 
-Recalculate · Review HP, Focus, resistance, carry, Build, initiative and base Dodge. With permission, apply changed maxima and check overrides. Preserve current pools and independent trained skills. Save and export the revised dossier.
+Example agreement · After her fifth case, Ada has Research 70 and the required specialty. Her GM approves a talent for five credits. Once per case she may spend a scene comparing two manifests and roll Research to identify one altered entry. On a failure the scene is spent.
+
+Leave a lead · In Journal, note who taught you, the old and new rating, what you spent and the balance. Then add one unanswered question. Why does the missing ship appear on a manifest dated tomorrow?
 
 ## 20. International Branches
 

@@ -115,8 +115,8 @@ export function ListeningRoom({page}){
   const wake=()=>{mix.start();document.removeEventListener('pointerdown',wake);document.removeEventListener('keydown',wake)}
   const button=e=>{
    const b=e.target.closest('button,summary')
-   if(!b||b.closest('.desk-audio,.leaf-controls,.tabs,.frequencies,.chapter-advance,.steps,.branchlist,.regular-index'))return
-   mix.cue(b.closest('.stat-edit')?'pencil':b.matches('.close-folder')?'folder':b.matches('[aria-label="Save sheet"]')?'stamp':b.closest('.office-matches')?'branch':'key')
+   if(!b||b.closest('.desk-audio,.close-folder,.leaf-controls,.tabs,.frequencies,.chapter-advance,.steps,.branchlist,.regular-index'))return
+   mix.cue(b.closest('.stat-edit')?'pencil':b.matches('[aria-label="Save sheet"]')?'stamp':b.closest('.office-matches')?'branch':'key')
   }
   window.addEventListener('lng-sound',sound)
   window.addEventListener('lng-mixer',show)

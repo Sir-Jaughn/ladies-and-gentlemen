@@ -26,6 +26,7 @@ import '../styles/salon-desk.css'
 import '../styles/papers.css'
 import '../styles/desk.css'
 import '../styles/gilt.css'
+import '../styles/binder.css'
 import '../styles/chart.css'
 import {Notebook} from '../components/Notebook.jsx'
 import {Journal} from '../components/Journal.jsx'
@@ -151,6 +152,7 @@ function App(){
  {roster.filter(x=>x.owner===uid).map(x=><div className="bar" key={x.id}><button onClick={()=>{if(confirm('Send the entire saved sheet for '+x.sheet.name+' including notes and artwork to '+peer+'?')){window.opener.postMessage({cmd:'pull',nonce,sheet:character(x.sheet)},peer);Peer('');N('Return to your table to review the import.')}}}>Send {x.sheet.name} to Foundry</button></div>)}</>}</section>
  const desk=<>{link}<Register {...{roster,uid,run,open,refresh,exportFile}}/></>
  const auth=<Account {...{user,roster,open,recover,run,notify:N,role,refresh}}/>
+ const campaignPicker=campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{if(!leaveJournal())return;const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>
  const portal=()=>{
  if(page==='login'||recover)return auth
  if(role==='suspended')return <p>Account access is suspended.</p>
@@ -160,7 +162,7 @@ function App(){
  if(page==='notebook')return <Notebook key={uid||'guest'} {...{uid,roster,open,run}}/>
  if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
- if(page==='sheet')return row?<>{versions.length>0&&<div className="panel">Load a previous revision, review, then save. {versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet key={row.sheet.uid} {...{row,dirty,closeFile,update:r=>{N('');F(r);G(true)},save,backup:()=>run(()=>exportFile(row.sheet)),restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
+ if(page==='sheet')return row?<>{versions.length>0&&<div className="panel sheet-revisions"><button aria-label="Close revisions" onClick={()=>V([])}>×</button><p>Load a previous revision, review it, then save.</p>{versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet key={row.sheet.uid} {...{row,dirty,closeFile,update:r=>{N('');F(r);G(true)},save,backup:()=>run(()=>exportFile(row.sheet)),campaignPicker,restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
  if(page==='gm'||page==='admin')return (page==='gm'?manager:admin)?<Office {...{uid,admin,adminPage:page==='admin',cid,campaigns,canManage,write,run,people:data.people,members:data.members,logs:data.logs,record}}/>:<p>This area requires an assigned role.</p>
  if(collection)return <><Collection timeZone={data.settings?.timeZone||data.settings?.timezone} key={page+cid+uid} {...{page,uid,cid,canManage,records,write,run,roster,open}}/>{page!=='map'&&record(page==='rules'?'rule':page)}</>
  return <><Reference key={page} page={page}/>{['case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
@@ -170,7 +172,7 @@ function App(){
  {notice&&page!=='sheet'&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
  {!recover&&page==='home'?<Home draft={ready&&draftFor(uid)} active={ready&&activeFile(uid,roster).file} resume={r=>run(()=>open(r))} announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main key={page} tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>
  <div className="crumbs"><a href="#home">Home</a>{['create','sheet'].includes(page)&&<a href="#characters">My Dossiers</a>}<span>{pages[page]}</span></div>{!collection&&!(page==='sheet'&&row)&&<h1 className="lg-rule">{page==='sheet'&&!row?pages.characters:pages[page]}</h1>}{page==='sheet'&&row&&dirty&&<span className="unsaved" role="status">Unsaved changes</span>}</div>
- {campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{if(!leaveJournal())return;const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}</div>
+ {!(page==='sheet'&&row)&&campaignPicker}</div>
  {notice&&page==='sheet'&&<div className={'sheet-message'+(/^(Saved |Export started)/.test(notice)?' saved':'')} role={/^(Saved |Export started)/.test(notice)?'status':'alert'}>{notice}<button aria-label="Dismiss message" onClick={()=>N('')}>×</button></div>}
  {ready?portal():<p role="status">Opening the register…</p>}</main>}
  <footer><a className="footer-brand" href="#home">Ladies <i>&amp;</i> Gentlemen</a><span className="foot-line"/>

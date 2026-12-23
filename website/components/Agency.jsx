@@ -98,11 +98,7 @@ export function Register({roster,uid,run,open,refresh,exportFile}){
           const {sheet:c}=x
           return <article key={x.id} className="agent-file">
             <div className="folder-tab">File {serial(c)}</div>
-            <button className="file-cover" onClick={e=>{
-              const cover=e.currentTarget.closest('.agent-file')
-              const {left,top,width,height}=cover.getBoundingClientRect()
-              run(()=>open({...x,folderOrigin:{left,top,width,height}}))
-            }}>
+            <button className="file-cover" onClick={()=>run(()=>open(x))}>
               <img src={image(c.img)||artFile(0)} alt=""/>
               <span><small>{roles[c.type]||c.type}{c.type==='agent'?' · '+c.system.calling:''}</small>
               <strong>{c.name}</strong><span>{c.system.bio?.location&&c.system.bio.location+' · '}{c.system.group||c.system.occupation||'Unassigned'}</span></span>

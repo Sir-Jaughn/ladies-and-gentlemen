@@ -4,6 +4,7 @@ import {catalog,traits,trackNames,measures,history} from '../../foundry-system/l
 import {talentFor} from '../../foundry-system/library.mjs'
 import {image} from '../services/database.js'
 import {methods} from '../services/intake.mjs'
+import {quiet} from './binder-turn.mjs'
 import {serial} from './Service.jsx'
 
 export function Location({value='',change}){
@@ -61,67 +62,64 @@ export function Resume({c,derived}){
  </article>
 }
 
-// The selected file lifts from its position in the register. Both sides
-// share one hinge, while the portrait on the paper beneath stays in color.
-export function Cover({c,origin,version,closing,onClosed}){
+// All moving parts use the same frame as the two boards. The fold is
+// orthographic at either end so the closed edge and the lining land flush.
+export function Cover({c,version,phase,finish}){
  const ref=useRef(null)
  useLayoutEffect(()=>{
-  const stage=ref.current,desk=stage.parentElement
-  const rect=desk.getBoundingClientRect(),face=stage.querySelector('.folder-hinge')
-  const height=desk.querySelector('.file-board').getBoundingClientRect().bottom-rect.top+14
-  const width=rect.width
-  const finish=()=>{stage.hidden=true;if(closing)onClosed()}
-  if(!width||!stage.animate||document.documentElement.dataset.motion==='quiet'){finish();return}
-  stage.hidden=false
-  const scale=origin?.width?origin.width/width:.96
-  const dx=origin?origin.left-rect.left:0,dy=origin?origin.top-rect.top:22
-  const timing={duration:closing?790:960,direction:closing?'reverse':'normal',fill:'both'}
-  const play=(el,frames)=>el.animate(frames,timing)
-  // The two phases meet at 90 degrees. Swap faces exactly edge-on, even
-  // when a composited parent flattens its descendants during the lift.
-  const lift=play(stage,[
-   {height:(origin?.height/scale||height)+'px',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',easing:'cubic-bezier(.21,.65,.26,1)'},
-   {height:height+'px',transform:'none',offset:.29},
-   {height:height+'px',transform:'none'}
+  if(phase!=='opening'&&phase!=='closing')return
+  const stage=ref.current,board=stage.parentElement,desk=board.parentElement
+  const closing=phase==='closing'
+  if(quiet()||!stage.animate){finish();return}
+  const timing={duration:closing?940:1080,direction:closing?'reverse':'normal',fill:'both'}
+  const animations=[]
+  function play(node,frames){
+   const effect=node.animate(frames,timing)
+   animations.push(effect)
+   return effect
+  }
+  const reveal=(node,at)=>play(node,[
+   {visibility:'hidden'},{visibility:'hidden',offset:at},{visibility:'visible',offset:at},{visibility:'visible'}
   ])
-  const swing=play(face,[
-   {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:.24,easing:'cubic-bezier(.4,0,.8,.6)'},
-   {transform:'rotateY(-90deg)',offset:.53,easing:'cubic-bezier(.16,.5,.33,1)'},
-   {transform:'rotateY(-178deg)'}
+  // No lining or duplicate left board is visible under the closed folder.
+  reveal(board.querySelector('.file-leaf'),.17)
+  reveal(board.querySelector('.rings'),.5)
+  reveal(board.querySelector('.inside-cover'),.995)
+  for(const panel of desk.querySelectorAll('.identity-band,.binder-tools,.lng-transfer')){
+   play(panel,[{opacity:0},{opacity:0,offset:.79},{opacity:1}])
+  }
+  play(stage.querySelector('.hinge-shadow'),[
+   {opacity:0},{opacity:0,offset:.17},{opacity:.58,offset:.4},{opacity:0,offset:.7},{opacity:0}
   ])
-  const side=(selector,a,b)=>play(stage.querySelector(selector),[
-   {visibility:a},{visibility:a,offset:.53},{visibility:b,offset:.53},{visibility:b}
+  play(board,[
+   {transform:'var(--closed-position)'},
+   {transform:'var(--closed-position)',offset:.15,easing:'cubic-bezier(.37,0,.24,1)'},
+   {transform:'translateX(0)',offset:.89},{transform:'translateX(0)'}
   ])
-  const front=side('.folder-cover','visible','hidden'),back=side('.cover-lining','hidden','visible')
-  const shadow=play(stage.querySelector('.hinge-shadow'),[
-   {opacity:0},{opacity:0,offset:.25},{opacity:.48,offset:.44},{opacity:0,offset:.7},{opacity:0}
+  const hinge=play(stage.querySelector('.folder-hinge'),[
+   {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:.18,easing:'cubic-bezier(.4,0,.8,.56)'},
+   {transform:'rotateY(-90deg) scaleY(1.017)',offset:.53,easing:'cubic-bezier(.18,.52,.28,1)'},
+   {transform:'rotateY(-180deg) scaleY(1)'}
   ])
-  const reveal=play(desk.querySelector('.inside-file'),[
-   {opacity:0},{opacity:0,offset:.18},{opacity:1,offset:.25},{opacity:1}
-  ])
-  const fade=play(stage,[{opacity:1},{opacity:1,offset:.85},{opacity:0}])
-  const clear=()=>{lift.onfinish=null;for(const anim of [lift,swing,shadow,front,back,reveal,fade])anim.cancel();stage.hidden=true}
-  const done=()=>{clear();finish()}
-  lift.onfinish=done
-  if(!closing)desk.addEventListener('pointerdown',clear,{once:true})
-  window.addEventListener('resize',done,{once:true})
-  return ()=>{desk.removeEventListener('pointerdown',clear);window.removeEventListener('resize',done);clear()}
- },[closing])
+  hinge.onfinish=finish
+  return ()=>{hinge.onfinish=null;animations.forEach(a=>a.cancel())}
+ },[phase])
  return <div ref={ref} className="folder-motion" aria-hidden="true">
   <div className="hinge-shadow"/>
   <div className="folder-hinge">
    <div className="folder-cover">
     <div className="folder-tab">File {serial(c)}</div>
+    <div className="cover-monogram"><b>L<span>&amp;</span>G</b>　Ladies &amp; Gentlemen</div>
     <div className="cover-index">
      <div className="record-photo"><img src={image(c.img)||image('systems/ladies-and-gentlemen/assets/portrait-0.png')} alt=""/></div>
-     <div><small>Ladies &amp; Gentlemen　/　{c.system.calling}</small>
+     <div><small>Personnel file　/　{c.system.calling}</small>
        <strong>{c.name}</strong><span>{[c.system.bio.location,c.system.group].filter(Boolean).join(' · ')}</span>
      </div>
     </div>
     <div className="cover-sign"><b>Personnel　/　Private</b><Seal c={c}/></div>
     <div className="cover-rule">Revision {version||1}　 ·　 {serial(c)}</div>
    </div>
-   <div className="cover-lining"/>
+   <div className="cover-lining"><div className="file-pocket"/></div>
   </div>
  </div>
 }
