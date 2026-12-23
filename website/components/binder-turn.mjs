@@ -51,7 +51,12 @@ export function paperPoint(start,x,y){
 // faces of a single sheet. Turn.js moves slot 4 into slot 3's curved
 // clipping plane (or slot 3 into slot 4's), never a reflection of the ink.
 export function curl(slot,{before,after,reverse,pan,compact,print,held=false,corner='b',duration=600}){
+ // Let the engine own all transforms inside the book. The phone camera
+ // travels independently across it without altering its folding plane.
  const stage=panel('paper-turn'+(held?' held':''))
+ const viewport=panel('paper-camera'),track=panel('paper-track')
+ viewport.append(track)
+ track.append(stage)
  stage.dataset.direction=reverse?'previous':'next'
  const {width,height}=slot.getBoundingClientRect(),half=width/2
  function pair({left,right}){
@@ -85,13 +90,14 @@ export function curl(slot,{before,after,reverse,pan,compact,print,held=false,cor
   leaf?.animatef(false)
   slot.classList.remove('crossing')
   book.remove()
+  viewport.remove()
  }
  function offset(progress){
   return 'translateX('+((pan!==reverse?1-progress:progress)*50)+'%)'
  }
  function crossing(pull){
   slot.classList.toggle('crossing',!pan&&pull>half*.82&&pull<half*1.97)
-  if(compact)stage.style.transform=offset(clamp(pull/(pan?half:width),0,1))
+  if(compact)track.style.transform=offset(clamp(pull/(pan?half:width),0,1))
  }
  function peel({pull,lift},animate=false){
   if(disposed||pending)return
@@ -119,9 +125,10 @@ export function curl(slot,{before,after,reverse,pan,compact,print,held=false,cor
    done?.()
   }
   if(pan){
-   slide=stage.animate([{transform:stage.style.transform},{transform:offset(commit?1:0)}],
+   slide=track.animate([{transform:track.style.transform},{transform:offset(commit?1:0)}],
     {duration:Math.min(285,duration),easing:'ease-out',fill:'forwards'})
    slide.onfinish=finish
+   timer=setTimeout(finish,Math.min(285,duration)+400)
    return
   }
   const follow=()=>{
@@ -137,7 +144,7 @@ export function curl(slot,{before,after,reverse,pan,compact,print,held=false,cor
   follow()
  }
  crossing(0)
- slot.append(stage)
+ slot.append(viewport)
  try{
   if(!pan)book.turn({width,height,page:source,display:'double',
    gradients:true,acceleration:true,elevation:2,duration})

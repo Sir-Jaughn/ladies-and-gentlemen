@@ -138,6 +138,7 @@
   pointer-events:none;z-index:4;transform-style:preserve-3d
  }
  .file-board .turn-layer.crossing{z-index:6}
+ .file-board .paper-camera,.file-board .paper-track{position:absolute;inset:0}
  .file-board .paper-turn{position:absolute!important;inset:0;overflow:visible}
  .file-board .paper-turn *{animation:none!important;transition:none!important}
  .file-board .paper-turn .leaf-paper{inset:0 0 0 var(--inset)}
@@ -150,7 +151,7 @@
     that canvas to the board's horizontal footprint, leaving the lift free. */
  .file-board:has(.paper-turn){overflow-x:clip}
  .file-board:has(.paper-turn)>.file-leaf>.leaf-paper{opacity:0}
- .file-board:has(.paper-turn)>.file-leaf>.leaf-paper[data-side=parked]{visibility:hidden}
+ .file-desk:is([data-phase=opening],[data-phase=closing]) .leaf-paper[data-side=left]{visibility:hidden}
  .file-board:has(.paper-turn:not(.held,.returning))>:is(.file-leaf,.inside-cover){pointer-events:none}
  .file-board .leaf-paper img{-webkit-user-drag:none}
  .file-board.paper-held,.file-board.paper-held *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
@@ -323,7 +324,9 @@
  @media(max-width:1010px){
   .stationery.file-desk{--tools-height:117px;--file-height:clamp(382px,calc(100svh - var(--desk-top) - var(--id-height) - var(--tools-height) - 31px),810px)}
   .file-board{width:min(100%,calc(.8 * var(--file-height) + var(--hinge)));--rim:10px;--hinge:37px;--rest:calc(var(--hinge) * -.5);--spine:20px}
-  .file-board .turn-layer{clip-path:inset(-28px 0 -20px 50%)}
+  .file-board .turn-layer{transform-style:flat}
+  .file-board .paper-camera{left:50%;overflow:clip}
+  .file-board .paper-track{left:-100%}
   .file-board .paper-turn .leaf-verso>.leaf-paper{inset:0 0 0 var(--inset)}
   .file-board .rings{width:36px}
   .file-board .rings:before{inset-inline:8px}

@@ -33,10 +33,21 @@ function exercise(){
  const original=window.fetch.bind(window)
  window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
   Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
+ const checkpoint=msg=>parent.postMessage({checkpoint:location.hash+' · '+msg},location.origin)
+ const progress=()=>{
+  const active=q('.turn-layer .paper-turn')
+  if(!q('.binder-tools'))return ''
+  const position=q('.paper-track')?.style.transform
+  return ' (page '+q('.leaf-number select')?.value+', '+(active?active.dataset.direction+' '+position:'resting')+')'
+ }
  const wait=async(fn,msg)=>{
-  parent.postMessage({checkpoint:location.hash+' · '+msg},location.origin)
-  for(let i=0;i<120;i++){if(fn())return;await new Promise(r=>setTimeout(r,35))}
-  throw Error('Waiting for '+msg)
+  checkpoint(msg)
+  for(let i=0;i<120;i++){
+   if(fn())return
+   if(i%5===0&&q('.binder-tools'))checkpoint(msg+progress())
+   await new Promise(r=>setTimeout(r,35))
+  }
+  throw Error('Waiting for '+msg+progress())
  }
  const check=(pass,msg)=>{if(!pass)throw Error(msg)}
  const button=label=>all('button').find(b=>b.textContent.trim()===label)
@@ -169,6 +180,8 @@ function exercise(){
    await wait(()=>settled()&&pageControl().value==='2','First sheet lands on its reverse')
    check(visiblePages()===(compact?'-|2':'2|3'),'First spread has no page one')
    if(compact){
+    checkpoint('First turn complete, ready to move to the right page')
+    await new Promise(resolve=>requestAnimationFrame(resolve))
     button('Next page ›').click()
     await wait(()=>q('.paper-turn.pan'),'Pan from the left face to the facing right page')
     await wait(()=>settled()&&visiblePages()==='-|3','Third page on phone')
@@ -740,10 +753,12 @@ function exercise(){
 async function run(width){
  const dir=mkdtempSync(join(tmpdir(),'registry-')),id=randomUUID()
  const entry=readFileSync(join(root,'index.html'),'utf8').replace('<head>','<head><script>('+exercise.toString()+')()</script>')
- let receive,timer,browser,checkpoint='browser startup'
+ let receive,timer,browser,stalled,checkpoint='browser startup'
  const complete=new Promise((resolve,reject)=>{
   receive=resolve
-  timer=setTimeout(()=>reject(Error('Timed out at '+width+'px during '+checkpoint)),95000)
+  const fail=()=>reject(Error('Timed out at '+width+'px during '+checkpoint))
+  timer=setTimeout(fail,95000)
+  stalled=setTimeout(fail,25000)
  })
  const server=createServer((request,response)=>{
   const path=new URL(request.url,'http://localhost').pathname
@@ -755,7 +770,7 @@ async function run(width){
    request.on('end',()=>{
     response.end('ok')
     const point=JSON.parse(result).checkpoint
-    if(point)checkpoint=point
+    if(point){checkpoint=point;stalled.refresh()}
     else receive(result)
    })
    return
@@ -786,6 +801,7 @@ async function run(width){
   console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, curls and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
+  clearTimeout(stalled)
   if(browser?.pid&&browser.exitCode===null&&browser.signalCode===null){const ended=once(browser,'exit');browser.kill();await ended}
   server.close();server.closeAllConnections()
   try{rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch{console.warn('Chrome profile still closing in the temporary directory.')}
