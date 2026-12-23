@@ -1,3 +1,4 @@
+import {ammoTypes,pools,defenses,poolName,gearPool,tierName} from './defense.mjs'
 import {relicMark} from './relic-marks.mjs'
 import {emblem} from './insignia.mjs'
 import {gear,itemFor,keyFor,shelfFor,equipmentShelves,professions,index,career,talentFor,recommendations} from './library.mjs'
@@ -64,15 +65,15 @@ function firingFields(s,key){
  <label>Capacity${s.relic==='regulators'?'7 each':num('capacity',s.capacity,1)}</label><label>Spare rounds${num('reserve',s.reserve,0,9999)}</label>
  <label>Range (ft)${num('range',s.range,1,9999)}</label></div>`:
  `<label>Reach (ft)${num('reach',s.reach,1,100)}</label>`}
- <details><summary>Weapon properties</summary><div class="lng-two">${rawText(s,{category:'Category',damageType:'Damage type',special:'Special properties'})}${numbers(s,{attacks:['Attacks per turn',12,1],penetration:['Penetration'],...(firearm?{maxRange:['Max ft (0 = 4×)',39996],reloadCost:['Reload actions',12,1],malfunction:['Jam on',100,1]}:{})})}${firearm?check('jammed','Jammed',s.jammed):''}${key==='skill'?check('equipped','Equipped',s.equipped):field('weaponImage',s.weaponImage,'Weapon image path')}</div></details></div>`
+ <details><summary>Weapon properties</summary><div class="lng-two">${rawText(s,{category:'Category',damageType:'Damage type (Energy tests shields)',special:'Special properties'})}${firearm&&!s.relicLoad?'<label>Default ammunition<select name="system.ammoType">'+options(ammoTypes.map(n=>[n,n]),s.ammoType)+'</select></label>':''}${numbers(s,{attacks:['Attacks per turn',12,1],...(firearm?{maxRange:['Max ft (0 = 4×)',39996],reloadCost:['Reload actions',12,1],malfunction:['Jam on',100,1]}:{})})}${firearm?check('jammed','Jammed',s.jammed):''}${key==='skill'?check('equipped','Equipped',s.equipped):field('weaponImage',s.weaponImage,'Weapon image path')}</div></details></div>`
 }
 function inventory(a,type){
  return Array.from(a.items).filter(i=>type?i.type===type:i.type!=='power').sort((a,b)=>a.sort-b.sort).map(i=>{
  const s=i.system,w=i.type==='weapon',p=i.type==='power',shot=w&&ranged(s.skill)
  const relic=relicOf(s),mode=formOf(s),key=keyFor(i),entry=gear[key]
  const reusable=entry?.category==='Artifacts'||entry?.category==='Weapons'&&!w
- const armor=entry?.category==='Armor'
- const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?loaded(s)+'/'+s.capacity+' · '+(relic?.reload&&s.relic!=='regulators'?relic.reload:s.reserve+' spare')+' · '+s.range+' ft':s.reach+' ft reach'):relic?.rites?'Reusable scripture':armor?s.protection+' Protection · '+entry.facts.Slot:reusable?'Reusable · '+entry.facts.Skill:'× '+s.quantity
+ const armor=gearPool(i)
+ const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?loaded(s)+'/'+s.capacity+' · '+(relic?.reload&&s.relic!=='regulators'?relic.reload:s.reserve+' spare')+' · '+s.range+' ft':s.reach+' ft reach'):relic?.rites?'Reusable scripture':armor?poolName(armor)+' · '+tierName(Math.min(s.protection,2))+' · '+(Math.min(2,s.protection)*5)+' charges':reusable?'Reusable · '+entry.facts.Skill:'× '+s.quantity
  return '<section class="lng-cargo" title="'+esc(s.desc||desc)+'" draggable="true" data-cargo="'+i.id+'" data-type="'+(relic||entry?.category==='Weapons'?'weapon':i.type)+'" data-shelf="'+esc(entry?shelfFor(entry):'')+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
  (i.img&&!i.img.startsWith('icons/svg/')?'<img src="'+esc(i.img)+'" alt="">':key?relicMark(key,relic?.order):emblem(w?'Weapons':p?'Abilities':'Equipment'))+'<div><strong>'+esc(i.name)+(mode?' · '+esc(mode.label)+(s.relicLoad?' · '+esc(s.relicLoad):''):'')+'</strong><small>'+esc(desc)+(s.equipped&&!p?' · Equipped':'')+'</small></div>'+
  (armor||w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':relic?.rites?'Invoke':entry?.supply?'To reserve':reusable?'Check':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
@@ -82,10 +83,18 @@ function inventory(a,type){
  '<details><summary>Inspect · '+s.weight+' lb each</summary><p>'+esc(s.desc||'Add details with Edit.')+'</p><div class="lng-row">'+b('open','Edit','pen',i.id)+(!w&&!p&&!relic?b('stack','Add one','plus',i.id):'')+b('delete','Remove','trash',i.id)+'</div></details></section>'
  }).join('')
 }
+function chargeTracks(a){
+ const guard=defenses(a.system,a.items)
+ return '<div class="lng-two lg-tracks">'+pools.map(k=>{
+  const {left,max,tier}=guard[k]
+  return '<div><strong>'+poolName(k)+' · '+tierName(tier)+'</strong> · '+(k==='shield'?'Energy':'Physical')+
+   (max?'<meter min="0" max="'+max+'" value="'+left+'" aria-label="'+poolName(k)+' charges"></meter><span>'+left+' / '+max+' charges</span>':'<p>Equip a matching item.</p>')+'</div>'
+ }).join('')+'</div><details><summary>Manage charges</summary><p>Record charges spent with GM approval. Set spent to 0 to restore. Changing equipment keeps the count.</p><div class="lng-two">'+numbers(a.system,{armorSpent:['Armor spent',10],shieldSpent:['Shield spent',10]})+'</div></details>'
+}
 function actions(a){
  const s=a.system,shot=ranged(s.attack)
  const lbs=Array.from(a.items).reduce((m,i)=>m+i.system.weight*(i.type==='gear'?i.system.quantity:1),0)
- return '<div class="lng-row"><strong>'+esc(s.weapon)+'</strong> · '+esc(s.damage)+' · '+(statsFor(a)[s.attack]?.[1]||0)+'% · '+(shot?s.ammo+'/'+s.capacity+' · '+s.range+' ft':s.reach+' ft')+b('attack','Attack','crosshairs','main','primary')+(shot?b('reload','Reload','rotate-right','main'):'')+b('check','Dodge','shield-halved','dodge')+'</div>'+
+ return chargeTracks(a)+'<div class="lng-row"><strong>'+esc(s.weapon)+'</strong> · '+esc(s.damage)+' · '+(statsFor(a)[s.attack]?.[1]||0)+'% · '+(shot?s.ammo+'/'+s.capacity+' · '+s.range+' ft':s.reach+' ft')+b('attack','Attack','crosshairs','main','primary')+(shot?b('reload','Reload','rotate-right','main'):'')+b('check','Dodge','shield-halved','dodge')+'</div>'+
  '<details><summary>Signature weapon &amp; tactics</summary>'+field('weapon',s.weapon,'Weapon or attack')+firingFields(s,'attack')+
  '<div class="lng-row">'+(s.weapon.toLowerCase()==='unarmed'?'':b('attack','Unarmed','hand-fist','fists'))+b('pace','Quick attacks')+b('pace','Tactical attacks','','tactical')+b('check','First Aid','kit-medical','aid')+'</div>'+tactics(a)+'</details>'+
  '<div class="lng-row lng-find"><input type="search" data-pack aria-label="Search inventory" placeholder="Find equipment"><select data-sort aria-label="Inventory filter">'+options([['','All items'],['weapon','Weapons'],['gear','Gear'],['star','Favorites'],['equipped','Equipped'],...Object.keys(equipmentShelves).filter(g=>g!=='Weapons').map(g=>[g,g])],'')+'</select>'+b('supply','Add from catalog','plus')+'</div>'+
@@ -238,8 +247,8 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(['import','export'].includes(cmd))return transfer(a,cmd==='export')
  if(['trained','favorites'].includes(cmd))return a.update({['system.'+cmd+'.'+k]:!a.system[cmd]?.[k]})
  if(cmd==='stats'&&game.user.isGM){
- const f=await input('GM adjustments','<p>Clear a field to restore its formula.</p>'+Object.entries(measures).map(([k,n])=>'<label>'+n+'<input type="number" name="'+k+'" value="'+esc(a.system.overrides?.[k]??'')+'"></label>').join(''))
- if(f)return a.update(Object.fromEntries(Object.keys(measures).map(k=>['system.overrides.'+k,f[k]??''])))
+ const f=await input('GM adjustments','<p>Clear a field to restore its formula.</p>'+Object.entries(measures).filter(([k])=>!pools.includes(k)).map(([k,n])=>'<label>'+n+'<input type="number" name="'+k+'" value="'+esc(a.system.overrides?.[k]??'')+'"></label>').join(''))
+ if(f)return a.update(Object.fromEntries(Object.keys(measures).filter(k=>!pools.includes(k)).map(k=>['system.overrides.'+k,f[k]??''])))
  }
  if(cmd==='adopt'&&game.user.isGM&&await dialogs().confirm({window:{title:'Adopt new limits?'},content:'Current points above a new maximum will be reduced. Dodge becomes base Dodge.'})){
  const d=derive(a.system,a.items),p={'system.skills.dodge':Math.max(1,Math.min(99,d.dodgeBase))}
@@ -278,7 +287,7 @@ export class PropertySheet extends api.HandlebarsApplicationMixin(sheets.ItemShe
  ctx.body=`<div class="lng-scroll"><div class="lng-id">${portrait(i)}<div><small>${i.type}</small>${title(i)}</div></div>
  ${i.type==='weapon'?firingFields(s,'skill'):''}
  ${i.type==='power'?powerFields(s):''}
- ${i.type==='gear'?numbers(s,{quantity:['Quantity'],protection:['Protection']})+check('equipped','Equipped',s.equipped):i.type==='power'?field('damage',s.damage,'Damage formula · optional'):''}
+ ${i.type==='gear'?numbers(s,{quantity:['Quantity']})+'<label>Defense<select name="system.defenseType">'+options([['Armor','Armor · Physical'],['Shield','Shield · Energy']],s.defenseType||poolName(gearPool(i)))+'</select></label><label>Tier<select data-dtype="Number" name="system.protection">'+options([[0,'None'],[1,'I · 5 charges'],[2,'II · 10 charges']],Math.min(2,s.protection))+'</select></label>'+check('equipped','Equipped',s.equipped):i.type==='power'?field('damage',s.damage,'Damage formula · optional'):''}
  <label>Weight (lb per unit)<input type="number" min="0" max="9999" step="0.01" name="system.weight" value="${s.weight}"></label>${area('desc',s.desc,'Effect and notes')}</div>`
  return ctx
  }

@@ -58,9 +58,11 @@ const original=[
 'Check the selected weapon’s skill and reach. At its normal range or less shoot at Regular, up to double at Hard and up to four times at Extreme. Beyond that, move closer. A shorter listed maximum takes precedence. Partial cover costs one die and heavy cover two. Each shot spends a round even on failure.',
 ...Object.values(moves).map(m=>m.name+' · '+m.help),
 'Reload only the missing rounds from reserves. A revolver at 2/6 with three spare becomes 5/6 with none spare. House · A shot at or above the malfunction rating jams the weapon and fails. Finish a declared pair, then spend an action clearing Jammed. Respect listed attacks and reload costs manually across actions. A critical attack adds 2 damage.'],
-['Armor and Protection',
-'House · Sum protection on equipped gear. Subtract penetration, minimum zero. Apply the remaining protection once per exchange. A Veil Ward reduces the next hit by another 3 and is then spent. The GM reviews the reduction before settlement.',
-'Example · A pair deals 4 and 3. Protection 3 against penetration 1 stops 2. With a ward the reduction is 5, leaving 2 HP loss. Edit the reduction for a counter, unusual material or a called shot.'],
+['Armor and shields',
+'Physical hits pass through shields and test armor. Energy hits pass through armor and test shields. Each defense uses its strongest equipped piece. Tier I holds 5 charges, Tier II holds 10. Changing gear keeps the spent count.',
+'Roll once for each damaging hit after reactions. Standard uses 1d2. A 1 halves damage and costs 2 charges. A 2 deals full damage and costs 3. Round damage up.',
+'HE (high explosive) halves on 01–65. AP (armor piercing) halves on 01–25. Roll 1d100. Higher rolls deal full damage. Costs stay 2 or 3. One last charge still grants a roll. At zero, take full damage without rolling.',
+'Example · An HE hit for 7 rolls 62. Take 4 damage and mark off 2 charges. The same roll with AP deals 7 and costs 3.'],
 ['Damage and Injuries',
 'Subtract net damage from HP, never below zero. At zero an Agent is down and cannot act. Resolve each exchange only once. Remove Grappled after a successful Strength action. Recover a disarmed weapon with an action.',
 'House · A single loss of at least half maximum HP rounded up adds Major wound and Bleeding. At zero add Unconscious and Dying. At the end of each bleeding turn the GM applies one point with Tick bleed. At zero start a three-round rescue countdown. Agree on the consequence of expiry together.'],
@@ -78,7 +80,7 @@ const original=[
 'House · Identify an anchor, obtain a sympathetic object and speak a true detail of the event. Each step requires a distinct Agent or a new scene. Test Ritual Knowledge at Hard as the circle closes. Spend 2 Focus manually. Success seals one manifestation until dawn.',
 'Failure advances midnight and invites an echo. An Agent may accept one point of Forbidden Knowledge to learn what was missing. Recalculate the projected Sanity ceiling and discuss whether to apply it.'],
 ['Equipment and Inventory',
-'Ammunition · Open a packet to see matching weapons. In Inventory choose To reserve in Foundry or edit a packet on the website. Spend one packet per transfer, then reload. Track signature weapon transfers and special effects by hand.',
+'Ammunition · Transfer one packet to a compatible reserve, then reload. Select the load in Tactical or set the default in Weapon properties for Quick. Track special effects by hand.',
 'House · Above twice STR in pounds, take one penalty die on physical checks. Dropping a heavy bag frees both hands. A dry flashbulb camera can document a manifestation with Photography. A spent bulb must be replaced.'],
 ['Character Advancement',
 'House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.',
@@ -183,19 +185,21 @@ const sections=[
  ],
  [
   "Equipment and Inventory",
-  "Ladies & Gentlemen Certified · Choose Weapons, then Certified. Agree on the primary or alternate use with the GM before rolling. Use Check for tomes and gadgets. Track limits and alternate effects by hand.",
-  "Field kit · Equip one armor piece per slot. Check reusable artifacts without spending them. Use Attack for damaging throws and Use for other throwables and explosives. Resolve crew weapons only in GM-approved scenes.",
+  17,
+  "Ladies & Gentlemen Certified · Choose a primary or alternate use with the GM. Use Check for tomes and gadgets.",
+  "Field kit · Wear one piece per slot. Check reusable artifacts. Attack with damaging throws. Use other throwables and explosives. Crew weapons need GM approval.",
   "Choose Holy or Unholy to inspect a relic. The GM decides which relics appear in a case.",
   "In Foundry, use Change form in Inventory before the attack. A failed control save stops the attempt. A Sanity check or the Constitution roll after firing Retribution accompanies the attack. The GM chooses the consequence of a failure.",
   "The Harkon Vanquisher and Horned One’s Bane require a new offering or kill for each reload. Resolve it with the GM. The Regulators keep separate ammunition counts. The Son draws one round from each pistol and must be separated before reloading. Invoking Testament leaves the book in your inventory.",
   23,
-  16,
-  17
+  16
  ],
  [
   "Combat and Defense",
   15,
-  "Use Inventory → Attack and choose a move. Change the attack mode in Signature weapon & tactics. Use Foundry’s native tracker to start a round and advance turns."
+  "Choose a move in Inventory → Attack. Switch modes in Signature weapon & tactics. Advance rounds in the combat tracker.",
+  "After reactions, test each hit against its matching defense (chapter 12). A miss, a successful defense reaction or a non-damaging move costs no charges. Subtract a Veil Ward once from the remaining total, up to 3. Then record HP lost.",
+  "In Inventory, set charges spent to zero when the GM approves a refill. The GM can change the half-damage chances in System Settings. Any chance other than 50% uses a percentile roll."
  ],
  [
   "Damage and Recovery",

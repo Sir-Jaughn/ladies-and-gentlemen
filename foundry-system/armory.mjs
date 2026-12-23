@@ -1,3 +1,4 @@
+import {tierName} from './defense.mjs'
 // The Blackwood armory. All values are tabletop ratings, never real equipment specifications.
 export const certified='Ladies & Gentlemen Certified'
 export const ammoFamilies=['Weapon rounds','Tank rounds','Artillery rounds','Rockets']
@@ -64,7 +65,7 @@ const munitions=[
  ['beltbox',0,'Station belt',30,['tripod'],'A branch support crew signs for each belt.'],
  ['flarebox',0,'Fogbell stars',3,['fogbell'],'The signal burns blue when a spirit passes through it.'],
  ['arrowcase',0,'Field arrows',6,['bow','kingfisher'],'White fletching makes spent arrows easy to find after a scene.'],
- ['bastion',1,'Bastion tank round',1,['valiant'],'On a hit, ignore 2 Protection against a haunted vehicle.'],
+ ['bastion',1,'Bastion tank round',1,['valiant'],'An AP round issued for haunted vehicles. Select AP when you fire.'],
  ['aether',1,'Aether tank round',1,['valiant'],'The target cannot phase through solid objects until the next round.'],
  ['rampart',1,'Rampart tank round',1,['valiant'],'Forgo damage on a hit to raise spectral cover for an ally for one round.'],
  ['vespershell',2,'Vesper artillery shell',1,['curfew'],'A successful hit silences one ritual for a round.'],
@@ -76,8 +77,9 @@ const munitions=[
 ]
 const armor=[
  ['tux','Ambassador’s dinner jacket','Body',1,2,'Pass for a guest at formal functions. A hidden silk pocket keeps one invitation dry.'],
- ['cuirass','Railwarden cuirass','Body',3,14,'A fitted breastplate from the night train. Take a penalty die on Stealth in a quiet room.'],
+ ['cuirass','Railwarden cuirass','Body',2,14,'A fitted breastplate from the night train. Take a penalty die on Stealth in a quiet room.'],
  ['greatcoat','Stormwatch greatcoat','Body',2,6,'Waxed wool resists unnatural cold. Ignore the first cold penalty of the scene.'],
+ ['watchglass','Watchglass buckler','Shield',1,2,'The glass clouds when a beam strikes it. Wear it on your forearm to leave both hands free.'],
  ['aegis','Veyrus shield','Shield',2,8,'Occupies one hand. Once per scene, Block a spectral strike aimed at an adjacent ally.'],
  ['tinhelm','Station helmet','Head',1,3,'A ward pressed into the brim rings softly when an unseen hand reaches for the wearer.'],
  ['vambrace','Rosewood bracers','Arms',1,2,'On a successful Parry, keep hold of one item that a ghost tries to tear away.'],
@@ -133,8 +135,8 @@ export function issue(gear,catalog){
   register(key,name,'Throwables','thrown',brief,'One throw per turn. A miss still spends one. Use Reload to ready a spare.',1,key==='spindle'?'Bolas':'Grenade',{},
     {...stats(damage,25,1,count-1),maxRange:50},'Uncommon','$12')
  for(const [key,name,slot,protection,weight,brief] of armor)
-  register(key,name,'Armor',slot==='Shield'?'block':'endurance',brief,'Equip for '+protection+' Protection. Wear one item per slot. Unequip the old piece before replacing it.',weight,slot,
-   {Protection:protection,Slot:slot},{protection},protection>1?'Rare':'Uncommon',protection>1?'Requisition':'$28')
+  register(key,name,'Armor',slot==='Shield'?'block':'endurance',brief,'Wear one item per slot.',weight,slot,
+   {Slot:slot},{protection},protection>1?'Rare':'Uncommon',protection>1?'Requisition':'$28')
  for(const [key,name,skill,brief,limit] of curios)
   register(key,name,'Artifacts',skill,brief,'Test '+catalog[skill].name+' once per case. '+limit+' Keep the artifact after use.',1,'Relic',
    {Use:'Once per case',Clearance:'GM approval'},{},'Rare')
@@ -153,6 +155,7 @@ export function issue(gear,catalog){
    basic[key]||family,{Family:family,'Per packet':rounds+' '+unit,Fits:names.join(', ')},{quantity:existing[key]||1},
    i||key==='silver'||key==='tracer'?'Rare':'Common',i||key==='silver'||key==='tracer'?'Requisition':'$3')
   gear[key].supply={rounds,matches}
+  gear[key].facts.Load=key==='bastion'?'AP':['vespershell','rookrocket'].includes(key)?'HE':'Standard'
  }
  for(const [key,g] of Object.entries(gear)){
   if(g.type!=='weapon')continue
@@ -160,4 +163,14 @@ export function issue(gear,catalog){
   if(compatible.length)g.facts.Ammunition=compatible.map(row=>row[2]).join(', ')
  }
  gear.coat.facts.Slot=gear.vest.facts.Slot='Body'
+ for(const g of Object.values(gear)){
+  const s=g.system
+  if(g.category!=='Armor'||!s.protection)continue
+  const shield=g.facts.Slot==='Shield'
+  s.defenseType=shield?'Shield':'Armor'
+  Object.assign(g.facts,{Defense:s.defenseType,Tier:tierName(s.protection),Charges:5*s.protection})
+  g.brief??=s.desc
+  g.rule=g.facts.Tier+' · '+g.facts.Charges+' charges against '+(shield?'energy':'physical')+' hits. Equip to use. Only the highest tier of each defense counts.'
+  s.desc=g.brief+' '+g.rule
+ }
 }

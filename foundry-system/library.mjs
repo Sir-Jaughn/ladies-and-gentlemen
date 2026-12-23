@@ -107,8 +107,8 @@ for(const [category,rows] of Object.entries({
  ['whistle','Signal whistle','lead','Send a prearranged signal through a crowd. Others nearby can hear it too.',1]
  ],
  Equipment:[
- ['coat','Reinforced coat','endurance','When equipped, add 1 Protection to the GM’s suggested reduction.',1,1],
- ['vest','Agency vest','endurance','Provides 2 Protection while equipped. Difficult to hide beneath evening clothes.',1,2],
+ ['coat','Reinforced coat','endurance','A wool coat lined with woven steel. It passes for ordinary street wear.',1,1],
+ ['vest','Agency vest','endurance','Agency plates are difficult to hide beneath evening clothes.',1,2],
  ['rope','Coil of rope','climb','Secure a crossing before the group attempts a climb. Mark where the line is anchored.',1],
  ['chalk','Marking chalk','ritual','Mark a threshold, trace a circle or identify a repeating hallway. Four useful sticks.',4],
  ['salt','Sealed salt packets','occult','Show where a disturbance has crossed a doorway. Each line spends one packet.',3],
@@ -215,11 +215,11 @@ for(const [key,{name,category,system:s}] of Object.entries(gear)){
  if(entry.brief){
   const f=entry.facts
   const tag=entry.supply?f.Family+' · '+f['Per packet']:s.damage?s.damage+' · '+(s.ammo?s.range+' ft':s.reach+' ft reach'):
-   s.protection?f.Slot+' · '+s.protection+' Protection':f.Type+' · '+(f.Uses?f.Uses+' uses':f.Skill)
+   s.protection?f.Defense+' · '+f.Tier+' · '+f.Charges+' charges':f.Type+' · '+(f.Uses?f.Uses+' uses':f.Skill)
   add(category,key,name,tag,entry.brief,entry.rule,{facts:f,skills:[s.skill],item:true,chapter:12})
   continue
  }
- const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.protection?s.protection+' Protection':s.quantity>1?s.quantity+' uses':'Field kit'
+ const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.quantity>1?s.quantity+' uses':'Field kit'
  add(category,key,name,tag,s.desc,s.damage?(s.ammo?s.capacity+' loaded · '+s.reserve+' spare · Hard beyond '+s.range+' ft · Extreme beyond '+s.range*2+' ft':'Close range · No ammunition'):'Discuss the outcome with the GM. Record spent uses in Inventory.',{facts:gear[key].facts,skills:[s.skill],item:key!=='unarmed'})
 }
 for(const [key,p] of Object.entries(powers))add('Abilities',key,p.name,p.cost+' Focus · '+p.distance,p.desc,[p.target,p.duration,p.damage,p.cooldown?p.cooldown+' round cooldown':''].filter(Boolean).join(' · '),{skills:['channel'],power:true,facts:{Activation:'Channeling · Regular',Target:p.target,Range:p.distance,Duration:p.duration,Cooldown:p.cooldown?p.cooldown+(p.cooldown===1?' round':' rounds'):'None',Focus:p.cost,Example:({lantern:'Find out whether something crossed the locked threshold.',mending:'Close a cut on the courier’s hand before the next pursuit.',silence:'Cross a gravel yard while the watchman is listening.',malison:'Curse the assailant in the cracked dressing mirror.',tele:'Slide the guest key across the desk without crossing the ward.',pulse:'Push a pursuer away from the lift doors.',echo:'Read a memory from a passenger’s ticket.',sight:'Trace a second figure in an empty corridor.',ward:'Shield yourself as the window shatters.',bind:'Hold the apparition in the circle while a witness escapes.'})[key]}})

@@ -1,5 +1,11 @@
 # Version history
 
+## 0.12.0 · The field ledger · Website and Foundry system · 23 December 2026
+
+- Open the Rulebook to turn pages, search across 24 chapters and practice calling choices, checks, armor, combat, gifts and advancement. The printable manual includes a defense reference on page 27.
+- Resolve physical hits against armor and energy hits against shields. Tier I grants 5 charges and Tier II grants 10. Standard, HE and AP default to 50%, 65% and 25% chances of half damage respectively. GM world settings can change the odds.
+- Record the ammunition profile, charge rolls, HP and remaining charges on a targeted attack. Inventory and JSON transfers keep separate spent counts. The Watchglass buckler provides a Tier I shield.
+
 ## 0.11.0 · The branch armory · Website and Foundry system · 23 December 2026
 
 - Added twelve Ladies & Gentlemen Certified weapons, tomes and gadgets, three crew weapons, eight armor pieces, sixteen ammunition entries, eight throwables, five explosives and eight artifacts.

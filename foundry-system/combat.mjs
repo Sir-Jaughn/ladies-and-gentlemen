@@ -1,3 +1,4 @@
+import {ammoTypes,checkFor,defenses,defenseFor,poolName,tierName,defendHits} from './defense.mjs'
 import {relicOf,relicRule,formPatch,ammoPatch,loaded} from './relics.mjs'
 import {derive,injuries} from './ledger.mjs'
 import {ID,esc,clamp,icon,options,warn,dialogs,safe,flag,damageOK,input,statsFor,button as b} from './rules.mjs'
@@ -68,7 +69,7 @@ const summary=p=>p.error?`<div class="lng-blocked">${esc(p.error)}</div>`:
  `<div><small>Target</small><b>${p.target}%</b></div><div><small>Dice</small><b>${['−2','−1','Normal','+1','+2'][p.mod+2]}</b></div><div><small>${p.effect?'Effect':'Damage'}</small><b>${esc(p.effect||((p.count>1?'2 × ':'')+p.damage+(p.bonus?' + '+p.bonus:'')))}</b></div>${p.rounds?'<div><small>After</small><b>'+p.left+' left</b></div>':''}`
 function choice(w,values,feet){
  const band=values.band==='auto'?bandFor(w,feet):values.band
- return plan(w,{move:values.move,band,cover:Math.max(+values.cover||0,w.cover?1:0),mod:(+values.mod||0)+(w.aim&&values.move!=='aimed'?1:0)})
+ return plan(w,{move:values.move,ammoType:values.ammoType,band,cover:Math.max(+values.cover||0,w.cover?1:0),mod:(+values.mod||0)+(w.aim&&values.move!=='aimed'?1:0)})
 }
 export function attackForm(a,w,ctx,feet){
  const shot=w.kind==='shoot',target=ctx.target
@@ -78,6 +79,8 @@ export function attackForm(a,w,ctx,feet){
  <div class="lng-duel"><img src="${esc(a.img)}" alt=""><div><small>${esc(a.name)} · ${shot?'Shooting':'Fighting'} ${w.rating}%</small><strong>${esc(w.name)}</strong></div>${icon(shot?'crosshairs':'hand-fist')}<div class="foe"><small>Target</small><strong>${esc(target?.name||'No token')}</strong></div>${target?'<img src="'+esc(target.document.texture?.src||target.actor.img)+'" alt="">':''}</div>
  ${shot?`<div class="lng-clip">${bullets(w)}<span>${w.ammo} / ${w.capacity} loaded</span><span>${w.reserve} in reserve</span></div>`:''}
  ${relicOf(w)?'<p>'+esc(relicOf(w).rule)+'</p>':''}
+ <p>${esc(w.damageType)} · Tests ${poolName(defenseFor(w.damageType)).toLowerCase()}${w.relicLoad?' · '+esc(w.ammoType):''}</p>
+ ${shot&&!w.relicLoad?'<label>Ammunition for this attack<select name="ammoType">'+options(ammoTypes.map(t=>[t,t]),w.ammoType)+'</select></label>':''}
  <div class="lng-options">${list.map(([k,m])=>`<label><input type="radio" name="move" value="${k}" ${k===first?'checked':''}><span>${m.name}</span></label>`).join('')}</div>
  <p class="lng-rule">${moves[first].help}</p>
  <div class="lng-choices"><label>${shot?'Range':'Reach'}<select name="band">${rangeOptions(w,feet)}</select></label>
@@ -221,7 +224,7 @@ export async function invokeTestament(a,id){
 }
 function attackCard(p){
  const w=p.plan
- return `<div class="lng-card lng-exchange"><small>${esc(p.source.name)} · ${esc(p.target?.name||'No token')}</small><h3>${esc(w.name)}</h3><p>${esc(w.weapon)} · ${esc(bandNames[w.band])}${w.cover?' · '+(w.cover===1?'Partial':'Heavy')+' cover':''}</p>
+ return `<div class="lng-card lng-exchange"><small>${esc(p.source.name)} · ${esc(p.target?.name||'No token')}</small><h3>${esc(w.name)}</h3><p>${esc(w.weapon)} · ${esc(w.damageType)}${w.rounds?' · '+esc(w.ammoType):''} · ${esc(bandNames[w.band])}${w.cover?' · '+(w.cover===1?'Partial':'Heavy')+' cover':''}</p>
  ${relicLines(p.relicChecks)}
  ${p.hits.map(line).join('')}
  ${w.effect&&p.hits.some(h=>h.success)?'<p>On hit · '+esc(w.effect)+'</p>':''}
@@ -352,7 +355,7 @@ export async function defend(msg,action){
   if(!checks)return
   const rating=counter?w.rating:a.system.skills[action]
   const check=await diceCheck({rating,diff:1,mod:0},batch,mode)
-  const reaction={origin:msg.id,result:check,action,damage:0}
+  const reaction={origin:msg.id,result:check,action,damage:0,damageType:counter?w.damageType:'Physical'}
   if(counter&&rank(check)>rank(p.hits[0]))reaction.damage=await wound(w.damage,batch,mode)
   const outcome=settle(p,reaction)
   const result=outcome.effect||outcome.label+' · '+outcome.damage+' damage'
@@ -386,22 +389,33 @@ export async function finishAttack(msg){
  if(applied(msg,p))return warn('That attack is already settled.')
  return oneAtATime(a,async()=>{
   const before=a.system.health.value,d=derive(a.system,a.items),ward=a.system.effects?.ward
-  const protection=Math.min(r.damage,Math.max(0,d.armor-(r.recipient==='target'?p.plan.penetration||0:0))+(ward?3:0))
+  const k=defenseFor(r.damageType),pool=defenses(a.system,a.items)[k]
+  const check=checkFor(r.ammoType,Object.fromEntries(ammoTypes.map(t=>[t,game.settings.get(ID,'half'+t)])))
+  const defense=poolName(k)+' · '+tierName(pool.tier)+' · '+pool.left+'/'+pool.max
+  const dice='1d'+check.sides
+  const preview=pool.left?dice+' per hit · '+check.percent+'% half (2 charges), otherwise full (3).':'No charges. Full damage.'
+  const reduction=ward?Math.min(3,r.damage):0
   const form=await dialogs().input({window:{title:'Resolve · '+ref.name},modal:true,rejectClose:false,
    content:`<div class="lng lng-attack"><small>${esc(p.source.name)} · ${esc(p.plan.name)}</small>
    <h3>${esc(r.label)} · ${esc(ref.name)}</h3>
    <p>${response?'Reaction included.':'No reaction recorded.'} ${r.effect?'Mark '+esc(r.effect)+'.':r.damage+' damage against '+before+' HP.'}</p>
-   ${r.damage>0?'<label>Reduce damage by (ward or protection)<input type="number" min="0" max="'+Number(r.damage)+'" name="reduce" step="1" value="'+protection+'"></label>':''}</div>`,
+   ${r.damage>0?'<p>'+esc(r.damageType)+' · '+check.type+' → '+defense+'<br>'+preview+'</p><label>Additional reduction after charges (ward, etc.)<input type="number" min="0" max="'+Number(r.damage)+'" name="reduce" step="1" value="'+reduction+'"></label>':''}</div>`,
    ok:{label:(r.damage>0||r.effect)?'Apply result':'Close exchange'}})
   if(!form)return
+  const outcome=await defendHits(r.hits,pool,check,async sides=>
+   (await new foundry.dice.Roll('1d'+sides).evaluate({allowInteractive:false})).total)
   const current=ticket(msg)
-  if(current.response!==response||applied(msg,p)||current.actor?.uuid!==a.uuid||a.system.health.value!==before||
+  if(JSON.stringify(defenses(a.system,a.items)[k])!==JSON.stringify(pool)||a.system.effects?.ward!==ward||current.response!==response||applied(msg,p)||current.actor?.uuid!==a.uuid||a.system.health.value!==before||
     JSON.stringify(current.p)!==JSON.stringify(p)||JSON.stringify(current.r)!==JSON.stringify(r))return warn('The exchange changed. Review it again.')
-  const change=resourceChange(a.system,r,form.reduce)
-  const note=ref.name+' · '+(r.effect||r.label+(change.loss?' · −'+change.loss+' HP':' · No damage'))+(change.loss&&change.hp===0?' · Down':'')
+  const change=resourceChange(a.system,{...r,damage:outcome.loss},form.reduce)
+  const details=outcome.results.filter(h=>h.damage).map(h=>h.roll===null?'No charges · '+h.loss+' damage':
+   dice+' = '+h.roll+' · '+(h.half?'half':'full')+' · '+h.loss+' damage · −'+h.cost+' charges')
+  const record=details.length?' · '+check.type+' → '+defense+' → '+outcome.left+' left · '+details.join(' / '):''
+  const note=ref.name+' · '+(r.effect||r.label+(change.loss?' · −'+change.loss+' HP':' · No damage'))+(change.loss&&change.hp===0?' · Down':'')+record
   // Save the receipt with the HP change so reopening a stale card cannot apply it twice.
-  if(change.loss||r.effect||ward&&r.damage){
+  if(change.loss||r.effect||ward&&r.damage||outcome.spent!==pool.spent){
    const patch={['flags.'+ID+'.receipts.'+msg.id]:note}
+   if(outcome.spent!==pool.spent)patch['system.'+k+'Spent']=outcome.spent
    if(ward&&r.damage)patch['system.effects.-=ward']=null
    if(change.loss){patch['system.health.value']=change.hp;patch['system.condition']=injuries(a.system,change.loss,change.hp,d.wound)}
    if(r.effect)patch['system.condition']=change.condition

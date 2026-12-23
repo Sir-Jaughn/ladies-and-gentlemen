@@ -21,7 +21,7 @@ export const lessons=[
    ['Set the order','The GM starts combat in Foundry’s tracker. Higher DEX goes first, with a small dice roll to break ties. On a turn, move and take an action. Attacking, reloading and channeling each take an action.'],
    ['Choose an attack','Select your token, target your opponent and open Inventory. Check ammunition or reach. Choose Attack. Quick uses a measured target. Tactical adds choices for range, approach, cover and dice.'],
    ['Leave room to react','The defender chooses a legal response on the attack card before resolution. A Dodge at the same successful grade avoids a noncritical hit. Fighting back must beat the attack. The GM resolves once.'],
-   ['Apply consequences','For 6 damage against 2 applicable protection, record 4 HP lost. Check injury thresholds and remaining ammunition. At zero HP an Agent is down. Ask for aid. Recheck resources before the next exchange.']
+   ['Apply consequences','Physical hits test armor, energy hits test shields. With charges left, a Standard roll of 1 turns 6 damage into 3 and spends 2 charges. A 2 deals all 6 and spends 3. HE halves on 01–65, AP on 01–25. Check wounds and ammunition. At zero HP, ask for aid.']
  ],'Weapons'],
  ['spells','Spells & rituals','Channel a gift',16,[
    ['Choose a legal target','Mediums and Entities use Abilities. Check range, Focus, duration and cooldown. Casting a standard gift spends the listed Focus on the attempt. Rolling Channeling on its own spends nothing.'],

@@ -1,3 +1,4 @@
+import {profile} from './defense.mjs'
 import {formOf,loaded,relicOf} from './relics.mjs'
 import {ranged} from './ledger.mjs'
 // Pure rules shared by the dashboard, the attack preview and chat settlement.
@@ -18,7 +19,7 @@ export const rank=r=>r?.success?Math.max(1,percentileLabels.indexOf(r.label)):0
 export const bandFor=(w,feet)=> w.kind==='fight' ? (feet<=w.reach?'reach':'away')
  :feet>(w.maxRange||4*w.range)?'out':feet<=w.range?'near':feet<=2*w.range?'far':feet<=4*w.range?'extreme':'out'
 export const weaponFields=(f,txt,flag)=>({
- ...(txt?{category:txt(),damageType:txt('Physical'),special:txt(),maxRange:f(0,39996),attacks:f(2,12,1),reloadCost:f(1,12,1),penetration:f(0,999),malfunction:f(100,100,1),jammed:flag()}:{}),
+ ...(txt?{category:txt(),damageType:txt('Physical'),ammoType:txt('Standard'),special:txt(),maxRange:f(0,39996),attacks:f(2,12,1),reloadCost:f(1,12,1),penetration:f(0,999),malfunction:f(100,100,1),jammed:flag()}:{}),
  ammo:f(6,999),capacity:f(6,999,1),reserve:f(18,9999),range:f(30,9999,1),reach:f(5,100,1)
 })
 export function loadout(a){
@@ -26,7 +27,7 @@ export function loadout(a){
  function entry(key,name,skill,data){
   const capacity=data.capacity??6,form=formOf(data)
   const relic=relicOf(data)?{relic:data.relic,relicMode:data.relicMode,relicLoad:data.relicLoad,partnerAmmo:data.partnerAmmo,primaryAmmo:data.ammo}:{}
-  return {...relic,id:key,name:form?name+' · '+form.label+(data.relicLoad?' · '+data.relicLoad:''):name,skill,kind:ranged(skill)?'shoot':'fight',damage:data.damage,penetration:data.penetration||0,malfunction:data.malfunction||100,jammed:data.jammed||false,attacks:data.attacks||2,maxRange:data.maxRange||4*(data.range||30),
+  return {...relic,id:key,name:form?name+' · '+form.label+(data.relicLoad?' · '+data.relicLoad:''):name,skill,kind:ranged(skill)?'shoot':'fight',damage:data.damage,damageType:data.damageType||'Physical',ammoType:profile(data.relicLoad||data.ammoType),penetration:data.penetration||0,malfunction:data.malfunction||100,jammed:data.jammed||false,attacks:data.attacks||2,maxRange:data.maxRange||4*(data.range||30),
    rating:scores[skill]?.[1]||0,range:data.range??30,reach:data.reach??5,
    capacity,ammo:clamp(loaded(data)??6,0,capacity),reserve:data.reserve??18}
  }
@@ -53,7 +54,8 @@ export function plan(w,config={}){
  const cover=ranged?clamp(Math.trunc(+config.cover||0),0,2):0
  const edge=clamp(Math.trunc(+config.mod||0),-2,2)
  const mod=clamp((m.mod||0)+edge-cover,-2,2),diff=band==='extreme'?5:band==='far'?2:1
- return {penetration:w.penetration||0,name:m.name,kind:w.kind,code,skill:w.skill,weapon:w.name,damage:m.effect?'':w.damage,
+ return {damageType:w.damageType||'Physical',ammoType:ranged?profile(w.relicLoad||config.ammoType||w.ammoType):'Standard',
+  penetration:w.penetration||0,name:m.name,kind:w.kind,code,skill:w.skill,weapon:w.name,damage:m.effect?'':w.damage,
   bonus:(m.bonus||0)+(w.db||0),effect:m.effect||'',band,cover,mod,diff,rating:w.rating,target:Math.floor(w.rating/diff),
   count:m.shots||1,rounds,left:w.ammo-rounds}
 }
@@ -67,7 +69,9 @@ export function settle(packet,reply=null){
   !(['block','parry','dodge'].includes(reaction)&&grade>=rank(hit)&&hit.n!==1))
  const damage=counter?reply.damage:passed.reduce((v,h)=>v+h.damage,0)
  const effect=passed.length?packet.plan.effect:''
- return {recipient:counter?'source':'target',damage,effect,count:passed.length,
+ const impact=counter?reply:packet.plan
+ return {hits:counter?[reply.damage]:passed.map(h=>h.damage||0),damageType:impact.damageType||'Physical',ammoType:profile(impact.ammoType),
+  recipient:counter?'source':'target',damage,effect,count:passed.length,
   label:counter?'Counterattack':!passed.length?(packet.hits.some(h=>h.success)?'Dodged':'Miss'):effect|| (passed.length>1?'Two hits':'Hit')}
 }
 export function resourceChange(system,result,reduction=0){

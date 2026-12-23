@@ -21,6 +21,7 @@ import '../styles/registry.css'
 import '../styles/field-desk.css'
 import '../../foundry-system/midnight.css'
 import '../styles/accounts.css'
+import '../../foundry-system/folio.css'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'

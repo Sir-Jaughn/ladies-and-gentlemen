@@ -19,10 +19,20 @@ Begin with an empty chair, a wet register and a clock that has just struck thirt
 
 1. Select participants, then use the native Foundry Combat Tracker to add combatants, roll initiative and start the encounter. The tracker orders by DEX with a percentile tie-breaker.
 2. Allow a move and an action, then ask for an eligible reaction. Confirm line of sight, action cost, reach and turn economy manually.
-3. Read the proposed result before **Resolve**. Adjust protection for unusual effects. The receipt prevents a second application. Inspect the victim, especially after Fight back.
+3. Read the proposed result before **Resolve**. Confirm the damage type and load. Enter any extra reduction for unusual effects. The receipt prevents a second application. Inspect the victim, especially after Fight back.
 4. Check conditions. Use Tick bleed at the end of an affected turn. Roll First Aid before Stabilize and use Adjust to heal. Track any rescue deadline. Clear ended scene effects and manually adjudicate lingering powers.
 5. Select several tokens and use **GM → Group SAN** for a shared event. Choose the loss for success and failure. Apply a specific failure consequence or let loss determine it. The GM and owners receive private results. Use Recovery for a follow-up.
 6. Advance the turn. At debrief review marked skills, update notes and export characters.
+
+## Armor and shields
+
+Equip protective gear in Inventory. Physical hits test armor and bypass shields. Set **Damage type** to **Energy** for a weapon that tests shields and bypasses armor. Each track uses the strongest equipped piece of its kind. Tier I has 5 charges and Tier II has 10. In older dossiers, Protection 1 maps to Tier I and 2 or more maps to Tier II. Changing gear keeps the spent count. In Edit mode open **Inventory → Manage charges** to adjust the counters. Set spent to 0 when a refill is due.
+
+Select a load in Tactical or set the Quick default in Weapon properties. Reserve transfers count rounds. Track special loads separately. Retribution uses its selected load automatically. HE and HESH use the HE profile. AP, APFSD and HEAT use AP. Other loads use Standard. Ratings for penetrating scenery are for the GM to adjudicate.
+
+After reactions, the GM resolves each damaging hit once. With charges left, Standard halves on a 1 on 1d2. HE halves on 01–65 and AP on 01–25 on 1d100. Round half damage up and spend 2 charges. Otherwise take full damage and spend 3. Spend at most the remaining charges. A depleted track gives no roll. Apply Veil Ward once after the checks. The attack receipt records each roll and cost alongside HP. Handle untargeted or narrative effects manually.
+
+Under **Game Settings → Configure Settings → Ladies & Gentlemen** the GM can change the three chances per world. A 50% chance uses 1d2 and all other chances use 1d100. The ledger teaches the default odds. Try **Rulebook → Armor & ammo** with 7 damage and **Try 62**.
 
 ## Web campaign
 

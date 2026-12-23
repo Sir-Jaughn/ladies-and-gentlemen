@@ -1,6 +1,6 @@
+import {ledgerBook,leaveBook} from './folio.mjs'
 import {guide} from './guide.mjs'
 import {designations,zonesOf,zones,elba} from './zones.mjs'
-import {reading,tables} from './book.mjs'
 import {catalog,groups} from './ledger.mjs'
 import {branches,fold} from './branches.mjs'
 import {certified,ammoFamilies} from './armory.mjs'
@@ -9,17 +9,13 @@ import {esc,powers,resolve} from './rules.mjs'
 import {relicMark} from './relic-marks.mjs'
 import {emblem} from './insignia.mjs'
 import {atlas} from './atlas.mjs'
-const num=n=>String(n).padStart(2,'0')
 const url=e=>'#compendium/'+encodeURIComponent(e.group)+'/'+encodeURIComponent(e.key)
 const skill=(k,rating)=>'<a class="taglet" title="'+esc(catalog[k].description)+'" href="#compendium/Skills/'+k+'">'+esc(catalog[k].name)+' · '+(rating||catalog[k].base)+'%</a>'
-const learn=['Make an Agent','Roll a check','Find a clue','Survive a fight','Use a power','Play in Foundry']
-const starts=[4,8,9,13,16,23]
-const parts={0:'Getting started',7:'Fieldwork',13:'Survival',16:'Beyond the Veil',19:'The agency',23:'Reference'}
 function getPref(k,v){try{return JSON.parse(localStorage.getItem('lng4-'+k))??v}catch{return v}}
 function put(k,v){try{localStorage.setItem('lng4-'+k,JSON.stringify(v))}catch{}}
 function toggle(a,n){if(a.includes(n))a.splice(a.indexOf(n),1);else a.push(n)}
 const facts=e=>'<dl>'+Object.entries(e.facts||{}).filter(([,v])=>v!=null).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
-const fields=['Type','Family','Slot','Protection','Range','Focus','Collection','Rarity','Availability','Price','Damage','Skill','Calling','Characteristics','Region','Threat','Classification','Clearance']
+const fields=['Type','Family','Slot','Defense','Tier','Charges','Load','Range','Focus','Collection','Rarity','Availability','Price','Damage','Skill','Calling','Characteristics','Region','Threat','Classification','Clearance']
 function values(e,k){
  if(k==='Region')return e.branch?.region
  if(k==='Calling')return e.group==='Callings'?e.name:e.power?'Medium':e.facts?.Class||e.facts?.Callings
@@ -239,60 +235,10 @@ function practice(el,key){
 }
 export function manual(el,route,web){
  if(route[1]==='guide')return guide(el,route[2],web)
- const n=Math.max(0,Math.min(24,parseInt(route[1],10)||0))
- const [title,...lines]=reading[n],seen=+getPref('progress',0),marks=getPref('marks',[])
- const finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
- let savedOnly=false
- const nav=(i,s)=>'<a class="taglet" href="#rules/'+i+'">'+esc(s)+'</a>'
- el.innerHTML=`<div class="ref-heading"><div><span class="kicker">The field manual　/　24 chapters</span><h2>Rulebook</h2></div><input type="search" placeholder="Search the rulebook…" aria-label="Search the rulebook"></div>
- <div class="journeys"><a class="lng-play-link" href="#rules/guide">Play guide ↗</a>${learn.map((s,i)=>nav(starts[i],s)).join('')}${seen>0&&seen<=24&&!route[1]?nav(seen,'Resume · '+num(seen)):''}</div>
- <div class="read-columns"><div class="contents"></div><article>
- <div class="links controls"><button data-fold>Contents</button><button data-mark></button><button data-light>Paper / dark</button><button data-font="-1">A−</button><button data-font="1">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div>
- <div class="read-tracker"><button data-saved>Bookmarks</button><span data-progress></span>${n?'<button data-complete></button>':''}</div>
- <div class="ruler"><div></div></div>
- <div class="bookplate">${emblem(n===20?'Branches':n===16?'Abilities':n===12?'Equipment':n===9?'Tools':'Book')}<span class="kicker">${n?'Chapter '+num(n)+' of 24':'New player guide'}</span></div>
- <h2>${esc(title)}</h2>${!n?'<div class="lng-reader-start"><a href="#rules/guide/roleplay">Your first scene →</a><a href="#rules/guide/combat">Combat →</a><a href="#rules/guide/spells">Spells →</a><a href="#rules/guide/leveling">Leveling →</a></div>':''}${lines.map((line,i)=>'<p class="'+(line.startsWith('House')?'house':line.startsWith('Example')?'example':i===0&&/^[A-Z]/.test(line)?'drop-cap':'')+'">'+linked(line)+'</p>'+(n===8&&i===0?'<fieldset class="practice"></fieldset>':'')).join('')}
- ${n===24?tables.map(([head,...rows])=>'<div class="tablewrap"><table><thead><tr>'+head.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join(''):''}
- <div class="links">${web&&(n===0||n===4)?'<a href="#create">Create an Agent →</a>':''}<a href="#compendium/Callings">Compare classes ↗</a><a href="#map">World Atlas ↗</a>${n===12?'<a href="#compendium/Weapons/holy">Holy Weapons ↗</a><a href="#compendium/Weapons/unholy">Unholy Weapons ↗</a>':''}${n===20?'<a href="#map/zones">Zone register ↗</a>':''}</div>
- <div class="links chapter-nav">${n?nav(n-1,'← Previous'):''}${n<24?nav(n+1,'Next · '+reading[n+1][0]+' →'):nav(0,'Start Here')}</div></article></div>`
- const get=s=>el.querySelector(s),out=get('article'),toc=get('.contents'),q=get('input'),split=get('.read-columns')
- if(n===8)practice(get('.practice'),route[2])
- if(route[1])put('progress',n)
- let paper=getPref('light',true),size=getPref('size',18)
- function menu(){
- const term=fold(q.value)
- toc.innerHTML=reading.map(([title,...lines],i)=>{
- if(savedOnly&&!marks.includes(i))return ''
- const line=lines.find(x=>fold(x).includes(term))
- if(term&&!line&&!fold(title).includes(term)&&!(i===24&&fold(tables.flat(2).join(' ')).includes(term)))return ''
- return ((!term&&parts[i])?'<span class="kicker">'+parts[i]+'</span>':'')+'<a href="#rules/'+i+'" aria-current="'+(n===i?'page':'false')+'"><em>'+num(i)+'</em>'+esc(title)+(marks.includes(i)?' ★':'')+'</a>'
- }).join('')||(savedOnly?'<p>Save a chapter to keep it here.</p>':'<p>No chapters match. Try “Dodge”.</p>')
- get('[data-progress]').textContent=finished.length+' of 24 read'
- get('.ruler>div').style.width=(finished.length/24*100)+'%'
- get('[data-saved]').textContent=savedOnly?'All chapters':'Bookmarks · '+marks.length
- if(n){get('[data-complete]').textContent=finished.includes(n)?'✓ Read':'Mark as read';get('[data-complete]').setAttribute('aria-pressed',String(finished.includes(n)))}
- if(!term)toc.scrollTop=Math.max(0,(toc.querySelector('[aria-current=page]')?.offsetTop||0)-toc.clientHeight/2)
- get('[data-mark]').textContent=marks.includes(n)?'★ Saved':'☆ Save'
- out.classList.toggle('paper',paper);out.style.fontSize=size+'px'
- }
- split.classList.toggle('folded',matchMedia('(max-width:800px)').matches)
- q.oninput=()=>{savedOnly=false;split.classList.remove('folded');menu()}
- q.onkeydown=e=>{if(e.key==='Enter')toc.querySelector('a')?.click()}
- el.onclick=e=>{
- const t=e.target.closest('button');if(!t)return
- const d=t.dataset
- if('complete' in d&&n){toggle(finished,n);put('chapters',finished)}
- if('saved' in d){savedOnly=!savedOnly;q.value='';split.classList.remove('folded')}
- if('fold' in d)split.classList.toggle('folded')
- if('print' in d)window.print()
- if('mark' in d){toggle(marks,n);put('marks',marks)}
- if('light' in d)put('light',paper=!paper)
- if(d.font)put('size',size=Math.max(15,Math.min(26,size+Number(d.font))))
- menu()
- }
- menu()
+ return ledgerBook(el,route,web,{linked,practice,getPref,put,toggle})
 }
 export function mount(el,options={}){
+ leaveBook()
  el.onclick=null
  const route=location.hash.slice(1).split('/').map(s=>{try{return decodeURIComponent(s)}catch{return ''}})
  if(route[0]==='map')atlas(el,route[1],options)

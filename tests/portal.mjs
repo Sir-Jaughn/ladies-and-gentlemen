@@ -120,6 +120,12 @@ function exercise(){
     select.dispatchEvent(new Event('change',{bubbles:true}))
     await wait(()=>all('.inventory-plate').length===count+1,'inventory plate '+key)
    }
+   const spent=q('.lg-tracks input[type=number]')
+   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(spent,'2')
+   spent.dispatchEvent(new Event('input',{bubbles:true}))
+   const ammo=all('.dossier select').find(x=>x.querySelector('option[value="HE"],option:nth-child(2)')?.textContent==='HE')
+   ammo.value='HE'
+   ammo.dispatchEvent(new Event('change',{bubbles:true}))
    const send=()=>q('.packet-options button')
    await wait(()=>send(),'transfer ammunition')
    const ask=window.confirm
@@ -141,6 +147,7 @@ function exercise(){
    await wait(()=>capture.son,'exported document')
    const sheet=await (await original(capture.son)).json()
    check(sheet.format==='lng-agent'&&sheet.schema===1&&sheet.system.calling==='Medium'&&sheet.system.bio.branch==='PH','Foundry JSON contract')
+   check(sheet.system.armorSpent===2&&sheet.system.ammoType==='HE','Charge and load export')
    const received=k=>sheet.items.find(i=>i.system.catalogKey===k)?.system
    check(received('polestar')?.reserve===21&&received('polestar').ammo===7&&received('pistolbox')?.quantity===0&&received('tux')?.protection===1,'Export new equipment and packet transfer')
    check(sheet.system.trained.channel&&sheet.system.bio.advancement==='Keep the brass key.','Export review fields')
@@ -225,6 +232,30 @@ function exercise(){
    await route('rules/8','[data-complete]')
    q('[data-complete]').click();q('[data-mark]').click();q('[data-saved]').click()
    check(q('[data-progress]').textContent==='1 of 24 read'&&all('.contents a').length===1,'Manual reading progress and bookmark')
+   await route('rules/12','[data-pool]')
+   const chooseLoad=value=>{
+    const field=q('.fl-lab [name=ammo]')
+    field.value=value
+    field.dispatchEvent(new Event('input',{bubbles:true}))
+    q('[data-reset]').click()
+    q('[data-same]').click()
+    return q('.fl-lab output').textContent
+   }
+   check(chooseLoad('HE').includes('4 HP. Armor 5 → 3'),'Ledger HE exercise')
+   check(chooseLoad('AP').includes('7 HP. Armor 5 → 2'),'Ledger AP exercise')
+   const damageKind=q('.fl-lab [name=type]')
+   damageKind.value='Energy'
+   damageKind.dispatchEvent(new Event('input',{bubbles:true}))
+   check(q('[data-pool]').textContent.includes('Shield · 5 / 5'),'Separate shield exercise')
+   fits('Armor pages')
+   await route('rules/13','[data-evade]')
+   q('[data-evade="32"]').click()
+   check(q('.fl-flow').textContent.includes('HP 12 → 12'),'Dodge prevents damage')
+   q('[data-evade="90"]').click()
+   check(q('.fl-flow').textContent.includes('HP 12 → 8'),'Armor applies after Dodge')
+   await route('rules/16','[data-gift]')
+   q('.fl-lab [data-roll]').click()
+   check(q('[data-gift]').textContent.includes('8 / 10'),'Casting costs Focus on every attempt')
    await route('rules/guide/checks','.lng-sample output')
    check(q('.lng-sample output').textContent.includes('Hard success'),'Practice in play guide')
    fits('Play guide')

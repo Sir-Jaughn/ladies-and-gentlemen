@@ -1,3 +1,4 @@
+import {defenses,ammoTypes} from './defense.mjs'
 import {relicOf} from './relics.mjs'
 import {examples} from './skills.mjs'
 export const traits={str:'Strength',con:'Constitution',siz:'Size',dex:'Dexterity',app:'Appearance',int:'Intelligence',pow:'Power',edu:'Education',luck:'Luck'}
@@ -22,11 +23,12 @@ Object.entries(groups).forEach(([category,list],j)=>list.split('|').forEach(row=
  catalog[id]={name,category,base:+base,description:examples[id]||usage[j],icon:['magnifying-glass','book','comments','person-running','gear','hand-fist','crosshairs','shield-halved','moon'][j]}
 }))
 export const ranged=k=>catalog[k]?.category==='Ranged'
-export const measures={hp:'Max HP',san:'Max Sanity',fp:'Max Focus',speed:'Movement (ft)',damageBonus:'Damage bonus',build:'Build',initiative:'Initiative',dodgeBase:'Base Dodge',carry:'Capacity (lb)',armor:'Protection',wound:'Major wound',resistance:'Resistance'}
+export const measures={hp:'Max HP',san:'Max Sanity',fp:'Max Focus',speed:'Movement (ft)',damageBonus:'Damage bonus',build:'Build',initiative:'Initiative',dodgeBase:'Base Dodge',carry:'Capacity (lb)',armor:'Armor charges',shield:'Shield charges',wound:'Major wound',resistance:'Resistance'}
 export function derive(s,items=[]){
  const stat=k=>Number(s[k]??50),total=stat('str')+stat('siz'),build=total<75?-1:total<125?0:total<165?1:2
- const base={hp:Math.max(1,Math.floor((stat('con')+stat('siz'))/10)+2),san:Math.max(1,100-(s.skills?.forbidden||1)),fp:Math.max(1,Math.floor(stat('pow')/5)),speed:stat('dex')>stat('siz')?35:stat('str')<stat('siz')?25:30,damageBonus:build,build,initiative:stat('dex'),dodgeBase:Math.floor(stat('dex')/2),carry:2*stat('str'),armor:Array.from(items).reduce((p,i)=>p+(i.type==='gear'&&i.system.equipped?Number(i.system.protection||0):0),0),wound:Math.ceil((s.health?.max||12)/2),resistance:Math.min(99,Math.floor((stat('pow')+(s.skills?.will??55))/2))}
- for(const k in base)if(s.overrides?.[k]!=null&&s.overrides[k]!==''&&Number.isFinite(+s.overrides[k]))base[k]=Math.max(['build','damageBonus'].includes(k)?-9:['hp','fp','san','wound'].includes(k)?1:0,Math.min(k==='san'?99:999,Math.floor(+s.overrides[k])))
+ const guard=defenses(s,items)
+ const base={hp:Math.max(1,Math.floor((stat('con')+stat('siz'))/10)+2),san:Math.max(1,100-(s.skills?.forbidden||1)),fp:Math.max(1,Math.floor(stat('pow')/5)),speed:stat('dex')>stat('siz')?35:stat('str')<stat('siz')?25:30,damageBonus:build,build,initiative:stat('dex'),dodgeBase:Math.floor(stat('dex')/2),carry:2*stat('str'),armor:guard.armor.left,shield:guard.shield.left,wound:Math.ceil((s.health?.max||12)/2),resistance:Math.min(99,Math.floor((stat('pow')+(s.skills?.will??55))/2))}
+ for(const k in base)if(k!=='armor'&&k!=='shield'&&s.overrides?.[k]!=null&&s.overrides[k]!==''&&Number.isFinite(+s.overrides[k]))base[k]=Math.max(['build','damageBonus'].includes(k)?-9:['hp','fp','san','wound'].includes(k)?1:0,Math.min(k==='san'?99:999,Math.floor(+s.overrides[k])))
  return base
 }
 export const thresholds=v=>[+v,Math.floor(v/2),Math.floor(v/5)]
@@ -43,7 +45,7 @@ export function giftData(data){
 export const start={str:50,con:50,siz:50,dex:55,app:50,int:55,pow:50,edu:55,luck:50}
 export const trackNames={health:'HP',sanity:'Sanity',focus:'Focus'}
 export function defaults(){
- return {...start,calling:'Investigator',occupation:'',group:'',condition:'',notes:'',pack:'',feature:'',health:{value:12,max:12},sanity:{value:65,max:65},focus:{value:10,max:10},skills:Object.fromEntries(Object.entries(catalog).map(([k,x])=>[k,x.base])),extra:{},bio:{},favorites:{},trained:{},overrides:{},tokenPrefs:{auto:true,separate:false},effects:{},weapon:'Service revolver',attack:'firearms',damage:'1d8',ammo:6,capacity:6,reserve:18,range:30,reach:5}
+ return {...start,armorSpent:0,shieldSpent:0,ammoType:'Standard',damageType:'Physical',calling:'Investigator',occupation:'',group:'',condition:'',notes:'',pack:'',feature:'',health:{value:12,max:12},sanity:{value:65,max:65},focus:{value:10,max:10},skills:Object.fromEntries(Object.entries(catalog).map(([k,x])=>[k,x.base])),extra:{},bio:{},favorites:{},trained:{},overrides:{},tokenPrefs:{auto:true,separate:false},effects:{},weapon:'Service revolver',attack:'firearms',damage:'1d8',ammo:6,capacity:6,reserve:18,range:30,reach:5}
 }
 export function trauma(current,loss,chosen=''){
  const value=Math.max(0,current-loss)
@@ -72,7 +74,10 @@ export function character(c){
  if(!/^[a-zA-Z0-9_-]+$/.test(k)||group==='effects'&&(!obj(val)||typeof val.name!=='string')||group==='bio'&&typeof val!=='string')throw Error('Invalid '+group+' entry')
  }
  const validDice=x=>/^(?:[1-9]|10)d(?:[2-9]|[1-9]\d|100)(?:[+-]\d{1,2})?$/i.test(x)
+ for(const k of ['armorSpent','shieldSpent'])if(k in v&&(!Number.isInteger(v[k])||v[k]<0||v[k]>10))throw Error('Charges spent must be between 0 and 10.')
  function validateWeapon(d){
+ if(d.ammoType&&!ammoTypes.includes(d.ammoType))throw Error('Unknown ammunition profile.')
+ if(d.defenseType&&!['Armor','Shield'].includes(d.defenseType))throw Error('Unknown defense type.')
  if(d.damage&&!validDice(d.damage))throw Error('Check damage dice.')
  if(d.healing&&!validDice(d.healing))throw Error('Check healing dice.')
  for(const [k,min,max] of [['capacity',1,999],['ammo',0,d.capacity??999],['reserve',0,9999],['range',1,9999],['reach',1,100],['attacks',1,12],['malfunction',1,100],['reloadCost',1,12],['maxRange',0,39996],['cost',0,99],['sanityCost',0,999],['penetration',0,999],['protection',0,999],['quantity',0,999],['cooldown',0,999],['rounds',0,999]]){

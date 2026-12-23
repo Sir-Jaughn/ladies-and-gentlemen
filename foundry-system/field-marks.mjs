@@ -21,6 +21,7 @@ const rocket='M-10 23V-20L0 -46 10 -20V23Z M-10 8L-22 29V36L-10 27 -7 20 M10 8L2
 const salute=(d,g,angle=30,scale=.58)=>[[d,angle],[g,angle,0,0,scale]]
 const bundle=(d,n,dx,size,tilt=0)=>Array.from({length:n},(_,i)=>[d,tilt,(i-(n-1)/2)*dx,0,size])
 export const fieldMarks={
+ watchglass:[[badge,0,0,0,1.75],[eye,0,0,0,.82]],
  typewriter:[['M-63 5L-35 -7H12V0H59V6H10L3 10H-12L-21 8 -26 23H-36L-32 7 -59 19Z M-36 -3H11M29 1V6M35 1V6M41 1V6M47 1V6 M-28 10Q-21 21 -16 8 '+loop(0,17,13)+loop(0,17,7),-19]],
  tripod:[[gun,-9,0,-9],['M-20 1L-46 34H-40L-8 5 -2 37H4L2 6 39 34H45L14 0 M-15 -19H13V-9H-15Z M17 -18L18 -5M24 -19L25 -6M30 -20L31 -7']],
  sport:[[gun,-19],['M-2 -11V-20 M18 -18V-27 M-18 -17L-8 -25 -5 -23 22 -32 24 -36 33 -39 36 -30 26 -27 23 -28 -4 -19 -6 -15 -16 -12Z']],

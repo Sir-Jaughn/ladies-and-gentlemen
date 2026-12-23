@@ -1,3 +1,4 @@
+import {odds} from './defense.mjs'
 import {registerSync,propagate} from './tokens.mjs'
 import {derive,start} from './ledger.mjs'
 import {accessChanged,tickEffects} from './operations.mjs'
@@ -21,7 +22,7 @@ function actorModel(role){
  static defineSchema(){return {
  ...Object.fromEntries(Object.entries(start).map(([k,v])=>[k,number(v,99,1)])),recordID:text(),bio:obj(),effects:obj(),overrides:obj(),favorites:obj(),trained:obj(),tokenPrefs:obj({auto:true,separate:false}),tracking:obj(),weaponImage:text(),
  calling:text(role==='agent'?'Investigator':roles[role]),group:text(),occupation:text(),condition:text(),feature:text(),notes:text(),pack:text(),
- health:track(enemy?16:12),sanity:track(65),focus:track(role==='entity'?15:10),
+ armorSpent:number(0,10),shieldSpent:number(0,10),health:track(enemy?16:12),sanity:track(65),focus:track(role==='entity'?15:10),
  dex:number(55,99,1),str:number(50,99,1),int:number(55,99,1),
  skills:new fields.SchemaField(Object.fromEntries(Object.entries(skills).map(([k,[,v]])=>[k,number(v,99,1)]))),
  extra:new fields.ObjectField({required:true,nullable:false,initial:()=>({})}),
@@ -31,7 +32,7 @@ function actorModel(role){
 }
 function itemModel(type){
  return class extends foundry.abstract.TypeDataModel{
- static defineSchema(){return {catalogKey:text(),relic:text(),relicMode:text(),relicLoad:text(),...(type==='weapon'?{...weaponFields(number,text,bool),partnerAmmo:number(0,7)}:{}),favorite:bool(),weight:new fields.NumberField({initial:0,min:0,max:9999,nullable:false}),protection:number(0),equipped:bool(true),distance:text(),duration:text(),target:text(),failure:text(),critical:text(),backlash:text(),rounds:number(0),cooldown:number(0),sanityCost:number(0),difficulty:number(1,5,1),healing:text(),quantity:number(1),desc:text(),skill:text(type==='power'?'channel':'firearms'),damage:text(type==='weapon'?'1d6':''),cost:number(1,99)}}
+ static defineSchema(){return {catalogKey:text(),defenseType:text(),relic:text(),relicMode:text(),relicLoad:text(),...(type==='weapon'?{...weaponFields(number,text,bool),partnerAmmo:number(0,7)}:{}),favorite:bool(),weight:new fields.NumberField({initial:0,min:0,max:9999,nullable:false}),protection:number(0),equipped:bool(true),distance:text(),duration:text(),target:text(),failure:text(),critical:text(),backlash:text(),rounds:number(0),cooldown:number(0),sanityCost:number(0),difficulty:number(1,5,1),healing:text(),quantity:number(1),desc:text(),skill:text(type==='power'?'channel':'firearms'),damage:text(type==='weapon'?'1d6':''),cost:number(1,99)}}
  }
 }
 class LnGActor extends Actor{
@@ -45,6 +46,10 @@ class LnGActor extends Actor{
  }
 }
 Hooks.once('init',()=>{
+ for(const [type,chance] of Object.entries(odds))game.settings.register?.(ID,'half'+type,{
+  name:type+' · Half damage chance (%)',hint:'Armor and shield check for every hit. At 50% roll 1d2. Other percentages use 1d100.',
+  scope:'world',config:true,type:Number,default:chance,range:{min:0,max:100,step:1}
+ })
  const config=foundry.applications.apps.DocumentSheetConfig
  CONFIG.Dice.rolls.push(LngPercentile)
  CONFIG.Actor.documentClass=LnGActor

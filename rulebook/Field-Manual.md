@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.11.0
+Field manual · 0.12.0
 
 ## 0. Start Here · Your first ten minutes
 
@@ -136,9 +136,17 @@ House · For variable movement use 35 ft if DEX exceeds SIZ, otherwise 25 if STR
 
 ## 12. Equipment and Inventory
 
-Ladies & Gentlemen Certified · Choose Weapons, then Certified. Agree on the primary or alternate use with the GM before rolling. Use Check for tomes and gadgets. Track limits and alternate effects by hand.
+Physical hits pass through shields and test armor. Energy hits pass through armor and test shields. Each defense uses its strongest equipped piece. Tier I holds 5 charges, Tier II holds 10. Changing gear keeps the spent count.
 
-Field kit · Equip one armor piece per slot. Check reusable artifacts without spending them. Use Attack for damaging throws and Use for other throwables and explosives. Resolve crew weapons only in GM-approved scenes.
+Roll once for each damaging hit after reactions. Standard uses 1d2. A 1 halves damage and costs 2 charges. A 2 deals full damage and costs 3. Round damage up.
+
+HE (high explosive) halves on 01–65. AP (armor piercing) halves on 01–25. Roll 1d100. Higher rolls deal full damage. Costs stay 2 or 3. One last charge still grants a roll. At zero, take full damage without rolling.
+
+Example · An HE hit for 7 rolls 62. Take 4 damage and mark off 2 charges. The same roll with AP deals 7 and costs 3.
+
+Ladies & Gentlemen Certified · Choose a primary or alternate use with the GM. Use Check for tomes and gadgets.
+
+Field kit · Wear one piece per slot. Check reusable artifacts. Attack with damaging throws. Use other throwables and explosives. Crew weapons need GM approval.
 
 Choose Holy or Unholy to inspect a relic. The GM decides which relics appear in a case.
 
@@ -146,7 +154,7 @@ In Foundry, use Change form in Inventory before the attack. A failed control sav
 
 The Harkon Vanquisher and Horned One’s Bane require a new offering or kill for each reload. Resolve it with the GM. The Regulators keep separate ammunition counts. The Son draws one round from each pistol and must be separated before reloading. Invoking Testament leaves the book in your inventory.
 
-Ammunition · Open a packet to see matching weapons. In Inventory choose To reserve in Foundry or edit a packet on the website. Spend one packet per transfer, then reload. Track signature weapon transfers and special effects by hand.
+Ammunition · Transfer one packet to a compatible reserve, then reload. Select the load in Tactical or set the default in Weapon properties for Quick. Track special effects by hand.
 
 House · Above twice STR in pounds, take one penalty die on physical checks. Dropping a heavy bag frees both hands. A dry flashbulb camera can document a manifestation with Photography. A spent bulb must be replaced.
 
@@ -168,10 +176,6 @@ Disarm · Take a penalty die to knock a weapon away. Recover it with an action.
 
 Reload only the missing rounds from reserves. A revolver at 2/6 with three spare becomes 5/6 with none spare. House · A shot at or above the malfunction rating jams the weapon and fails. Finish a declared pair, then spend an action clearing Jammed. Respect listed attacks and reload costs manually across actions. A critical attack adds 2 damage.
 
-House · Sum protection on equipped gear. Subtract penetration, minimum zero. Apply the remaining protection once per exchange. A Veil Ward reduces the next hit by another 3 and is then spent. The GM reviews the reduction before settlement.
-
-Example · A pair deals 4 and 3. Protection 3 against penetration 1 stops 2. With a ward the reduction is 5, leaving 2 HP loss. Edit the reduction for a counter, unusual material or a called shot.
-
 ## 13. Combat and Defense
 
 Use DEX plus 1d100 divided by 1000, highest first. DEX 55 with 72 gives 55.072. Each turn grants movement and one action. Reloading, escaping a grapple, retrieving a weapon, attacking and channeling each use an action. The GM tracks actions and rounds. A rapid pair is one action.
@@ -180,7 +184,11 @@ Quick needs a single target and measurable range. Tactical lets you set range, a
 
 House · Parry and Block use their own skills and the Dodge tie rule in close combat. Aim grants a bonus on the next shot without stacking with Aimed shot. Taking cover imposes at least one penalty on an incoming shot. These markers expire at the next round or can be removed by hand.
 
-Use Inventory → Attack and choose a move. Change the attack mode in Signature weapon & tactics. Use Foundry’s native tracker to start a round and advance turns.
+Choose a move in Inventory → Attack. Switch modes in Signature weapon & tactics. Advance rounds in the combat tracker.
+
+After reactions, test each hit against its matching defense (chapter 12). A miss, a successful defense reaction or a non-damaging move costs no charges. Subtract a Veil Ward once from the remaining total, up to 3. Then record HP lost.
+
+In Inventory, set charges spent to zero when the GM approves a refill. The GM can change the half-damage chances in System Settings. Any chance other than 50% uses a percentile roll.
 
 ## 14. Damage and Recovery
 
@@ -352,7 +360,7 @@ GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one ski
 
 **Leave room to react** The defender chooses a legal response on the attack card before resolution. A Dodge at the same successful grade avoids a noncritical hit. Fighting back must beat the attack. The GM resolves once.
 
-**Apply consequences** For 6 damage against 2 applicable protection, record 4 HP lost. Check injury thresholds and remaining ammunition. At zero HP an Agent is down. Ask for aid. Recheck resources before the next exchange.
+**Apply consequences** Physical hits test armor, energy hits test shields. With charges left, a Standard roll of 1 turns 6 damage into 3 and spends 2 charges. A 2 deals all 6 and spends 3. HE halves on 01–65, AP on 01–25. Check wounds and ammunition. At zero HP, ask for aid.
 
 ## Play guide · Spells & rituals
 
@@ -433,7 +441,8 @@ GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one ski
 | Initiative | 55 |
 | Base Dodge | 27 |
 | Capacity (lb) | 100 |
-| Protection | 0 |
+| Armor charges | 0 |
+| Shield charges | 0 |
 | Major wound | 6 |
 | Resistance | 52 |
 

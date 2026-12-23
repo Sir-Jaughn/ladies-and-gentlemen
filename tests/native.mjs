@@ -113,11 +113,11 @@ if(process.argv[4]){
  const {archive}=await systemImport('operations.mjs')
  const round=character(JSON.parse(JSON.stringify(archive(actor))))
  for(const k of ['uid','name','type']) assert.equal(round[k],c[k])
- for(const k of ['skills','health','focus','sanity'])assert.deepEqual(round.system[k],c.system[k])
+ for(const k of ['skills','health','focus','sanity','armorSpent','shieldSpent','ammoType','damageType'])assert.deepEqual(round.system[k],c.system[k])
  assert.equal(round.items.length,c.items.length)
  for(const item of c.items){
   const other=round.items.find(i=>i.name===item.name)
-  for(const k of ['damage','ammo','relicMode','partnerAmmo','reserve','catalogKey','quantity','protection'])if(item.system[k]!=null)assert.equal(other.system[k],item.system[k])
+  for(const k of ['damage','ammo','relicMode','partnerAmmo','reserve','catalogKey','quantity','protection','defenseType','ammoType','damageType'])if(item.system[k]!=null)assert.equal(other.system[k],item.system[k])
  }
  if(process.argv[5])writeFileSync(process.argv[5],JSON.stringify(round))
  console.log('Exported dossier passed native actor, token, inventory and return-file checks.')
@@ -542,3 +542,42 @@ for(const [key,remaining] of [['lunarbook',1],['gramophone',1],['secondhand',1],
  assert.equal(armory[key].system.quantity,remaining,key)
 }
 console.log('Armory passed on v14 Item models, including transfer, cancel, reusable checks and consumables.')
+// Exercise a complete GM exchange on native v14 models, including a canceled dialog.
+canvas.tokens.controlled=[t1]
+setTarget()
+wolf.system.health.value=16
+ev.system.ammo=6
+for(const key of ['coat','watchglass']){
+ armory[key].system.equipped=true
+ wolf.items.push(armory[key])
+}
+for(const [ammo,kind,face,hpAfter,armorSpent,shieldSpent] of [
+ ['HE','Physical',65,12,2,0],
+ ['AP','Physical',26,5,5,0],
+ ['Standard','Energy',1,1,5,2]
+]){
+ swap(owner)
+ ev.system.damageType=kind
+ ev.system.ammoType=ammo==='Standard'?ammo:'Standard'
+ input={move:'single',band:'auto',ammoType:ammo}
+ rollFaces.push(40,7)
+ const shot=await combat.attack(ev,{id:'main',quick:ammo==='Standard'})
+ assert.equal(shot.plan.ammoType,ammo)
+ const msg=game.messages.at(-1)
+ await combat.finishAttack(msg)
+ assert.equal(msg.getFlag(ID,'resolved'),undefined)
+ swap(gm)
+ input=null
+ await combat.finishAttack(msg)
+ assert.ok(lastDialog.content.includes(kind==='Physical'?'Armor · Tier I':'Shield · Tier I'))
+ input={reduce:0}
+ rollFaces.push(face)
+ await combat.finishAttack(msg)
+ await combat.finishAttack(msg)
+ assert.ok(msg.getFlag(ID,'resolved').includes(' = '+face+' · '))
+ assert.equal(wolf.system.health.value,hpAfter)
+ assert.equal(wolf.system.armorSpent,armorSpent)
+ assert.equal(wolf.system.shieldSpent,shieldSpent)
+ assert.equal(rollFaces.length,0)
+}
+console.log('Charges passed on v14 models, including GM authority, cancellation, receipts, Standard, HE, AP and energy routing.')

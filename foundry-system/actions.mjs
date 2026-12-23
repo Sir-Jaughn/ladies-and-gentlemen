@@ -127,7 +127,7 @@ export async function useItem(a,id){
  if(item.type==='gear'){
  const entry=gear[keyFor(item)]
  if(entry?.supply)return supply(a,item)
- if(entry?.category==='Armor')return warn('Equip armor in Inventory to apply its Protection.')
+ if(entry?.category==='Armor')return warn('Equip this piece in Inventory to use its charges.')
  if(item.system.quantity<1)return warn('No uses remaining.')
  const reusable=entry?.category==='Artifacts'||entry?.category==='Weapons'
  if((reusable||entry?.category==='Throwables'||entry?.category==='Explosives')&&catalog[item.system.skill]){

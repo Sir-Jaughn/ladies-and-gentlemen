@@ -148,7 +148,7 @@ first=3+len(groups)
 for i,l in enumerate(lessons):
     entry(346,677-i*24,207,l[1],first+next(j for j,g in enumerate(gsets) if i in g))
 label('REFERENCE',346,447,'caps',11,wine)
-for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue','Certified armory']):
+for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue','Certified armory','Armor and shields']):
     entry(346,420-i*24,207,t,first+len(gsets)+i)
 dial(448,199,79)
 c.showPage()
@@ -205,6 +205,28 @@ for j,(path,name,skill,damage,brief) in enumerate(data['issued']):
     assert height<40,(name,height)
     desc.drawOn(c,x,y-48-height)
     line(x,y-93,x+248,y-93,'#c7b895',.55)
+c.showPage()
+start('Armor and shields','FIELD TABLES    /    DEFENSE')
+heading('When a hit lands')
+label('01     CHOOSE THE DEFENSE',42,693,'caps',13,wine)
+grid([['Hit type','Check','Bypass','Tier I','Tier II'],['Physical','Armor','Shield','5 charges','10 charges'],['Energy','Shield','Armor','5 charges','10 charges']],[100,100,101,105,105],42,677,28,13)
+label('Use the highest equipped tier of each kind. Track the two pools separately.',42,570,'text',13)
+label('02     TEST EACH DAMAGING HIT',42,525,'caps',13,wine)
+grid([['Ammunition','Roll','Half damage','Full damage'],['Standard','1d2','1   (50%)','2   (50%)'],['High explosive   /   HE','1d100','01–65   (65%)','66–100   (35%)'],['Armor piercing   /   AP','1d100','01–25   (25%)','26–100   (75%)']],[166,83,131,131],42,508,29,13)
+label('Half damage costs 2 charges. Round up. Full damage costs 3 charges.',42,369,'caps',14,green)
+label('Spend only what remains. At zero, take full damage and skip the roll.',42,346,'text',13)
+label('03     COMPARE THE SAME HIT',42,301,'caps',13,wine)
+label('A physical hit deals 7 damage. The defender rolls 62 with 5 armor charges left.',42,275,'text',13)
+for i,(load,loss,left) in enumerate([('HE',4,3),('AP',7,2)]):
+    y=214-53*i
+    label(load,42,y,'title',22,green)
+    for j in range(5):
+        rect(114+32*j,y-1,26,17,green if j<left else '#d2c6aa')
+    label(f'{left} charges left',300,y,'text',14)
+    label(f'Lose {loss} HP',552,y,'caps',15,wine,'right')
+line(42,131,553,131)
+label('Apply a Veil Ward once after the checks. Confirm HP and remaining charges.',42,102,'text',13)
+label('These are the default odds. Ask the GM about changes in Foundry.',42,78,'italic',11,muted)
 c.showPage()
 c.save()
 print(out.name, 'pages',c.getPageNumber()-1)

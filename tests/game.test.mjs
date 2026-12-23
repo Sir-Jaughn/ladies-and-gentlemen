@@ -1,3 +1,4 @@
+import {checkFor,defenses,defendHits,hitResult,defenseFor,profile as ammoProfile} from '../foundry-system/defense.mjs'
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
 import './salon.test.mjs'
@@ -175,7 +176,7 @@ test('each catalog item has its own plate and one inventory shelf',()=>{
  const vest=itemFor('cuirass')
  assert.equal(derive(defaults(),[vest]).armor,0)
  vest.system.equipped=true
- assert.equal(derive(defaults(),[vest]).armor,3)
+ assert.equal(derive(defaults(),[vest]).armor,10)
 })
 test('a packet adds reserve only to matching inventory weapons and never to a relic',()=>{
  assert.deepEqual(new Set(bookGroups.Ammunition.map(e=>e.facts.Family)),new Set(ammoFamilies))
@@ -391,4 +392,55 @@ test('sanctuaries and critical areas are independent of branch operations',()=>{
   assert.equal(entry.description,definition.description)
   assert(chapters[entry.chapter-1].includes(zoneText(kind)))
  }
+})
+test('Every armor face, charge cost, world override and depleted hit',async()=>{
+ for(const [type,sides,wins] of [['Standard',2,1],['HE',100,65],['AP',100,25]]){
+  const c=checkFor(type)
+  assert.equal(c.sides,sides)
+  for(let i=1;i<=sides;i++){
+   const h=hitResult(7,5,c,i),success=i<=wins
+   assert.equal(h.half,success)
+   assert.equal(h.loss,success?4:7)
+   assert.equal(h.cost,success?2:3)
+   assert.equal(h.left,5-h.cost)
+  }
+ }
+ assert.equal(checkFor('AP',{AP:0}).threshold,0)
+ assert.equal(checkFor('AP',{AP:100}).threshold,100)
+ assert.equal(checkFor('AP',{AP:101}).threshold,25)
+ assert.equal(checkFor('Standard',{Standard:68}).sides,100)
+ assert.equal(hitResult(0,5,checkFor()).cost,0)
+ assert.equal(hitResult(8,0,checkFor()).loss,8)
+ assert.throws(()=>hitResult(7,1,checkFor(),3))
+ let rolls=0
+ const rapid=await defendHits([5,7],{left:1,spent:4},checkFor('AP'),async sides=>{assert.equal(sides,100);rolls++;return 25})
+ assert.deepEqual([rapid.loss,rapid.spent,rapid.left,rolls],[10,5,0,1])
+ assert.deepEqual(['AP','HE','HEAT','HESH','APFSD','Incendiary'].map(ammoProfile),['AP','HE','AP','HE','AP','Standard'])
+})
+test('Separate defense pools and selected load survive the dossier bridge',()=>{
+ const items=['vest','coat','aegis','watchglass'].map(itemFor)
+ for(const i of items)i.system.equipped=true
+ const s={...defaults(),armorSpent:3,shieldSpent:2,ammoType:'HE',damageType:'Energy'}
+ const file={format:'lng-agent',schema:1,name:'Jacques',uid:'test-0022',type:'agent',items,system:s}
+ const c=character(JSON.parse(JSON.stringify(file)))
+ const d=defenses(c.system,c.items)
+ assert.deepEqual([d.armor.left,d.shield.left],[7,8])
+ c.items[0].system.equipped=false
+ c.items[2].system.quantity=0
+ assert.equal(derive(c.system,c.items).armor,2)
+ assert.equal(derive(c.system,c.items).shield,3)
+ c.items[0].system.equipped=true
+ assert.equal(derive(c.system,c.items).armor,7)
+ const w=loadout(c)[0],snapshot=plan(w)
+ assert.equal(defenseFor(snapshot.damageType),'shield')
+ assert.equal(snapshot.ammoType,'HE')
+ assert.equal(plan(w,{ammoType:'AP'}).ammoType,'AP')
+ assert.equal(plan({...w,relicLoad:'HESH'},{ammoType:'AP'}).ammoType,'HE')
+ const packet={plan:snapshot,hits:[{success:true,damage:5,label:'Success',n:41},{success:true,damage:7,label:'Hard success',n:14}]}
+ const result=settle(packet,{action:'dodge',result:{success:true,label:'Success'}})
+ assert.deepEqual(result.hits,[7])
+ assert.equal(result.ammoType,'HE')
+ assert.equal(result.damageType,'Energy')
+ assert.throws(()=>character({...file,system:{...s,armorSpent:-1}}))
+ assert.throws(()=>character({...file,system:{...s,ammoType:'bogus'}}))
 })
