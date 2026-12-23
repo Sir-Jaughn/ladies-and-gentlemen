@@ -25,7 +25,10 @@ import '../../foundry-system/folio.css'
 import '../styles/salon-desk.css'
 import '../styles/papers.css'
 import '../styles/desk.css'
+import '../styles/gilt.css'
+import '../styles/chart.css'
 import {Notebook} from '../components/Notebook.jsx'
+import {Journal} from '../components/Journal.jsx'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -34,7 +37,8 @@ const initial={roster:[],records:[],campaigns:[],role:'guest',people:[],logs:[],
 function App(){
  const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
  const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
- const closingFile=useRef(false)
+ const closingFile=useRef(false),journalDirty=useRef(false)
+ const leaveJournal=()=>!journalDirty.current||confirm('Leave without saving your journal changes?')
  const closeFile=()=>{closingFile.current=true;location.hash='characters'}
  const [finding,Find]=useState(false)
  useEffect(()=>{
@@ -79,12 +83,13 @@ function App(){
  },[uid,ready])
  useEffect(()=>{
  const move=event=>{
+ if(page==='journal'&&route()!=='journal'&&!leaveJournal()){location.hash='journal';return}
  if(page==='sheet'&&dirty&&!closingFile.current&&route()!=='sheet'&&!confirm('Leave without saving your changes?')){location.hash='sheet';return}
  if(route()!=='sheet'){closingFile.current=false;F(null);V([]);G(false)}
  const turning=page===route()&&['map','create','sheet'].includes(page)||page==='rules'&&route()==='rules'&&![event.oldURL,event.newURL].some(url=>url.includes('#rules/guide'))
  P(route());H(false);N('');if(!turning)window.scrollTo(0,0)
  }
- const warn=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
+ const warn=e=>{if(dirty||journalDirty.current){e.preventDefault();e.returnValue=''}}
  window.addEventListener('hashchange',move);window.addEventListener('beforeunload',warn)
  return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('beforeunload',warn)}
  },[page,dirty])
@@ -151,20 +156,21 @@ function App(){
  if(role==='suspended')return <p>Account access is suspended.</p>
  if(page==='dashboard')return <>{link}<FieldDesk key={uid||'guest'} {...{roster,open,user,run,exportFile}}/>{record('announcement')}{record('settings')}</>
  if(page==='characters')return desk
+ if(page==='journal')return <Journal key={(uid||'guest')+'/'+cid} changed={journalDirty} {...{uid,cid,records,refresh,roster,open,run}}/>
  if(page==='notebook')return <Notebook key={uid||'guest'} {...{uid,roster,open,run}}/>
  if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
  if(page==='sheet')return row?<>{versions.length>0&&<div className="panel">Load a previous revision, review, then save. {versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet key={row.sheet.uid} {...{row,dirty,closeFile,update:r=>{N('');F(r);G(true)},save,backup:()=>run(()=>exportFile(row.sheet)),restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
  if(page==='gm'||page==='admin')return (page==='gm'?manager:admin)?<Office {...{uid,admin,adminPage:page==='admin',cid,campaigns,canManage,write,run,people:data.people,members:data.members,logs:data.logs,record}}/>:<p>This area requires an assigned role.</p>
  if(collection)return <><Collection timeZone={data.settings?.timeZone||data.settings?.timezone} key={page+cid+uid} {...{page,uid,cid,canManage,records,write,run,roster,open}}/>{page!=='map'&&record(page==='rules'?'rule':page)}</>
- return <><Reference key={page} page={page}/>{['journal','case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
+ return <><Reference key={page} page={page}/>{['case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
  }
  return <><Masthead {...{page,uid,nav,menu}} toggle={H} search={()=>Find(true)}/>
  {finding&&<Finder close={()=>Find(false)}/>}
  {notice&&page!=='sheet'&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
- {!recover&&page==='home'?<Home draft={ready&&draftFor(uid)} active={ready&&activeFile(uid,roster).file} resume={r=>run(()=>open(r))} announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>
+ {!recover&&page==='home'?<Home draft={ready&&draftFor(uid)} active={ready&&activeFile(uid,roster).file} resume={r=>run(()=>open(r))} announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main key={page} tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>
  <div className="crumbs"><a href="#home">Home</a>{['create','sheet'].includes(page)&&<a href="#characters">My Dossiers</a>}<span>{pages[page]}</span></div>{!collection&&!(page==='sheet'&&row)&&<h1 className="lg-rule">{page==='sheet'&&!row?pages.characters:pages[page]}</h1>}{page==='sheet'&&row&&dirty&&<span className="unsaved" role="status">Unsaved changes</span>}</div>
- {campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}</div>
+ {campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{if(!leaveJournal())return;const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>}</div>
  {notice&&page==='sheet'&&<div className={'sheet-message'+(/^(Saved |Export started)/.test(notice)?' saved':'')} role={/^(Saved |Export started)/.test(notice)?'status':'alert'}>{notice}<button aria-label="Dismiss message" onClick={()=>N('')}>×</button></div>}
  {ready?portal():<p role="status">Opening the register…</p>}</main>}
  <footer><a className="footer-brand" href="#home">Ladies <i>&amp;</i> Gentlemen</a><span className="foot-line"/>

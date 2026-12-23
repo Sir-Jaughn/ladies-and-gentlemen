@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="23" fill="#0b0c0e" stroke="#c5a059"/><circle cx="24" cy="24" r="19" fill="none" stroke="#c5a059" stroke-dasharray="2 3"/><path fill="#d9b773" d="M24 1l3 19 13-4-13 10-3 17-3-15-12 4 12-10z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="L and G">
+ <defs>
+  <linearGradient id="foil" x2=".23" y2="1">
+   <stop stop-color="#8c581e"/><stop offset=".18" stop-color="#ffe8ac"/><stop offset=".27" stop-color="#bd792d"/>
+   <stop offset=".45" stop-color="#f5c573"/><stop offset=".6" stop-color="#fff0b9"/><stop offset=".76" stop-color="#b97930"/><stop offset="1" stop-color="#f6d48c"/>
+  </linearGradient>
+ </defs>
+ <rect x="2" y="2" width="188" height="188" rx="35" fill="#100e0a" stroke="#d2a459" stroke-width="5"/>
+ <g transform="translate(0 -10) scale(1 1.32)">
+ <g fill="url(#foil)" stroke="#ffe3a5" stroke-width=".7">
+  <path d="M15 60C9 43 37 44 61 47L60 50Q46 49 46 60V108Q64 110 72 91H75L70 116C40 109 16 124 9 111Q6 102 18 102Q12 114 31 109V54C20 49 13 53 21 59Z"/>
+  <path d="M175 49L177 70H174C165 38 134 43 134 81S158 117 163 107V93Q163 87 152 87V84H186V87Q177 87 177 95V110C147 124 118 115 118 81C118 53 144 37 168 49Q171 51 173 47Z"/>
+ </g>
+ <text fill="url(#foil)" x="91" y="103" font-family="Georgia,serif" font-style="italic" font-size="53" text-anchor="middle">&amp;</text>
+ </g>
+</svg>

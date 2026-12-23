@@ -1,0 +1,111 @@
+/* Website atlas. Controls do not participate in sizing the projection. */
+.reader .atlas.command-map{
+ --rim:12px;--deck-top:69px;--desk-bottom:66px;
+ --glass:rgba(16,14,11,.70);--bezel:1px solid #f3cd826e;
+ display:block;animation:chart-arrive .42s ease-out
+}
+@keyframes chart-arrive{from{opacity:.3}}
+.reader .command-map[data-network=regular]{--glass:rgba(10,23,36,.72)}
+.reader .atlas.command-map .atlas-grid,.reader .atlas.command-map .plot,.reader .atlas.command-map .map-space{
+ display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;min-height:0;overflow:clip
+}
+.reader .atlas.command-map .map-space .terrain{
+ width:max(100cqw,206.8966cqh);max-width:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0
+}
+.reader .atlas.command-map .map-space .hover{inset:auto auto var(--desk-bottom) 50%;transform:translateX(-50%);max-width:80%;min-width:min(260px,75vw);text-align:center;z-index:2}
+.reader .atlas.command-map :is(.map-instruments,.atlas-top,.atlas-foot,.wire-line,.atlas-paper),
+.lng-portal .masthead .sound-trigger.on-chart{
+ background:var(--glass,#120e0bd9);backdrop-filter:blur(9px);border:var(--bezel,1px solid #ebc17a88);
+ box-shadow:0 3px 14px #05060636,inset 0 0 0 2px #08050236;box-sizing:border-box;color:#fce9ca
+}
+.reader .atlas.command-map .atlas-top{
+ position:absolute;left:var(--rim);right:calc(90px + var(--rim));top:var(--rim);height:46px;
+ z-index:6;display:flex;flex-wrap:nowrap;gap:12px;padding:5px 7px 5px 14px;justify-content:flex-start
+}
+.reader .command-map .atlas-top :is(.hq-return,.atlas-home){font:600 14px var(--lg-sans);color:#ffe3ae;white-space:nowrap;padding:7px 2px}
+.reader .command-map .atlas-top h2{font:25px var(--lg-serif);padding:0 16px;border-inline:var(--bezel);white-space:nowrap}
+.reader .command-map .atlas-top .chart-clock{font:600 13px 'Courier New',monospace;flex:0;white-space:nowrap;color:#ffe5ac}
+.reader .command-map .atlas-top .frequencies{margin-left:auto}
+.reader .command-map .atlas-top .frequencies button{flex:auto}
+.lng-portal .masthead .sound-trigger.on-chart{width:82px;height:46px;top:12px;right:12px;color:#ffe2aa}
+.reader .atlas.command-map .map-instruments{
+ position:absolute;z-index:3;top:var(--deck-top);left:var(--rim);max-height:calc(100% - var(--deck-top) - var(--desk-bottom));
+ width:126px;margin:0;overflow:auto;overscroll-behavior:contain;padding:5px;scrollbar-width:thin
+}
+.reader .atlas.command-map .map-instruments:not([open]){width:100px}
+.reader .atlas.command-map .map-instruments summary{
+ display:flex;align-items:center;justify-content:space-between;color:#ffdea6;margin:0;padding:7px;list-style:none;
+ text-transform:uppercase;letter-spacing:.12em;cursor:pointer;font:600 12px/1.4 var(--lg-sans)
+}
+.reader .map-instruments summary::-webkit-details-marker{display:none}
+.reader .map-instruments summary:after{content:"+";font-size:16px}
+.reader .map-instruments[open] summary:after{content:"−"}
+.reader .atlas.command-map .map-instruments :is(.chart-bar,.overlay-tools){
+ background:transparent;display:grid;grid-template-columns:100%;gap:3px;padding:4px 0;border:0
+}
+.reader .atlas.command-map .map-instruments .overlay-tools{border-top:var(--bezel);padding-top:8px;margin-top:3px}
+.reader .atlas.command-map :is(.map-instruments,.atlas-top,.zoom) button{
+ background:#06070747;border:1px solid #fae3b431;color:#e3d7c4;font:600 13px var(--lg-sans);min-height:32px;padding:6px 9px;white-space:nowrap
+}
+.reader .atlas.command-map .map-instruments button{display:flex;justify-content:flex-start;gap:8px;padding:5px 7px;width:100%;max-width:none}
+.reader .command-map .map-instruments button svg{display:block;width:17px;height:17px}
+.reader .command-map .map-instruments .overlay-tools button:before{
+ content:"";width:8px;height:8px;margin-inline:3px;transform:rotate(45deg);border:1px solid #c7bb9d
+}
+.reader .command-map .map-instruments .overlay-tools [aria-pressed=true]:before{background:#efc679;border-color:#ffedb6}
+.reader .atlas.command-map :is(.map-instruments,.atlas-top) button[aria-pressed=true]{background:#cc9b482b;color:#ffe1a1;border-color:#f0c58370}
+.reader .atlas.command-map[data-network=regular] :is(.map-instruments,.atlas-top) button[aria-pressed=true]{background:#609dc442;border-color:#aaccdf99;color:#e4faff}
+.reader .atlas.command-map :is(.map-instruments,.atlas-top,.zoom) button:hover{background:#9f793e99;color:white}
+.reader .atlas.command-map .atlas-paper{
+ position:absolute;inset:var(--deck-top) var(--rim) var(--desk-bottom) auto;width:clamp(330px,25vw,415px);
+ margin:0;z-index:5;background:#15120feb;box-shadow:0 4px 25px #0006;scrollbar-color:#ba9255 #18110e;
+ animation:open-directory .28s ease-out
+}
+@keyframes open-directory{from{opacity:0;translate:15px 0}}
+.reader .atlas.command-map .atlas-paper :is(button,input,select,.atlas-modes a){background-color:#1b1814;color:#f8dfb5}
+.reader .atlas.command-map .atlas-paper :is(button:hover,.atlas-modes a:hover,[aria-current]){background-color:#584026}
+.reader .atlas.command-map .atlas-foot,.reader .atlas.command-map .wire-line{
+ position:absolute;bottom:var(--rim);left:var(--rim);z-index:3;min-height:44px;height:auto;padding:5px;gap:9px
+}
+.reader .atlas.command-map .atlas-foot{width:max-content}
+.reader .atlas.command-map .atlas-foot>span{display:none}
+.reader .atlas.command-map .atlas-foot .signal-link{margin:0 8px 0 4px;font:13px var(--lg-sans);color:#ffd7a3}
+.reader .atlas.command-map .atlas-foot .zoom button{font-size:18px;width:35px;height:32px}
+.reader .atlas.command-map .atlas-foot .zoom [data-reset]{font-size:13px;width:auto}
+.reader .atlas.command-map .wire-line{left:auto;right:var(--rim);width:min(50%,calc(100% - 490px));padding:5px 13px;align-items:center;font-size:13px;line-height:1.25}
+.reader .command-map .wire-line .wire-copy{color:#fff1da}
+@media(max-width:1140px){
+ .reader .atlas.command-map .atlas-top h2{display:none}
+ .reader .atlas.command-map .atlas-top{gap:7px}
+ .reader .atlas.command-map .atlas-top button{padding-inline:6px}
+ .reader .atlas.command-map .atlas-foot .signal-link{display:none}
+ .reader .atlas.command-map .wire-line{width:calc(100% - 307px)}
+}
+@media(max-width:850px){
+ .reader .atlas.command-map{--rim:7px;--deck-top:95px;--desk-bottom:108px}
+ .reader .atlas.command-map .atlas-top{
+  right:var(--rim);display:grid;grid-template-columns:auto auto 1fr;grid-template-rows:34px 32px;
+  height:80px;gap:3px 10px;padding:5px 7px
+ }
+ .reader .atlas.command-map .atlas-top [data-drawer]{justify-self:end;margin-right:73px}
+ .reader .atlas.command-map .atlas-top .frequencies{grid-column:1/-1;margin:0}
+ .reader .atlas.command-map .atlas-top .chart-clock{
+  position:absolute;top:calc(100% + 12px);right:0;width:auto;max-width:calc(100% - 94px);font:600 11px/1.25 'Courier New',monospace;
+  white-space:normal;text-align:right;box-sizing:border-box;background:var(--glass);padding:5px 8px;border:var(--bezel);transition:opacity .2s
+ }
+ .reader .command-map:not(.chart-only) .chart-clock,.reader .command-map:has(.map-instruments[open]) .chart-clock{visibility:hidden}
+ .lng-portal .masthead .sound-trigger.on-chart{top:13px;right:14px;height:34px;width:69px;box-shadow:none;backdrop-filter:none}
+ .reader .atlas.command-map .map-instruments{width:min(295px,88vw)}
+ .reader .atlas.command-map .map-instruments:not([open]){width:90px;padding:1px}
+ .reader .atlas.command-map .map-instruments :is(.chart-bar,.overlay-tools){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reader .atlas.command-map .map-instruments button{min-height:37px}
+ .reader .atlas.command-map .atlas-paper{width:min(100% - 14px,390px);bottom:var(--rim)}
+ .reader .atlas.command-map .atlas-foot{inset:auto auto calc(var(--rim) + 48px) var(--rim)}
+ .reader .atlas.command-map .wire-line{width:auto;left:var(--rim);right:var(--rim);height:44px;overflow:auto;font-size:12px}
+ .reader .atlas.command-map .map-space .hover{display:none}
+}
+@media(max-height:585px){
+ .reader .atlas.command-map{--desk-bottom:58px}
+ .reader .atlas.command-map .atlas-foot{bottom:var(--rim)}
+ .reader .atlas.command-map .wire-line{display:none}
+}

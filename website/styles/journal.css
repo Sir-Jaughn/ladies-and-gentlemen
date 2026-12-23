@@ -1,0 +1,141 @@
+/* The same cut of cloth appears on the shelf and around the open pages. */
+.journal-volume{--journal-rule:1px solid #bd955f66;--paper-rule:1px solid #93754177;color:#f1ddbb}
+.journal-volume button:not(.gold){background:#211a13;color:#f3d7ac}
+.journal-volume :is(button:not(.gold),select):hover{border-color:#f1c274;background-color:#49331e}
+.journal-volume input:not([type=checkbox],[type=color]),.journal-volume select{color:#ffeace;background:#100d0a;border:var(--journal-rule);padding:10px 12px;width:100%;min-width:0;margin:0}
+.journal-volume input[type=checkbox]{accent-color:#bd8748;width:17px;height:17px}
+.journal-volume fieldset{border:0;min-inline-size:0;padding:0;margin:0}
+.journal-status,.journal-end,.spread-navigation{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 auto 15px;font-size:14px}
+.journal-status small{margin-right:auto}
+.journal-status span{color:#e0bf89}
+.journal-volume button:disabled{opacity:.52;cursor:default}
+.journal-volume .journal-message{color:#f0d09a;font-style:italic}
+.journal-volume [role=alert]{color:#ffb697}
+.bindery{display:grid;grid-template-columns:1fr 1fr;align-items:center;border:var(--journal-rule);padding:clamp(22px,4vw,54px);gap:clamp(24px,6vw,96px);background:linear-gradient(120deg,#31221688,#0c0b09b3);box-shadow:inset 0 0 0 5px #1d1813,inset 0 0 0 6px #b48b543b}
+.bindery form{display:grid;gap:16px}
+.bindery :is(legend,label){font:17px var(--lg-roman);color:#efd9b1}
+.bindery form>label{display:grid;gap:7px;margin:0}
+.bindery h2{margin:0 0 4px;font-size:clamp(27px,3vw,41px);color:#f9e0aa}
+.bindery small{line-height:1.3}
+.bindery :is(.swatches,.trimmings,.fabric-picks){display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.bindery .trimmings{display:grid;grid-template-columns:repeat(2,1fr)}
+.bindery .trimmings label{display:flex;gap:8px;align-items:center;font:15px var(--lg-sans);margin:0;cursor:pointer}
+.bindery .swatches :is(button,input){border-radius:50%;border:1px solid #ffd6a377;min-height:35px;width:35px;height:35px;padding:0;background:var(--swatch);color:white;text-shadow:0 1px 2px #000;cursor:pointer;overflow:hidden;margin:0}
+.bindery .swatches button[aria-pressed=true]{outline:1px solid #ffd996;outline-offset:3px}
+.bindery .swatches input[type=color]{border-radius:4px;padding:0;background:#221a14}
+.bindery .fabric-picks button{flex:1 1 0;padding-inline:9px}
+.bindery .fabric-picks button[aria-pressed=true]{border-color:#e8bc79;color:#ffdfa2;background:#4a331e}
+.bindery .bar{margin:4px 0 0}
+.fabric-sample{display:grid;place-items:center;perspective:1100px}
+.fabric-sample .journal-cover{width:min(100%,390px);transform:rotateY(7deg) rotateZ(-3deg)}
+.custom-book{
+ --grain:repeating-linear-gradient(26deg,#ffe0a50d 0 1px,#2317090d 1px 3px);
+ background:linear-gradient(130deg,#fff6da14,#110a063d),var(--grain),var(--cloth);
+ box-shadow:0 18px 34px #0009,inset 0 0 0 2px #ffffff20,inset 0 0 0 4px #100a0736;position:relative;isolation:isolate
+}
+.custom-book.leather{--grain:radial-gradient(ellipse at 33% 15%,#fff7eb0f,transparent 55%),repeating-radial-gradient(ellipse at -30% 120%,#ffd49613 0 1px,transparent 2px 4px),repeating-linear-gradient(-55deg,#0001 0 1px,transparent 1px 4px)}
+.custom-book.linen{--grain:repeating-linear-gradient(90deg,#1106042b 0 1px,transparent 1px 3px),repeating-linear-gradient(#ffe1b737 0 1px,transparent 1px 3px)}
+.custom-book.velvet{--grain:linear-gradient(117deg,#0f03089c,transparent 30%,#ffe3ca44 44%,transparent 52%,#1000093d 81%),repeating-linear-gradient(110deg,#0001 0 1px,transparent 1px 2px)}
+.journal-cover{display:flex;aspect-ratio:.74;width:100%;container-type:inline-size;padding:0;border-radius:13px 5px 5px 13px;box-shadow:inset 0 0 0 3px #ffefba24,3px 4px #271d0f,4px 6px #e1c797,5px 8px #8a754d,6px 10px #f8dfa1,7px 13px var(--cloth),7px 14px 23px #05030395}
+.journal-cover:before{content:"";position:absolute;inset:0 auto 0 0;width:10%;border-radius:inherit;background:linear-gradient(90deg,#12090888,#fff8d540 24%,transparent 52%,#07050472 91%,#ffe5b84a)}
+.blind-stamp{display:flex;align-items:center;flex-direction:column;justify-content:center;text-align:center;margin:6% 7% 6% 14%;width:79%;min-width:0;border:3px double #ffd181ad;outline:1px solid #ffdfa564;outline-offset:-2cqw;padding:7cqw 6cqw;color:#ffe0a6;text-shadow:0 2px 2px #0c0705,1px 0 3px #221203;gap:8cqw;background:radial-gradient(ellipse,#0b060746,transparent)}
+.blind-stamp img{width:48%;filter:drop-shadow(1px 2px 2px #1c0e05)}
+.blind-stamp strong{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;max-width:100%;font:normal 9.2cqw/1.09 var(--lg-serif);letter-spacing:-.03em}
+.blind-stamp>span{font:600 2.8cqw var(--lg-sans);text-transform:uppercase;letter-spacing:.17em}
+.custom-book .corner-guards i{position:absolute;width:10%;max-width:47px;aspect-ratio:1;background:var(--lg-foil);clip-path:polygon(0 0,100% 0,91% 12%,64% 15%,48% 43%,21% 53%,14% 92%,0 100%);inset:0 auto auto 0;z-index:2;pointer-events:none}
+.corner-guards i:nth-child(2){left:auto;right:0;transform:rotate(90deg)}
+.corner-guards i:nth-child(3){left:auto;right:0;top:auto;bottom:0;transform:rotate(180deg)}
+.corner-guards i:nth-child(4){top:auto;bottom:0;transform:rotate(270deg)}
+.custom-book .satin{position:absolute;right:20%;bottom:-7%;height:16%;width:7%;max-width:26px;background:linear-gradient(90deg,#54150e,#af3625,#702016);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);z-index:1;pointer-events:none}
+.custom-book .book-strap{position:absolute;inset:-1px 10% 0 auto;width:4%;background:repeating-linear-gradient(#110c0b 0 2px,#32251c 2px 3px);box-shadow:2px 2px 4px #0006}
+.custom-book .book-buckle{position:absolute;background:var(--lg-foil);width:15%;height:8%;top:46%;right:-2%;box-shadow:1px 3px 4px #1f100aaa;border:1px solid #76511a;border-radius:25% 5% 5% 25%}
+.book-buckle:after{content:"";position:absolute;top:30%;height:38%;aspect-ratio:1;left:20%;border:1px solid #87561c;border-radius:50%;box-shadow:1px 1px 2px #4624048c;background:var(--lg-foil)}
+.book-case{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:30px;align-items:start;padding:32px 0;border-top:var(--journal-rule)}
+.book-case article{max-width:300px;width:100%;min-width:0;justify-self:center}
+.book-case button.volume-link:not(.gold){display:block;background:none;border:0;padding:6px 12px 20px;width:100%;transition:transform .24s}
+.book-case .volume-link:hover{transform:translateY(-5px)}
+.book-case article>div{display:flex;justify-content:space-between;align-items:center;margin-top:15px;color:#e5ccb0;font-size:14px}
+.book-case article>div button,.journal-end button{font-size:13px;min-height:34px;padding:4px 10px}
+.spread-navigation{justify-content:center;flex-wrap:nowrap;gap:8px}
+.journal-volume .spread-navigation select{width:40%;max-width:330px}
+.journal-volume fieldset.open-journal{padding:14px 16px 20px;border-radius:8px;perspective:2100px;animation:unfold-journal .54s ease-out}
+.open-journal .book-strap{right:1%;width:10px}
+.open-journal .book-buckle{width:24px;right:-8px;z-index:2}
+.open-journal .satin{bottom:-23px;right:44%;height:44px}
+.open-journal .corner-guards i{max-width:33px}
+@keyframes unfold-journal{from{opacity:.15;transform:perspective(1200px) rotateX(7deg) scale(.96)}}
+.bound-pages{display:grid;position:relative;grid-template-columns:repeat(2,minmax(0,1fr));perspective:2000px;box-shadow:0 2px #b89660,0 4px #efdcb0,0 5px #967643,0 7px #ead9b9,0 9px 8px #13090366}
+.bound-pages>section{
+ min-width:0;display:flex;flex-direction:column;gap:17px;padding:24px clamp(20px,3vw,42px) 14px;color:#3b2617;
+ background:linear-gradient(var(--seam),#2b130653,#9e754525 3%,transparent 10%,transparent 98%,#d3b68840),#f9efd4;
+ border:1px solid #97764a;overflow:hidden
+}
+.verso-page{--seam:270deg;transform-origin:right}
+.recto-page{--seam:90deg;transform-origin:left}
+.bound-pages .journal-turn{position:absolute;inset:0 auto 0 0;width:50%;z-index:1;pointer-events:none;box-shadow:0 12px 20px #36230955;backface-visibility:hidden}
+.bound-pages .journal-turn.recto-page{left:50%}
+.running-title,.page-number{text-align:center;letter-spacing:.15em;font:600 11px/1.5 var(--lg-sans);color:#7b5632;text-transform:uppercase;overflow-wrap:anywhere}
+.running-title{padding-bottom:10px;border-bottom:var(--paper-rule)}
+.page-number{margin-top:auto;padding-top:6px;font:italic 13px var(--lg-roman)}
+.journal-volume .verso-page input:not([type=checkbox],[type=color]),.journal-volume .verso-page textarea{
+ border:0;border-radius:0;outline-offset:2px;color:#372918;background:transparent;box-shadow:none;
+ margin:0;padding:0;width:100%;font:normal clamp(23px,2.3vw,34px)/1.35 var(--lg-serif)
+}
+.journal-volume .verso-page input::placeholder,.journal-volume .verso-page textarea::placeholder{color:#82705a}
+.journal-volume .verso-page textarea{
+ flex:auto;resize:none;min-height:336px;font:19px/32px var(--lg-roman);color:#192c40;scrollbar-width:thin;
+ background:repeating-linear-gradient(transparent 0 31px,#88734545 31px 32px) local
+}
+.photo-tray{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;min-height:128px}
+.photo-tray>div{position:relative;transform:rotate(-3deg);width:43%}
+.photo-tray>div:nth-child(even){transform:rotate(2deg)}
+.photo-tray .mounted:not(.gold){background:#fffaeb;border:1px solid #8a6c44;padding:5px 5px 13px;width:100%;box-shadow:1px 3px 6px #1b0d0333;cursor:zoom-in}
+.mounted img{width:100%;height:120px;object-fit:contain}
+.photo-tray .unmount:not(.gold){position:absolute;right:-5px;top:-5px;min-height:25px;width:25px;padding:0;border-radius:50%;background:#662c21;color:white}
+.photo-tray .add-image:not(.gold){background:#dbb4781f;border:1px dashed #987149;color:#683b21;min-height:98px;min-width:40%;font:italic 18px var(--lg-roman)}
+.photo-tray .add-image:only-child{width:100%;min-height:130px}
+.photo-tray .add-image:hover{background:#e6c897}
+.drawing-paper>span{color:#673c23;font:italic 20px var(--lg-roman)}
+.journal-volume .pens{gap:9px}
+.journal-volume .pens button:not(.gold){min-height:28px;padding:3px 7px;color:#653b21;background:none;font-size:13px;border-color:#997446}
+.journal-volume .pens button[aria-pressed]:not(.gold){border-radius:50%;background:var(--ink);width:28px;height:28px;padding:0;min-width:28px}
+.journal-volume .pens [aria-pressed=true]{outline:2px solid #92703f;outline-offset:2px}
+.journal-volume .pens small{color:#713720}
+.journal-volume .sketch svg{background-color:#fcf7e76e;box-shadow:inset 0 0 8px #62360b12}
+.journal-end{margin-top:32px;justify-content:space-between}
+.journal-end summary{font:18px var(--lg-roman);color:#f3cd8a;cursor:pointer}
+.journal-end details[open]{flex-basis:100%}
+.journal-end select{max-width:300px;margin-right:8px}
+.photo-view{max-width:94vw;max-height:95dvh;border:1px solid #c8a46a;background:#120e0b}
+.photo-view img{display:block;object-fit:contain;max-width:80vw;max-height:74dvh;margin-bottom:10px}
+.photo-view::backdrop{background:#050302ce}
+@media(max-width:880px){
+ .bindery{grid-template-columns:40% 1fr;gap:25px;padding:25px}
+ .bound-pages>section{padding:20px 22px;gap:12px}
+ .journal-volume .pens button span{display:none}
+}
+@media(max-width:720px){
+ .bindery{display:flex;flex-direction:column;gap:25px;padding:22px}
+ .fabric-sample{width:min(48vw,200px)}
+ .bindery form{width:100%;gap:12px}
+ .bindery .swatches{gap:8px}
+ .bindery .swatches :is(button,input){min-height:28px;width:28px;height:28px}
+ .bindery .fabric-picks button{font-size:14px;padding-inline:4px}
+ .bindery .trimmings label{font-size:13px}
+ .journal-status{gap:8px}
+ .journal-status small{flex:1 0 100%;font-size:10px}
+ .journal-status span{flex-basis:100%}
+ .journal-volume :is(.journal-status,.spread-navigation) button{font-size:13px;white-space:nowrap;padding:7px 8px;min-height:39px}
+ .journal-volume .spread-navigation select{flex:1;font-size:14px;padding-inline:5px}
+ .journal-volume fieldset.open-journal{padding:10px 11px}
+ .bound-pages{display:block}
+ .bound-pages>section{padding:16px;min-height:390px;--seam:90deg}
+ .bound-pages .recto-page{border-top:3px double #8d774c}
+ .bound-pages .journal-turn{width:100%;left:0;transform-origin:left}
+ .bound-pages .journal-turn.recto-page{left:0;transform-origin:left;top:auto}
+ .journal-volume .verso-page textarea{min-height:256px;font-size:18px}
+ .mounted img{height:88px}
+ .journal-volume .pens{gap:6px}
+ .journal-volume .pens button[aria-pressed]:not(.gold){width:25px;min-width:25px;height:25px;min-height:25px}
+ .journal-volume .pens button:not(.gold){padding-inline:4px}
+}

@@ -239,13 +239,7 @@ main[data-page="sheet"]:has(.file-desk) .heading{margin:0 auto 10px}
 .file-desk .lng-transfer{margin:34px 0 0;color:#e9d4ad;padding:0 10px}
 .file-desk .lng-transfer :is(summary,p,a){color:#e9d4ad}
 .file-desk .lng-transfer summary{font:16px var(--lg-sans)}
-.file-board .turn-layer{position:absolute;inset-inline:1px;pointer-events:none;z-index:3;overflow:clip}
-.file-board .paper-turn{position:absolute!important;inset:0}
-.file-board .paper-turn *{animation:none!important;transition:none!important}
-.file-board .paper-turn .p-temporal{background:linear-gradient(90deg,#bd925e,#fdf1d6 17%,#fff4dd 70%,#ead8b3)}
-.file-board .paper-turn .leaf-paper{height:100%;background:var(--sheet)}
-.file-board .paper-turn.held{background:var(--sheet)}
-.file-board:has(.paper-turn.held) .leaf-flow{user-select:none}
+.file-board:has(.paper-turn.held){user-select:none;-webkit-user-select:none}
 /* Separate front and lining keep the printed face from showing in reverse. */
 .file-desk .folder-motion{
  position:absolute;inset:0 0 auto;z-index:8;pointer-events:none;perspective:3200px;perspective-origin:20% 19%;

@@ -4,7 +4,7 @@ import {readNotes,withNote,inks,paper,strokePath} from '../../foundry-system/not
 import {character} from '../../foundry-system/ledger.mjs'
 
 const fresh=()=>({id:id(),title:'',body:'',lines:[]})
-function Sketch({lines,change}){
+export function Sketch({lines,change}){
  const [ink,setInk]=useState(0)
  const drag=useRef(null)
  function trace(e){

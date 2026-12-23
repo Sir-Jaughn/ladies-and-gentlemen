@@ -7,9 +7,9 @@ import {ListeningRoom} from './ListeningRoom.jsx'
 import {Mark} from './Mark.jsx'
 import {roles} from '../../foundry-system/rules.mjs'
 import {image} from '../services/database.js'
-import {artFile,Clock,pages} from '../pages/Library.jsx'
+import {artFile,pages} from '../pages/Library.jsx'
 
-const primary=['dashboard','characters','rules','compendium','map']
+const primary=['home','dashboard','characters','rules','compendium','map','journal']
 const sections=[
   ['Agent desk',['dashboard','characters','create','notebook','journal']],
   ['Field library',['rules','compendium','map','archive']],
@@ -26,7 +26,7 @@ function Directory({nav,close}){
   return <dialog className="directory-menu" aria-labelledby="directory-title" ref={dialog}
     onCancel={close} onClick={e=>{if(e.target===dialog.current||e.target.closest('a'))close()}}>
     <div>
-      <div className="menu-heading"><Clock/><h2 id="directory-title">Agency directory</h2>
+      <div className="menu-heading"><img className="monogram" width="54" src={import.meta.env.BASE_URL+'art/monogram.svg'} alt=""/><h2 id="directory-title">Agency directory</h2>
         <button type="button" aria-label="Close menu" onClick={close}><Mark name="close"/></button>
       </div>
       <div className="directory-links">
@@ -56,7 +56,7 @@ export function Masthead({page,uid,nav,menu,toggle,search}){
       document.querySelector('main')?.focus()
     }}>Skip to content</a>
     <header className="masthead">
-      <a className="brand" href="#home" aria-label="Ladies & Gentlemen home"><Clock/><span>Ladies <i>&amp;</i> Gentlemen</span></a>
+      <a className="brand" href="#home" aria-label="Ladies & Gentlemen home"><img className="monogram" src={import.meta.env.BASE_URL+'art/monogram.svg'} alt=""/><span>Ladies <i>&amp;</i> Gentlemen</span></a>
       <nav aria-label="Main">
         {primary.map(k=><a key={k} href={'#'+k} aria-current={current===k?'page':undefined}>{pages[k]}</a>)}
       </nav>

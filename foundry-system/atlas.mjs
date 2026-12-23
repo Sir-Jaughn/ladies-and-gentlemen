@@ -61,14 +61,17 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  const overlay=(id,name)=>'<button data-overlay="'+id+'" aria-pressed="true">'+name+'</button>'
  el.innerHTML=`<div class="atlas${web?' command-map':''}" data-network="agents">
  <div class="atlas-top">
- ${web?'<a class="hq-return" href="#dashboard">‹ Back to Headquarters</a>':''}
+ ${web?'<a class="hq-return" href="#dashboard" aria-label="Back to Headquarters">‹ Back</a><a class="atlas-home" href="#home">Home</a>':''}
  <h2>World Atlas</h2>
  <div class="frequencies"><button data-frequency="agents" aria-pressed="true">Agents Channel</button><button data-frequency="regular" aria-pressed="false">Regular Channel</button></div>
  <button type="button" data-drawer aria-expanded="true">Directory</button>
  </div>
  <div class="atlas-grid">
- <div class="plot">${chartBar}
+ <div class="plot">
+ ${web?'<details class="map-instruments"><summary>Layers</summary>':''}
+ ${chartBar}
  <div class="overlay-tools">${overlay('assets','Assets')+overlay('routes','Routes')+overlay('posts','Branches')+overlay('threats','Zones')+overlay('incidents','Incidents')+overlay('labels','Labels')}</div>
+ ${web?'</details>':''}
  <div class="map-space"><div class="terrain">
  <canvas class="chart-ground" aria-hidden="true" width="2400" height="1160"></canvas>
  <svg viewBox="0 0 1200 580" class="planet" aria-label="Earth with ${zoning?'zone':'branch'} locations. Select a location in the directory." role="img">
@@ -103,17 +106,26 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  </aside></div></div>`
  const get=s=>el.querySelector(s),root=get('.atlas'),paper=get('.atlas-paper')
  const svg=get('.planet'),sphere=get('.sphere'),q=get('input'),region=get('select'),list=get('.branchlist'),hover=get('.hover'),highlight=get('.highlight')
+ const viewport=get('.map-space'),instruments=get('.map-instruments')
+ if(web){
+  get('.atlas-top h2').after(get('.chart-clock'))
+  instruments.open=matchMedia('(min-width: 860px) and (min-height: 660px)').matches
+  instruments.ontoggle=()=>{if(instruments.open&&narrow())drawer(false)}
+  // Keep the readout in the visible viewport even when the chart overfills it.
+  viewport.append(hover)
+ }
  const chart=livingChart(el,()=>{if(!zoning&&q.value)searchExtras(fold(q.value))},timeZone)
  const shown=i=>get('[data-layer="'+i+'"]').checked
  const sound=detail=>window.dispatchEvent(new CustomEvent('lng-sound',{detail}))
  const narrow=()=>matchMedia('(max-width:850px)').matches
  function drawer(open){
+  if(web&&narrow()&&open)instruments.open=false
   root.classList.toggle('chart-only',!open)
   get('[data-drawer]').setAttribute('aria-expanded',String(open))
   get('[data-drawer]').textContent=open?'Hide panel':'Directory'
  }
  get('[data-drawer]').onclick=()=>drawer(root.classList.contains('chart-only'))
- drawer(!(web&&narrow()&&!code))
+ drawer(!web||!!code)
  function overlays(){
   const view=layouts[network]
   for(const button of el.querySelectorAll('[data-overlay]')){
@@ -195,7 +207,11 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  zoom=limit(zoom,1,64)
  get('[data-magnification]').textContent=+zoom.toFixed(1)+'×'
  svg.dataset.zoom=String(zoom)
- cx=limit(cx,600/zoom,1200-600/zoom);cy=limit(cy,290/zoom,580-290/zoom)
+ // Cover preserves the 1200 × 580 projection. Clamp to the visible
+ // fraction, so even at 1× a portrait viewport can pan across the Earth.
+ const halfX=600/zoom*(web?Math.min(1,viewport.clientWidth/(svg.clientWidth||1)):1)
+ const halfY=290/zoom*(web?Math.min(1,viewport.clientHeight/(svg.clientHeight||1)):1)
+ cx=limit(cx,halfX,1200-halfX);cy=limit(cy,halfY,580-halfY)
  sphere.setAttribute('transform','translate(600,290) scale('+zoom+') translate('+(-cx)+','+(-cy)+')')
  chart.view(zoom,cx,cy,network==='agents'&&matched.includes(active)&&!town&&!signal?active:null,network==='agents'?town||signal:null)
  sphere.querySelectorAll('.marker').forEach(t=>t.setAttribute('transform','scale('+1/zoom+')'))
@@ -379,6 +395,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  if((signal||startZone||byCode[code])&&web)inspect()
  const resize=new ResizeObserver(()=>camera())
  resize.observe(svg)
+ if(web)resize.observe(viewport)
  return ()=>{resize.disconnect();chart.dispose();cancelAnimationFrame(frame)}
 }
 

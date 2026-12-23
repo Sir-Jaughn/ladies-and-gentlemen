@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 168" role="img" aria-label="L and G">
+ <defs>
+  <linearGradient id="foil" x2=".23" y2="1">
+   <stop stop-color="#8c581e"/><stop offset=".18" stop-color="#ffe8ac"/><stop offset=".27" stop-color="#bd792d"/>
+   <stop offset=".45" stop-color="#f5c573"/><stop offset=".6" stop-color="#fff0b9"/><stop offset=".76" stop-color="#b97930"/><stop offset="1" stop-color="#f6d48c"/>
+  </linearGradient>
+  <g id="finial" fill="none" stroke="url(#foil)" stroke-width="2.1" stroke-linecap="round">
+   <path d="M9 31H66C77 31 76 21 70 21S61 31 74 37C84 41 92 33 96 31C87 30 88 21 80 20Q91 17 96 31Q101 17 112 20C104 21 105 30 96 31C100 33 108 41 118 37C131 31 128 21 122 21S115 31 126 31H183"/>
+   <path d="M96 3Q90 12 96 18Q102 12 96 3M8 28L4 31L8 34L12 31ZM184 28L188 31L184 34L180 31Z" fill="#ffe1a1"/>
+  </g>
+ </defs>
+ <use href="#finial"/><use href="#finial" transform="translate(192 168) rotate(180)"/>
+ <g fill="url(#foil)" stroke="#ffe3a5" stroke-width=".7">
+  <path d="M15 60C9 43 37 44 61 47L60 50Q46 49 46 60V108Q64 110 72 91H75L70 116C40 109 16 124 9 111Q6 102 18 102Q12 114 31 109V54C20 49 13 53 21 59Z"/>
+  <path d="M175 49L177 70H174C165 38 134 43 134 81S158 117 163 107V93Q163 87 152 87V84H186V87Q177 87 177 95V110C147 124 118 115 118 81C118 53 144 37 168 49Q171 51 173 47Z"/>
+ </g>
+ <text fill="url(#foil)" x="91" y="103" font-family="Georgia,serif" font-style="italic" font-size="53" text-anchor="middle">&amp;</text>
+</svg>

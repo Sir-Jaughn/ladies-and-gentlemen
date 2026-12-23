@@ -255,10 +255,35 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const marks=getPref('marks',[]),finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
  let paper=getPref('light',true),size=getPref('size',18),savedOnly=false
  const first=n===0&&page===0
+ const cover=el.querySelector('.closed-manual')
+ if(!route[1]){
+  const resumeLink=(resume||last)&&reading[resume]?jump(resume,'Resume · '+esc(resume?reading[resume][0]:'First steps'),last):''
+  el.innerHTML=`<div class="closed-manual${old?' closing-manual':''}">
+    <a href="#rules/0" aria-label="Open rulebook" class="manual-cover">
+     <span class="cover-frame">
+      <span class="edition">Blackwood　 ◆　 1932</span>
+      <img alt="L&amp;G" src="${web?'art/':'assets/'}monogram.svg"/>
+      <span class="manual-name">Ladies &amp;<br>Gentlemen</span>
+      <span class="manual-subtitle">Official Agent Field Manual</span>
+      <span class="open-book">Open rulebook　›</span>
+     </span>
+    </a>${resumeLink}
+   </div>`
+  const open=get('.manual-cover')
+  const keys=e=>{
+   if(e.key==='ArrowRight'&&!e.defaultPrevented&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,[contenteditable]')){
+    e.preventDefault()
+    open.click()
+   }
+  }
+  document.addEventListener('keydown',keys)
+  clearKeys=()=>document.removeEventListener('keydown',keys)
+  if(old)window.scrollTo(0,0)
+  return leaveBook
+ }
  const position=old?window.scrollY:null
  const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span class="fl-gesture">Drag left to begin</span>'
  const next=page+1<spreads.length?jump(n,first?'Begin　›':'Turn page　›',page+1):n===24?jump(0,'Start again　›'):jump(n+1,'Next chapter　›')
- const resumeLink=(resume||last)&&!route[1]&&reading[resume]?jump(resume,'Resume · '+num(resume),last):''
  function leaf(side,n,page){
   const spread=volume[n][page],data=spread[side],hasLab=spread[1]?.lab!=null
   const first=n===0&&page===0,title=reading[n][0],offset=starts[n]+page
@@ -302,12 +327,26 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  el.innerHTML='<div class="fl-desk">'+
   '<div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+
   '<button data-mark></button><button data-saved></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
-  '<div class="fl-nav"><a href="#rules">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div>'+
+  '<div class="fl-nav"><a href="#rules">Cover</a><a href="#rules/0">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div>'+
   '<div class="read-columns"><nav aria-label="Chapters" class="contents" hidden></nav>'+
   '<article class="fl-binding" aria-label="'+esc(title)+'"><div class="fl-book" data-number="'+offset+'">'+leaf(0,n,page)+leaf(1,n,page)+'</div></article></div>'+
-  '<div class="fl-bottom">'+(resumeLink?'<span class="fl-gesture">'+resumeLink+'</span>':prev)+'<div><span aria-live="polite">'+esc(first?'Rulebook':title)+'　·　'+(page+1)+' / '+spreads.length+'</span><div class="fl-status"><span data-progress></span>'+(n?'<button data-complete></button>':'')+'</div></div>'+next+'</div></div>'
+  '<div class="fl-bottom">'+prev+'<div><span aria-live="polite">'+esc(first?'Rulebook':title)+'　·　'+(page+1)+' / '+spreads.length+'</span><div class="fl-status"><span data-progress></span>'+(n?'<button data-complete></button>':'')+'</div></div>'+next+'</div></div>'
  const desk=get('.fl-desk'),book=get('.fl-book'),toc=get('.contents'),q=get('input[type=search]')
- get('.fl-nav a[href="#rules'+(n?'/'+n:'')+'"]')?.setAttribute('aria-current','page')
+ get('.fl-nav a[href="#rules/'+n+'"]')?.setAttribute('aria-current','page')
+ if(cover){
+  window.dispatchEvent(new CustomEvent('lng-sound',{detail:'folder'}))
+  const face=cover.querySelector('.manual-cover')
+  face.inert=true
+  face.removeAttribute('href')
+  face.setAttribute('aria-hidden','true')
+  const desk=get('.fl-desk')
+  desk.classList.add('unbinding')
+  desk.append(face)
+  const remove=()=>{face.remove();desk.classList.remove('unbinding')}
+  face.addEventListener('animationend',remove,{once:true})
+  setTimeout(remove,850)
+  window.scrollTo(0,0)
+ }
  if(spreads[page][1]?.lab!=null)runLab(get('.fl-right .fl-body'),n,route[2],practice)
  if(route[1]){put('progress',n);put('leaf',page)}
  function open(yes){
@@ -361,6 +400,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!toc.hidden||document.querySelector('dialog[open]')||e.target.closest('input,select,textarea,[contenteditable]'))return
   const a=e.key==='ArrowLeft'?get('.fl-bottom>a:first-child'):e.key==='ArrowRight'?get('.fl-bottom>a:last-child'):null
   if(a){e.preventDefault();a.click()}
+  else if(first&&e.key==='ArrowLeft')location.hash='rules'
  }
  document.addEventListener('keydown',key)
  menu()

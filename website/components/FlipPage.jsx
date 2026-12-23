@@ -1,5 +1,4 @@
 import React,{forwardRef,useEffect,useImperativeHandle,useLayoutEffect,useRef,useState} from 'react'
-import $ from '../../foundry-system/vendor/turn.mjs'
 
 // Curl a disposable print of the current sheet. The live page underneath
 // retains its focus, field values and pointer handlers during the turn.
@@ -14,65 +13,86 @@ function printLeaf(leaf){
  return copy
 }
 
-// Only the loose paper moves. The transparent destination exposes the real
-// next page, so its controls, drawings and computed column widths stay live.
-function curl(slot,leaf,reverse,fromTop){
- const book=document.createElement('div')
- const {width,height,top,bottom}=leaf.getBoundingClientRect()
+// The left side is an inert reading copy. Record only the visible column,
+// never hidden fields, the rest of the skill list or duplicate form controls.
+function impression(paper,tab,index){
+ const frame=paper.querySelector('.leaf-window').getBoundingClientRect()
+ const rows=[],flow=paper.querySelector('.leaf-flow')
+ const visible=node=>Array.from(node.getClientRects()).some(r=>
+  r.width&&r.height&&r.right>frame.left+2&&r.left<frame.right-2&&r.bottom>frame.top&&r.top<frame.bottom)
+ for(const node of flow.querySelectorAll('h3,h4,.skill,.pair,.view-value,.calculated>div,label,p,li,summary,.inventory-plate,article>h5')){
+  if(!visible(node)||node.parentElement.closest('.skill,.pair,.view-value,.calculated>div,label,.inventory-plate'))continue
+  const control=node.querySelector('input:not([type=hidden]),textarea,select')
+  let title=node.innerText.trim().split('\n')[0],value=''
+  if(node.matches('.skill,.pair'))title=node.querySelector('summary')?.innerText||title
+  if(control){
+   value=control.tagName==='SELECT'?control.selectedOptions[0]?.textContent:control.type==='checkbox'?(control.checked?'Yes':'No'):control.value
+  }else value=node.querySelector('output,strong')?.innerText||''
+  if(!title)continue
+  if(value&&title.endsWith(value))title=title.slice(0,-value.length).trim()
+  rows.push({title:title.slice(0,110),value:value?.slice(0,90),header:node.matches('h3,h4')})
+ }
+ return {tab,index,rows}
+}
+
+// A leaf has two separate faces hinged at the rings. On a backwards turn
+// the old print stays underneath until the incoming live column lands.
+function curl(slot,leaf,reverse){
+ const turn=document.createElement('div'),back=document.createElement('div')
+ const {width,height}=leaf.getBoundingClientRect()
  slot.style.top=leaf.offsetTop+'px'
  slot.style.height=height+'px'
- // Turn.js measures the content box. Keep the page margins inside a
- // padding-free wrapper so the fold starts inside its true bottom corner.
- const before=document.createElement('div'),next=document.createElement('div')
- // Keep the columns at their measured size even while turn.js moves
- // the copy between its temporary wrappers.
- const copy=printLeaf(leaf)
- copy.style.width=width+'px'
- copy.style.height=height+'px'
- before.append(copy)
- book.className='paper-turn held'
- book.append(...(reverse?[next,before]:[before,next]))
- slot.append(book)
- const upper=fromTop??(bottom-innerHeight>Math.max(0,-top))
- const corner=(upper?'t':'b')+(reverse?'l':'r')
- const source=reverse?2:1,turn=$(book),moving=$(before)
- const duration=document.documentElement.dataset.motion==='quiet'?1:540
- let timeout,closed=false
+ const print=()=>{const page=printLeaf(leaf);page.style.width=width+'px';page.style.height=height+'px';return page}
+ const original=print()
+ const facing=slot.parentElement.querySelector('.previous-leaf .copied-lines')
+ turn.className='paper-turn held'
+ turn.dataset.direction=reverse?'previous':'next'
+ back.className='leaf-verso'
+ const front=document.createElement('div')
+ front.className='leaf-recto'
+ if(reverse){
+  original.classList.add('leaf-under')
+  slot.append(original)
+  if(facing){
+   back.append(facing.cloneNode(true))
+   front.append(facing.cloneNode(true))
+  }
+ }else{
+  front.append(original)
+  back.append(original.cloneNode(true))
+ }
+ turn.append(front,back)
+ slot.append(turn)
+ let animation,closed=false,progress=0
+ const pose=p=>'perspective('+Math.max(width*3,1800)+'px) rotateY('+(-180*p)+'deg)'
+ const place=p=>{turn.style.transform=pose(p)}
+ place(reverse?1:0)
  function close(){
   if(closed)return
   closed=true
-  clearTimeout(timeout)
-  moving.animatef(false)
+  animation?.cancel()
+  original.remove()
   turn.remove()
  }
  function peel(distance){
-  const x=Math.min(width*.86,distance)
-  const y=Math.min(height*.34,3+x*.32)
-  moving.flip('peel',corner,reverse?x:width-x,upper?y:height-y,false)
+  // Even a short backwards pull needs to expose the incoming face.
+  progress=Math.min(.94,(distance/width)**.58)
+  place(reverse?1-progress:progress)
  }
  function release(commit){
   if(closed)return
-  if(commit)book.classList.remove('held')
-  timeout=setTimeout(close,duration+180)
-  if(commit)moving.flip('turnPage',corner)
-  else moving.flip('hideFoldedPage',true)
+  turn.classList.remove('held')
+  // The new tab may have been installed by React only this frame.
+  if(reverse&&commit)front.replaceChildren(print())
+  const start=reverse?1-progress:progress,end=reverse===commit?0:1
+  if(!turn.animate||document.documentElement.dataset.motion==='quiet'){close();return}
+  animation=turn.animate([start,(start+end)/2,end].map((p,i)=>({
+   transform:pose(p),
+   boxShadow:'0 8px '+(i===1?38:5)+'px #32160333'
+  })),{duration:commit?Math.max(230,570*(1-progress)):240,easing:'cubic-bezier(.32,.08,.26,1)',fill:'forwards'})
+  animation.onfinish=close
  }
- try{
-  turn.turn({width,height,page:source,display:'single',acceleration:true,gradients:true,elevation:3,duration})
-  moving.one('end',()=>queueMicrotask(close))
-  peel(3)
-  return {peel,release,close,reverse}
- }catch{
-  close()
-  // A browser without the curl effect can still navigate the sheet.
-  let fallback
-  return {reverse,peel(){},close(){fallback?.cancel()},release(commit){
-   if(commit)fallback=leaf.animate([
-    {transformOrigin:reverse?'right':'left',transform:'perspective(1400px) rotateY('+(reverse?-64:64)+'deg)',filter:'brightness(.83)'},
-    {transformOrigin:reverse?'right':'left',transform:'none',filter:'brightness(1)'}
-   ],{duration,easing:'ease-out'})
-  }}
- }
+ return {reverse,peel,release,close}
 }
 
 // CSS columns lay the content out once in page-sized fragments. Only the
@@ -87,7 +107,11 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
  const request=useRef(null),cancel=useRef(null)
  const [{index,count},setPage]=useState({index:0,count:1})
  const current=useRef({index:0,count:1})
+ const [turned,stack]=useState([])
  const section=tabs.indexOf(tab)
+ const order=t=>tabs.indexOf(t)
+ const facing=turned.findLast(p=>order(p.tab)<section||p.tab===tab&&p.index<index)
+ const preceding=facing?.tab||(index?tab:tabs[section-1])
  function go(target,page=0,held){
   if(!target)return
   // If another section was queued in this event, selecting the still
@@ -101,6 +125,11 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   if(!held)cancel.current?.()
   window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
   const reverse=target===tab?page<current.current.index:tabs.indexOf(target)<section
+  const source=reverse?null:impression(paper.current,tab,current.current.index)
+  stack(list=>{
+   const kept=list.filter(p=>order(p.tab)<order(target)||p.tab===target&&p.index<page)
+   return reverse?kept:[...kept.filter(p=>p.tab!==tab||p.index!==source.index),source].slice(-60)
+  })
   const fold=held||curl(slot.current,paper.current,reverse)
   cancel.current=fold.close
   request.current={page,fold}
@@ -187,9 +216,9 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
  function start(e){
   swiped.current=false
   if(e.button!==0||!e.isPrimary||e.target.closest('input,textarea,select,label,svg,[contenteditable]'))return
-  if(e.target.closest('button,a')&&(e.pointerType==='mouse'||!paper.current.contains(e.target)))return
-  const box=paper.current.getBoundingClientRect()
-  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,upper:e.clientY<box.top+box.height/2}
+  const across=!!e.target.closest('.previous-leaf')
+  if(!across&&e.target.closest('button,a')&&(e.pointerType==='mouse'||!paper.current.contains(e.target)))return
+  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,across}
  }
  function drag(e){
   const point=touch.current
@@ -197,14 +226,17 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   const dx=e.clientX-point.x,dy=e.clientY-point.y
   if(!point.fold){
    if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){touch.current=null;return}
+   if(point.across&&dx<0)return
    if(Math.abs(dx)<10||Math.abs(dx)<1.5*Math.abs(dy))return
    const {index,count}=current.current
    if(dx>0?!index&&!section:index===count-1&&section===tabs.length-1)return
    e.currentTarget.setPointerCapture(e.pointerId)
-   point.fold=curl(slot.current,paper.current,dx>0,point.upper)
+   point.fold=curl(slot.current,paper.current,dx>0)
    cancel.current=point.fold.close
   }
   swiped.current=true
+  const selection=window.getSelection()
+  if(selection?.anchorNode&&slot.current.parentElement.contains(selection.anchorNode))selection.removeAllRanges()
   point.fold.peel(Math.max(3,dx*(point.fold.reverse?1:-1)))
  }
  function stop(e){
@@ -215,8 +247,14 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   if(e.type==='pointerup'&&Math.abs(dx)>Math.min(52,paper.current.clientWidth*.14)&&
     Math.abs(dx)>1.35*Math.abs(e.clientY-point.y)&&(!point.fold||point.fold.reverse===(dx>0))){
    swiped.current=true
-   move(dx<0?1:-1,point.fold)
+   if(point.across&&dx>0&&facing)go(facing.tab,facing.index,point.fold)
+   else if(!point.across||dx>0)move(dx<0?1:-1,point.fold)
   }else point.fold?.release(false)
+ }
+ const gestures={
+  onPointerDownCapture:()=>cancel.current?.(),onPointerDown:start,onPointerMove:drag,onPointerUp:stop,onPointerCancel:stop,
+  onLostPointerCapture:e=>{if(e.target===e.currentTarget)stop(e)},
+  onClickCapture:e=>{if(swiped.current&&e.detail){e.preventDefault();e.stopPropagation();swiped.current=false}}
  }
  const controls=<nav className="leaf-controls" aria-label="Dossier pages">
   {shortcuts}
@@ -234,8 +272,17 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   {reference}
  </nav>
  return <>
-  <div className="file-leaf" onPointerDownCapture={()=>cancel.current?.()} onPointerDown={start} onPointerMove={drag} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={e=>{if(e.target===e.currentTarget)stop(e)}}
-    onClickCapture={e=>{if(swiped.current&&e.detail){e.preventDefault();e.stopPropagation();swiped.current=false}}}>
+  <aside className="inside-cover" aria-label="Turned pages" {...gestures}>
+   <div className="file-pocket" aria-hidden="true"/>
+   {preceding&&<button className="previous-leaf" aria-label="Turn back from the rings" onClick={()=>facing?go(facing.tab,facing.index):move(-1)}>
+    <span className="leaf-register">Ladies &amp; Gentlemen　/　File copy</span>
+    <strong>{preceding}</strong>
+    <span className="copied-lines">{facing?.rows.map(({title,value,header},i)=>
+     <span key={i} className={header?'copy-heading':''}><span>{title}</span><b>{value}</b></span>)}</span>
+    <span className="copy-foot">{facing?number(facing.index+1):index?number(index):'◆'}　·　Turn back　›</span>
+   </button>}
+  </aside>
+  <div className="file-leaf" {...gestures}>
    {head}
    <div ref={paper} className="leaf-paper">
     {tools}

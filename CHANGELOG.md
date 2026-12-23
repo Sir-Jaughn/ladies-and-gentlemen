@@ -1,5 +1,13 @@
 # Version history
 
+## 0.17.0 · The bookbindery · 23 December 2026
+
+- Turn pages around the rings of an open dossier. Click the facing page or Previous to bring it back across the binding.
+- Open the Field Manual from a gold-stamped cover. Direct chapter links, bookmarks and reading progress still work.
+- Return Home from the main navigation or Atlas. The chart now fills the screen with movable views and collapsible layer controls.
+- Customize a journal with leather, linen or velvet and optional fittings. Keep several spreads of text, photographs and sketches. Save locally as a guest, or privately or with a campaign when signed in.
+- Copy text and drawings to a character's Notes. Photos stay in the journal. Account journals use the existing 50,000-character limit per volume, including compressed photos and ink.
+
 ## 0.16.0 · The night desk · 23 December 2026
 
 - Keep the creator on a fixed clipboard, transfer points within the existing pool and inspect a stamped service record before filing.

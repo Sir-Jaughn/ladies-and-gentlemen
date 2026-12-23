@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Official Agent Field Manual · 0.16.0
+Official Agent Field Manual · 0.17.0
 
 ## 0. Start Here · Your first ten minutes
 
