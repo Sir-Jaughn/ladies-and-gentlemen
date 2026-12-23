@@ -25,6 +25,11 @@ const base='/ladies-and-gentlemen/'
 const types={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.html':'text/html'}
 function exercise(){
  const q=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s))
+ // The host may disable animations. Exercise both motion preferences in
+ // this disposable frame without changing what the release does for users.
+ const deviceMedia=window.matchMedia.bind(window)
+ let reduced=false
+ window.matchMedia=query=>deviceMedia(/prefers-reduced-motion:\s*reduce/.test(query)?(reduced?'all':'not all'):query)
  const original=window.fetch.bind(window)
  window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
   Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
@@ -233,10 +238,13 @@ function exercise(){
    await wait(()=>q('.dossier[data-phase=gathering] .inside-file')?.inert&&!q('.folder-motion'),'Gather before closing')
    await wait(()=>q('.dossier[data-phase=closing] .folder-hinge')&&!q('.file-print,.paper-turn'),'Close over settled stack')
    await wait(()=>q('.agent-file .file-cover'),'Close folder')
+   reduced=true
    q('.file-cover').click()
    await wait(()=>q('.dossier.view-mode[data-phase=open]')&&button('Notes'),'Reopen folder')
    button('Notes').click()
    await wait(()=>q('.file-board>.file-leaf .note-commands'),'Notebook page')
+   check(!q('.folder-motion,.paper-turn')&&!q('.inside-file').inert,'Reduced motion opens a usable file and changes pages without a curl')
+   reduced=false
    button('New note').click()
    await wait(()=>q('.file-board>.file-leaf .writing svg'),'Sketch on the sheet')
    const frame=q('.file-board>.file-leaf .leaf-window').getBoundingClientRect()
@@ -317,8 +325,7 @@ function exercise(){
    check(all('.contrast-table thead th').length===3,'Side-by-side comparison')
    fits('Comparison')
    // Exercise a reduced-motion device as well as the regular desktop setting.
-   const media=window.matchMedia
-   if(innerWidth<800)window.matchMedia=query=>media.call(window,query==='(prefers-reduced-motion: reduce)'?'all':query)
+   reduced=innerWidth<800
    localStorage.setItem('lng4-pageAnimation','false')
    await route('rules','.closed-manual .manual-cover')
    await wait(()=>q('.manual-cover img').naturalWidth>0,'Golden monogram')
@@ -356,7 +363,7 @@ function exercise(){
    fixedSize()
    q('[data-font="-1"]').click()
    await turn('first','.fl-index')
-   window.matchMedia=media
+   window.matchMedia=deviceMedia
    {
     const book=q('.fl-book'),{right,bottom}=book.getBoundingClientRect()
     const before=location.hash,y=scrollY
