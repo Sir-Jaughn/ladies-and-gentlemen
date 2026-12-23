@@ -81,7 +81,7 @@ export function bindDossier(root,state,select,{curl,paperPoint,printLeaf,quiet})
  const controller=new AbortController(),{signal}=controller
  const on=(node,type,fn,capture=false)=>node.addEventListener(type,fn,{signal,capture})
  const pages=new Map(),template=board.querySelector('template').content.firstElementChild
- let book,focus,compact,fold,drag,peek,busy=false,frame,coverTimer,resizeTimer
+ let book,focus,compact,fold,drag,peek,busy=false,frame,coverTimer,resizeTimer,opening=false
  const adjacent=d=>neighbor(book,focus,d,compact)
  const visible=()=>reader.dataset.phase==='open'
  const page=face=>pages.get(face.number)
@@ -247,7 +247,18 @@ export function bindDossier(root,state,select,{curl,paperPoint,printLeaf,quiet})
   advance()
  }
  function swing(open,then){
-  if(busy)return
+  if(busy||opening)return
+  const portraits=open?[...page(book.pages[0]).querySelectorAll('img')].filter(img=>!img.complete):[]
+  if(portraits.length){
+   opening=true
+   cover.disabled=true
+   Promise.allSettled(portraits.map(img=>img.decode())).then(()=>{
+    if(signal.aborted)return
+    opening=false
+    swing(open,then)
+   })
+   return
+  }
   discard()
   clearTimeout(coverTimer)
   reader.dataset.phase=open?'opening':'closing'
