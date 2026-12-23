@@ -11,8 +11,6 @@
  @keyframes clock-hand{to{transform:rotate(360deg)}}@keyframes inn-air{from{transform:translateX(-12%)}to{transform:translateX(15%)}}@keyframes lamp{0%,63%{opacity:.3}32%,100%{opacity:.83}}
  .file-strip,.sheet-message,.chapter-advance,.marked-list{display:flex;align-items:center;gap:14px}
  .file-strip>div,.file-name,.member select{min-width:0}
- .register-shelf{row-gap:50px;margin-top:46px}
- .folder-tab{position:absolute;left:-1px;top:-24px;color:#23180b;background:var(--lg-button);padding:5px 28px 5px 17px;clip-path:polygon(0 0,90% 0,100% 100%,0 100%);font:12px/14px 'Courier New',monospace;letter-spacing:.06em}
  .branch-seal,.file-cover span.branch-seal{font:bold 15px var(--lg-roman);border:3px double currentColor;display:grid;place-items:center;aspect-ratio:1;min-width:43px;border-radius:50%;transform:rotate(-9deg);color:#833828;outline:1px dotted currentColor;outline-offset:2px}
  .member{margin:19px 0 12px}.member h3{margin:3px 0;overflow-wrap:anywhere}.member .bar{flex-wrap:nowrap}.member .bar button{flex:none}
  .sheet-message{max-width:1150px;margin:8px 0 18px;padding:7px 14px;background:#402018;border-left:3px solid #faab80;font-size:15px;overflow-wrap:anywhere}

@@ -5,20 +5,34 @@
 .folder-cover .record-photo img,.register .file-cover>img{filter:grayscale(1) contrast(1.09)}
 .record-photo img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%}
 /* Portrait personnel folders rest on the shelf in front of their paper stack. */
-.register .register-shelf{grid-template-columns:repeat(auto-fill,minmax(min(258px,100%),1fr));gap:54px 25px;align-items:start}
+.register-shelf,.file-board{--file-tab-width:26px}
+.register .register-shelf{
+ grid-template-columns:repeat(auto-fill,minmax(min(246px,100%),1fr));align-items:start;
+ margin-top:28px;padding-right:var(--file-tab-width);gap:36px calc(20px + var(--file-tab-width))
+}
 .register .agent-file{
  display:grid;grid-template-rows:minmax(0,1fr) auto;container-type:inline-size;
  width:min(100%,334px);aspect-ratio:.76;border-radius:2px 11px 7px 3px;
  box-shadow:0 -3px 0 -1px #fff7e3,0 -6px 0 -2px #967545,0 -9px 0 -3px #eed6a4,0 14px 24px #0007
 }
 .register .agent-file,.folder-cover{background:linear-gradient(90deg,#94552055,transparent 2%,#81461930 3%,#fff1c579 3.5%,transparent 5%),linear-gradient(104deg,#63432124,transparent 24%,#fff3cf38 60%,#86521622),repeating-linear-gradient(18deg,#8a4a1906 0 1px,transparent 1px 4px),#e7ca8e}
-.register .folder-tab{top:-29px;background:#e7ca8e;color:#432719;letter-spacing:.07em;padding-inline:14px 27px}
+/* The visible label and the cover's transparent button share the same cut edge. */
+.folder-tab,.unseal-folder:before{
+ position:absolute;left:100%;top:8%;width:var(--file-tab-width);height:188px;
+ clip-path:polygon(0 0,100% 14px,100% calc(100% - 14px),0 100%)
+}
+.folder-tab{
+ display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:sideways;
+ white-space:nowrap;font:600 12px/1 'Courier New',monospace;letter-spacing:.07em;color:#503018;
+ background:linear-gradient(90deg,#bc9359,#e7ca8e 15%,#f2daa4 85%,#d6ad6b);
+ box-shadow:inset -1px 0 #98764d,inset -3px 0 #fff0ca80
+}
 @media(prefers-reduced-motion:no-preference){
  .register .agent-file{transition:transform .24s}
  .register .agent-file:has(.file-cover:is(:hover,:focus-visible)){transform:translateY(-5px) rotate(-.55deg)}
 }
 .register .agent-file .file-cover{
- position:relative;display:flex;flex-direction:column;justify-content:space-between;
+ position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:visible;
  min-height:0;align-items:center;gap:6px;padding:6.5cqi 6.5cqi 3.5cqi 8cqi;text-align:center
 }
 .register .shelf-brand,.cover-monogram{
@@ -251,7 +265,6 @@
  padding:clamp(19px,4vw,54px)
 }
 .folder-cover:before{content:"";position:absolute;inset:0 0 0 0;background:linear-gradient(90deg,#77532977,transparent 1.5%,#a9794166 2%,#fff4c866 2.4%,transparent 3%)}
-.folder-cover .folder-tab{top:-27px;font-size:14px;background:#e6ca8e;color:#4b321e;padding-block:8px}
 .cover-index,.cover-sign{display:flex;align-items:center;gap:5%;justify-content:space-between;position:relative}
 .cover-index>div:last-child{flex:1;min-width:0}
 .folder-cover .cover-index small{font:600 clamp(10px,1vw,16px) var(--lg-sans);color:#873321;text-transform:uppercase;letter-spacing:.12em}
@@ -278,7 +291,6 @@
 }
 @media(max-width:720px){
  .application,.stationery.notebook{margin:34px 9px;padding:44px 14px 20px;box-shadow:0 0 0 8px #936d44,0 0 0 10px #49311f,0 8px 24px #120b0577;max-width:calc(100% - 18px);border-left-width:1px}
- .folder-cover .folder-tab{top:-23px;padding:5px 24px 5px 14px;font-size:12px}
  .folder-cover .record-photo{width:29%;padding:3px}
  .cover-index strong{font-size:26px}
  .cover-sign b{letter-spacing:0}

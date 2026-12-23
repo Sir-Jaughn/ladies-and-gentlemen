@@ -1,5 +1,9 @@
 # Version history
 
+## Website 0.20.1 · Dossier tabs · 23 December 2026
+
+- File numbers run down the right edge of each portrait folder. Click the tab on the shelf to select a dossier, then click the tab on its closed cover to open it.
+
 ## Website 0.20.0 · My Dossiers · 23 December 2026
 
 - Saved dossiers stand upright on the shelf. Selecting one places the closed folder on the desk. Click the cover to open it.

@@ -231,17 +231,26 @@ function exercise(){
    button('Close card').click()
    await route('characters','.agent-file .file-cover')
    check(getComputedStyle(q('.file-cover img')).filter.includes('grayscale'),'Monochrome file cover')
+   const sideTab=(folder,button)=>{
+    const el=q(folder+' .folder-tab'),tab=el.getBoundingClientRect(),face=q(folder).getBoundingClientRect()
+    check(Math.abs(tab.left-face.right)<2&&tab.top>face.top&&tab.bottom<face.bottom&&tab.right<=innerWidth,'File tab fits the right edge of '+folder)
+    check(getComputedStyle(el).writingMode==='vertical-rl'&&el.scrollHeight<=el.clientHeight,'Vertical file number fits on '+folder)
+    const hit=document.elementFromPoint(tab.left+tab.width/2,tab.top+tab.height/2)
+    check(hit?.closest(button)===q(button),'Clickable file tab on '+folder)
+    return {tab,hit}
+   }
    const chooseFolder=async()=>{
+    q('.agent-file').scrollIntoView({block:'center',behavior:'instant'})
     const tile=q('.agent-file').getBoundingClientRect()
     check(tile.height>tile.width,'Register files are upright')
-    q('.file-cover').click()
+    sideTab('.agent-file','.file-cover').hit.click()
     await wait(()=>q('.dossier[data-phase=closed] .unseal-folder'),'Select a closed dossier')
     const cover=q('.folder-cover').getBoundingClientRect(),desk=q('.file-desk').getBoundingClientRect()
-    // The layout reserves a scrollbar gutter even when Chromium hides the scrollbar.
-    check(cover.height>cover.width&&Math.abs(cover.x+cover.width/2-(desk.x+desk.width/2))<2,'Closed portrait cover is centered on the desk')
+    const {tab,hit}=sideTab('.folder-cover','.unseal-folder')
+    check(cover.height>cover.width&&Math.abs((cover.left+tab.right)/2-(desk.x+desk.width/2))<2,'Closed cover and side tab are centered together')
     check(getComputedStyle(q('.file-leaf')).visibility==='hidden'&&getComputedStyle(q('.binder-tools')).visibility==='hidden','No contents or sheet controls under a closed cover')
     check(!q('.folder-hinge').getAnimations().some(a=>a.playState==='running'),'No automatic opening')
-    q('.unseal-folder').click()
+    hit.click()
    }
    await chooseFolder()
    await wait(()=>q('.folder-hinge')?.getAnimations().length,'Click the closed cover to open')

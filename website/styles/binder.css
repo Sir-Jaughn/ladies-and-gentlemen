@@ -145,7 +145,7 @@
  .file-desk .folder-motion{position:absolute;inset:0 0 0 var(--hinge);z-index:8;pointer-events:none;perspective:calc(13 * var(--file-height));perspective-origin:0 50%}
  .folder-hinge{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d}
  .file-board .cover-lining{inset:0;padding:0;transform:rotateY(180deg);overflow:hidden}
- .file-desk .file-board{--closed-position:translate(var(--rest),calc((var(--id-height) + var(--tools-height)) * -.5 - 3px))}
+ .file-desk .file-board{--closed-position:translate(calc(var(--rest) - var(--file-tab-width) / 2),calc((var(--id-height) + var(--tools-height)) * -.5 - 3px))}
  .file-desk[data-phase=closed] .file-board{transform:var(--closed-position)}
  .file-desk:is([data-phase=closed],[data-phase=opening],[data-phase=closing]) :is(.file-leaf,.inside-cover,.rings){visibility:hidden}
  .file-desk:is([data-phase=opening],[data-phase=closing]) :is(.identity-band,.binder-tools,.lng-transfer){opacity:0}
@@ -155,16 +155,15 @@
  .file-desk button.closed-return:hover{color:#ffebc3;text-decoration:underline}
  .stationery.file-desk .folder-motion .unseal-folder{
   position:absolute;inset:0;z-index:2;width:100%;height:100%;pointer-events:auto;cursor:pointer;
-  background:none;border:0;box-shadow:none;outline-offset:-18px;touch-action:manipulation
+  background:none;border:0;box-shadow:none;outline-offset:-18px;touch-action:manipulation;overflow:visible
  }
- .unseal-folder:before{content:"";position:absolute;left:0;top:-22px;height:22px;width:min(190px,65%)}
+ .unseal-folder:before{content:""}
  .unseal-folder:focus-visible{outline:2px solid #8d4028}
  .file-desk .folder-cover{
   display:flex;container-type:inline-size;flex-direction:column;justify-content:space-between;
   gap:7px;padding:5.7% 7% 5% 8%;background-color:#e7ca8e;
   box-shadow:inset 0 0 0 6px #a87738,inset 0 0 0 8px #fed894,inset 0 0 0 10px #83562e88,3px 14px 27px #120b0788
  }
- .file-desk .folder-cover .folder-tab{position:absolute;left:-1px;top:-22px;padding:4px 26px 4px 15px;font-size:12px;letter-spacing:.09em;color:#5a3a20;border:1px solid #98764d;border-bottom:none}
  .cover-monogram{font-size:5.5cqi}
  .cover-monogram b{font:bold 1.32em var(--lg-serif);letter-spacing:-.065em}
  .cover-monogram span{font:italic .68em var(--lg-roman)}
