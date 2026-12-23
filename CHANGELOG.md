@@ -1,5 +1,11 @@
 # Version history
 
+## 0.13.4 · Page animation switch · Website and Foundry system · 23 December 2026
+
+- The ledger shows whether page animation is on. The switch previews the curl and remembers your choice in this browser, even when the computer requests reduced motion.
+- Until you choose, the reader follows the device setting. Open the [animated reader](https://sir-jaughn.github.io/ladies-and-gentlemen/?pages=animated#rules/0/p3) for a preview without changing that setting. An explicit switch choice takes priority.
+- The page curl now loads with the reader, so the first drag no longer depends on a separate animation download.
+
 ## 0.13.3 · Lift a corner · Website and Foundry system · 23 December 2026
 
 - Move the mouse near a free corner to see the next sheet. Grab it mid-lift to continue the fold, click to turn or draw it back and release to cancel.

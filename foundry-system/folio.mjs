@@ -267,7 +267,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  }
  el.innerHTML='<div class="fl-desk">'+
   '<div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+resumeLink+
-  '<button data-mark></button><button data-saved></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
+  '<button data-mark></button><button data-saved></button><button type="button" data-animation role="switch" aria-label="Page animation">Page animation <span aria-hidden="true"></span></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
   '<div class="fl-nav"><a href="#rules">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div>'+
   '<div class="read-columns"><nav aria-label="Chapters" class="contents" hidden></nav>'+
   '<article class="fl-binding" aria-label="'+esc(title)+'"><div class="fl-book" data-number="'+offset+'">'+leaf(0,n,page)+leaf(1,n,page)+'</div></article></div>'+
@@ -332,7 +332,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   if(missing>0)book.style.setProperty('--turn-height',Math.ceil(book.getBoundingClientRect().height+missing)+'px')
   if(window.scrollY!==position)window.scrollTo({top:position,behavior:'instant'})
  }
- const unbind=bindTurns(book,old,preview)
+ const unbind=bindTurns(book,old,preview,{getPref,put})
  clearKeys=()=>{unbind();document.removeEventListener('keydown',key)}
  return leaveBook
 }

@@ -15,6 +15,13 @@
 }
 .reader .fl-tools input[type=search]{width:clamp(150px,22vw,315px);flex:1 1 150px;color:#fffaec;background:#0c1816}
 .reader .fl-tools input::placeholder{color:#c1bbae}
+.reader .fl-tools [data-animation]{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;cursor:pointer}
+.reader .fl-tools [data-animation] span{font:600 12px/1.4 var(--office);letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center;gap:6px}
+.reader .fl-tools [data-animation] span::before{content:"";display:inline-block;width:7px;height:7px;border:1px solid currentColor;border-radius:50%}
+.reader .fl-tools [data-animation][aria-checked=true] span{color:#f8d994}
+.reader .fl-tools [data-animation][aria-checked=true] span::before{background:currentColor;box-shadow:0 0 6px #f3c56677}
+.reader .fl-tools [data-animation][aria-checked=false]{border-color:#b7995e}
+.reader .fl-tools [data-animation]:focus-visible{outline:2px solid #ffde97;outline-offset:2px}
 .reader .fl-tools [data-fold]{background:#e0bd7d;color:#161e1b;border-color:#f3dba2}
 .reader .fl-tools button[aria-pressed=true],.reader .fl-bottom button[aria-pressed=true]{color:#ffdb88}
 .reader .fl-nav{justify-content:center;gap:1px;margin-bottom:12px;position:relative}
@@ -130,6 +137,7 @@
  touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab;-webkit-tap-highlight-color:transparent
 }
 .reader .fl-corner:active{cursor:grabbing}
+.reader .fl-binding.fl-instant .fl-corner{cursor:pointer}
 .reader .fl-tl,.reader .fl-bl{left:var(--binding-x)}
 .reader .fl-tr,.reader .fl-br{right:var(--binding-x)}
 .reader .fl-bl,.reader .fl-br{bottom:var(--binding-bottom)}
@@ -149,7 +157,6 @@
 }
 .reader .fl-corner:is(:hover,:focus-visible):after{transform:scale(.95)}
 .reader .fl-book:has(>.fl-turn)~.fl-corner:after{visibility:hidden}
-@media(prefers-reduced-motion:reduce){.reader .fl-binding .fl-corner{cursor:pointer}}
 @media(prefers-reduced-motion:no-preference){
  .reader .fl-flow>div{animation:field-step .34s calc(var(--step)*.18s) both}
  @keyframes field-step{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}

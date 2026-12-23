@@ -229,27 +229,44 @@ function exercise(){
    q('[data-compare-now]').click()
    check(all('.contrast-table thead th').length===3,'Side-by-side comparison')
    fits('Comparison')
+   // Exercise a reduced-motion device as well as the regular desktop setting.
+   const media=window.matchMedia
+   if(innerWidth<800)window.matchMedia=query=>media.call(window,query==='(prefers-reduced-motion: reduce)'?'all':query)
    await route('rules/0','.fl-index')
+   const isAnimated=()=>q('[data-animation]').getAttribute('aria-checked')==='true'
+   check(isAnimated()===!matchMedia('(prefers-reduced-motion: reduce)').matches,'Initial animation follows device')
+   if(isAnimated())q('[data-animation]').click()
+   check(!isAnimated(),'Instant page turns')
    const turn=async(direction,marker)=>{
     const a=q('.fl-bottom>a:'+direction+'-child')
     a.scrollIntoView({block:'end',behavior:'instant'})
-    const y=scrollY
+    const y=scrollY,enabled=isAnimated()
     a.click()
     await wait(()=>q(marker),'turn '+direction)
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    check(isAnimated()===enabled,'Remember page motion across spreads')
+    if(enabled){
      await wait(()=>q('.fl-turn .turn-page'),'Turn.js sheets')
      check(q('.fl-turn').inert&&!q('.fl-turn [name],.fl-turn [id]'),'Temporary leaves are inert')
      check(all('.fl-turn .turn-page').length===(innerWidth<=800?3:6),'Single or double page turn')
      check(Math.abs(scrollY-y)<2,'Book stays in place while turning')
+     const transforms=()=>all('.fl-turn .turn-page').map(el=>getComputedStyle(el).transform).join('|')
+     const firstFrame=transforms()
+     await wait(()=>q('.fl-turn')&&transforms()!==firstFrame,'Paper actually moves between frames')
      await wait(()=>!q('.fl-turn'),'clean up turned leaves')
-    }
+    }else check(!q('.fl-turn'),'Instant turns skip the curl')
     check(Math.abs(scrollY-y)<2,'Book holds position on '+direction+' turn')
    }
    await turn('last','.fl-bottom>a:first-child')
    check(q('.fl-tl').hash===q('.fl-bottom>a:first-child').hash&&q('.fl-br').hash===q('.fl-bottom>a:last-child').hash,'Corner links follow page navigation')
+   const currentSpread=location.hash
+   q('[data-animation]').click()
+   check(isAnimated()&&read('lng4-pageAnimation')===true,'Enable and save animation on any device')
+   await wait(()=>q('.fl-turn .turn-page'),'Visible curl preview')
+   await wait(()=>!q('.fl-turn'),'Preview settles')
+   check(location.hash===currentSpread,'Preview keeps the current page')
    await turn('first','.fl-index')
-   const animated=!matchMedia('(prefers-reduced-motion: reduce)').matches
-   if(animated){
+   window.matchMedia=media
+   {
     const book=q('.fl-book'),{right,bottom}=book.getBoundingClientRect()
     const before=location.hash,y=scrollY
     book.dispatchEvent(new PointerEvent('pointermove',{
@@ -275,7 +292,7 @@ function exercise(){
      const fold=q('.fl-turn')
      pointer('pointerdown',0)
      pointer('pointermove',dx)
-     if(hover&&animated)check(fold&&q('.fl-turn')===fold,'Dragging resumes the lifted corner')
+     if(hover)check(fold&&q('.fl-turn')===fold,'Dragging resumes the lifted corner')
      pointer('pointerup',dx)
     }finally{delete target.setPointerCapture}
     await wait(()=>q(marker),'Drag from '+selector)

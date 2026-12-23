@@ -1,11 +1,8 @@
 // HankTheTank's flipbook setup (https://youtu.be/HFnzWoGe0so), adapted for
 // live ledger spreads. Keep the real form controls and navigation outside
 // Turn.js: only the moving paper belongs to the plugin.
-let engine
-const loadEngine=()=>engine??=import('./vendor/turn.mjs').then(m=>m.default).catch(error=>{
- console.warn('Ledger will use instant turns.',error)
- return null
-})
+// Ship the curl engine with the reader so the first pull works immediately.
+import $ from './vendor/turn.mjs'
 // Match the sheet interaction in the supplied Turn.js 4.1.0 example.
 const cornerSize=100
 const duration=600
@@ -33,9 +30,12 @@ function facsimile(book,single){
  })
 }
 
-function flipbook($,book,from,to,back,corner){
+function flipbook(book,from,to,back,corner){
  const single=matchMedia('(max-width: 800px)').matches
- const {width,height}=book.getBoundingClientRect()
+ const {width,height,top,bottom:base}=book.getBoundingClientRect()
+ // On a tall spread, a turn from the far end can happen entirely off screen.
+ // Preserve a grabbed corner and choose the visible end for other navigation.
+ if(!corner)corner=(base-innerHeight>Math.max(0,-top)?'t':'b')+(back?'l':'r')
  const sheetWidth=width/(single?1:2)
  const stage=div()
  stage.className='fl-turn'
@@ -87,23 +87,28 @@ function flipbook($,book,from,to,back,corner){
   $(leaf).one('end',()=>queueMicrotask(dispose))
   timeout=setTimeout(dispose,duration+400)
   if(revert)$(leaf).flip('hideFoldedPage',true)
-  else if(point){
-   peel(point)
+  else{
+   peel(point??{pull:2/sheetWidth,lift:2})
    $(leaf).flip('turnPage',corner)
-  }else magazine.turn(back?'previous':'next')
+  }
  }
  return {peel,liftCorner,takeHold,finish,dispose,get connected(){return stage.isConnected}}
 }
 
-// The gesture is independent of the animation. A swipe still turns a page
-// while the optional bundle loads, when offline, or with reduced motion.
-export function bindTurns(book,old,preview){
+// Keep explicit choices across chapter changes even when storage is blocked.
+let sessionChoice
+export function bindTurns(book,old,preview,{getPref,put}){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const requested=new URLSearchParams(location.search).get('pages')==='animated'
+ const stored=sessionChoice??getPref('pageAnimation',null)
+ let choice=typeof stored==='boolean'?stored:null
+ const toggle=book.closest('.fl-desk').querySelector('[data-animation]')
+ let animated,previewTimer
  const controller=new AbortController(),options={signal:controller.signal}
  const binding=book.parentElement
  const links=book.closest('.fl-desk').querySelector('.fl-bottom')
  const previous=links.querySelector('a:first-child'),next=links.querySelector('a:last-child')
- let $,active,drag,hover,suppressClick=false
+ let active,drag,hover,suppressClick=false
  const release=()=>{
   const pointer=drag
   drag=null
@@ -111,6 +116,7 @@ export function bindTurns(book,old,preview){
   if(pointer?.target.hasPointerCapture(pointer.id))pointer.target.releasePointerCapture(pointer.id)
  }
  const stop=()=>{
+  clearTimeout(previewTimer)
   hover=null
   release()
   active?.dispose()
@@ -118,7 +124,7 @@ export function bindTurns(book,old,preview){
  }
  const begin=(from,to,back,corner)=>{
   active?.dispose()
-  active=flipbook($,book,from,to,back,corner)
+  active=flipbook(book,from,to,back,corner)
   return active
  }
  // Hover is a real fold of the neighboring page. It must not change the
@@ -137,7 +143,7 @@ export function bindTurns(book,old,preview){
   active.finish(null,true)
  }
  function hoverCorner(e){
-  if(!$||motion.matches||e.pointerType!=='mouse'||e.buttons||(!hover&&active?.connected))return
+  if(!animated||e.pointerType!=='mouse'||e.buttons||(!hover&&active?.connected))return
   const corner=!e.shiftKey&&!e.target.closest('a:not(.fl-corner),button,input,select,textarea,label')&&cornerAt(e,book.getBoundingClientRect())
   if(!corner){withdraw();return}
   if(corner===hover)return
@@ -146,22 +152,32 @@ export function bindTurns(book,old,preview){
   begin(book,preview(link.hash),back,corner).liftCorner()
   hover=corner
  }
- function enable(){
+ function updateMotion(){
   stop()
-  if(motion.matches){old=null;return}
-  loadEngine().then(jq=>{
-   if(!jq||controller.signal.aborted||motion.matches||!book.isConnected)return
-   $=jq
-   const source=old
-   old=null
-   if(drag||!source||source.dataset.number===book.dataset.number)return
-   const grab=handoff.get(source)
-   const point=grab?.hash===location.hash?grab:null
-   const back=point?.back??(Number(source.dataset.number)>Number(book.dataset.number))
-   begin(source,book,back,point?.corner??(back?'bl':'br')).finish(point)
-  })
+  animated=choice??(requested||!motion.matches)
+  binding.classList.toggle('fl-instant',!animated)
+  toggle.setAttribute('aria-checked',String(animated))
+  toggle.querySelector('span').textContent=animated?'On':'Off'
+  toggle.title=animated?'Turn off the page curl in this reader':
+   (choice===null&&motion.matches?'Your device requests reduced motion. ':'')+'Turn on animated pages for this reader'
  }
- motion.addEventListener('change',()=>{old=null;enable()},options)
+ // An explicit opt-in gets a visible demonstration without turning a page.
+ function demonstrate(){
+  if(!animated||!next)return
+  const sample=begin(book,preview(next.hash),false,'tr')
+  hover='tr'
+  sample.peel({pull:.38,lift:Math.min(book.clientHeight*.3,165)},true)
+  previewTimer=setTimeout(()=>{
+   if(active===sample)withdraw()
+  },720)
+ }
+ toggle.addEventListener('click',()=>{
+  sessionChoice=choice=!animated
+  put('pageAnimation',choice)
+  updateMotion()
+  demonstrate()
+ },options)
+ motion.addEventListener('change',()=>{if(choice===null&&!requested)updateMotion()},options)
  window.addEventListener('resize',stop,options)
  window.addEventListener('blur',stop,options)
  binding.addEventListener('pointerleave',withdraw,options)
@@ -170,7 +186,13 @@ export function bindTurns(book,old,preview){
   if(e.key==='Escape'&&(drag||hover))stop()
   else withdraw()
  },options)
- enable()
+ updateMotion()
+ if(animated&&old&&old.dataset.number!==book.dataset.number){
+  const grab=handoff.get(old)
+  const point=grab?.hash===location.hash?grab:null
+  const back=point?.back??(Number(old.dataset.number)>Number(book.dataset.number))
+  begin(old,book,back,point?.corner).finish(point)
+ }else if(!old&&requested&&choice===null)demonstrate()
  // Keep the corners as ordinary links for taps and clicks. Pointer gestures
  // belong to the binding so they can also start on the text or the picture.
  for(const back of [false,true]){
@@ -220,7 +242,7 @@ export function bindTurns(book,old,preview){
    const corner=drag.corner||(top?'t':'b')+(back?'l':'r')
    drag.point={back,corner,hash:link.hash}
    binding.classList.add('fl-pulling')
-   if(!held&&$&&!motion.matches)begin(book,preview(link.hash),back,corner)
+   if(!held&&animated)begin(book,preview(link.hash),back,corner)
   }
   const point=drag.point
   if(!active)return
