@@ -34,6 +34,7 @@ function exercise(){
  window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
   Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
  const wait=async(fn,msg)=>{
+  parent.postMessage({checkpoint:location.hash+' · '+msg},location.origin)
   for(let i=0;i<120;i++){if(fn())return;await new Promise(r=>setTimeout(r,35))}
   throw Error('Waiting for '+msg)
  }
@@ -739,10 +740,10 @@ function exercise(){
 async function run(width){
  const dir=mkdtempSync(join(tmpdir(),'registry-')),id=randomUUID()
  const entry=readFileSync(join(root,'index.html'),'utf8').replace('<head>','<head><script>('+exercise.toString()+')()</script>')
- let receive,timer,browser
+ let receive,timer,browser,checkpoint='browser startup'
  const complete=new Promise((resolve,reject)=>{
   receive=resolve
-  timer=setTimeout(()=>reject(Error('Timed out at '+width+'px')),95000)
+  timer=setTimeout(()=>reject(Error('Timed out at '+width+'px during '+checkpoint)),95000)
  })
  const server=createServer((request,response)=>{
   const path=new URL(request.url,'http://localhost').pathname
@@ -751,7 +752,12 @@ async function run(width){
   if(path==='/'+id&&request.method==='POST'){
    let result=''
    request.on('data',chunk=>result+=chunk)
-   request.on('end',()=>{response.end('ok');receive(result)})
+   request.on('end',()=>{
+    response.end('ok')
+    const point=JSON.parse(result).checkpoint
+    if(point)checkpoint=point
+    else receive(result)
+   })
    return
   }
   if(path===base)return html(entry)
@@ -785,4 +791,4 @@ async function run(width){
   try{rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch{console.warn('Chrome profile still closing in the temporary directory.')}
  }
 }
-for(const width of [1366,375])await run(width)
+for(const width of [375,1366])await run(width)
