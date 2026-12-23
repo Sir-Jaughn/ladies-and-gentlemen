@@ -2,7 +2,7 @@
   "id": "ladies-and-gentlemen",
   "title": "Ladies & Gentlemen",
   "description": "Agents and Mediums investigate a haunted inn in 1932. An original percentile system for mystery and turn-based combat.",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "compatibility": {
     "minimum": "14",
     "verified": "14",

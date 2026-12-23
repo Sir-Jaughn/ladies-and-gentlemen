@@ -6,6 +6,9 @@ const loadEngine=()=>engine??=import('./vendor/turn.mjs').then(m=>m.default).cat
  console.warn('Ledger will use instant turns.',error)
  return null
 })
+// Match the sheet interaction in the supplied Turn.js 4.1.0 example.
+const cornerSize=100
+const duration=600
 const handoff=new WeakMap()
 const div=()=>document.createElement('div')
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
@@ -47,7 +50,6 @@ function flipbook($,book,from,to,back,corner){
  book.append(stage)
  const magazine=$(stage)
  const source=single?(back?2:1):(back?4:3)
- const duration=single?710:850
  const leaf=stage.children[source-1]
  let timeout
  const dispose=()=>{
@@ -63,9 +65,19 @@ function flipbook($,book,from,to,back,corner){
   dispose()
   throw error
  }
- const peel=({pull,lift})=>{
+ const bottom=corner[0]==='b'
+ const peel=({pull,lift},animate=false)=>{
   const dx=sheetWidth*pull
-  $(leaf).flip('peel',corner,back?dx:sheetWidth-dx,corner[0]==='b'?height-lift:lift)
+  $(leaf).flip('peel',corner,back?dx:sheetWidth-dx,bottom?height-lift:lift,animate)
+ }
+ function liftCorner(){
+  const lift=Math.min(cornerSize/2,sheetWidth/6)
+  peel({pull:lift/sheetWidth,lift},true)
+ }
+ function takeHold(){
+  // Freeze the preview at the exact point the reader caught it.
+  const {x,y}=$(leaf).animatef(false).data().f.point
+  return {pull:(back?x:sheetWidth-x)/sheetWidth,lift:bottom?height-y:y}
  }
  const finish=(point,revert=false)=>{
   // A drag hands its precise fold to the destination when the URL changes.
@@ -80,7 +92,7 @@ function flipbook($,book,from,to,back,corner){
    $(leaf).flip('turnPage',corner)
   }else magazine.turn(back?'previous':'next')
  }
- return {peel,finish,dispose,sheetWidth}
+ return {peel,liftCorner,takeHold,finish,dispose,get connected(){return stage.isConnected}}
 }
 
 // The gesture is independent of the animation. A swipe still turns a page
@@ -91,7 +103,7 @@ export function bindTurns(book,old,preview){
  const binding=book.parentElement
  const links=book.closest('.fl-desk').querySelector('.fl-bottom')
  const previous=links.querySelector('a:first-child'),next=links.querySelector('a:last-child')
- let $,active,drag,suppressClick=false
+ let $,active,drag,hover,suppressClick=false
  const release=()=>{
   const pointer=drag
   drag=null
@@ -99,6 +111,7 @@ export function bindTurns(book,old,preview){
   if(pointer?.target.hasPointerCapture(pointer.id))pointer.target.releasePointerCapture(pointer.id)
  }
  const stop=()=>{
+  hover=null
   release()
   active?.dispose()
   active=null
@@ -107,6 +120,31 @@ export function bindTurns(book,old,preview){
   active?.dispose()
   active=flipbook($,book,from,to,back,corner)
   return active
+ }
+ // Hover is a real fold of the neighboring page. It must not change the
+ // route, move the document, or replace the live controls under the paper.
+ function cornerAt(e,rect){
+  const x=e.clientX-rect.left,y=e.clientY-rect.top
+  if(x<0||y<0||x>rect.width||y>rect.height)return
+  const edge=y<cornerSize?'t':y>rect.height-cornerSize?'b':''
+  if(!edge)return
+  if(x<cornerSize&&previous)return edge+'l'
+  if(x>rect.width-cornerSize&&next)return edge+'r'
+ }
+ function withdraw(){
+  if(!hover)return
+  hover=null
+  active.finish(null,true)
+ }
+ function hoverCorner(e){
+  if(!$||motion.matches||e.pointerType!=='mouse'||e.buttons||(!hover&&active?.connected))return
+  const corner=!e.shiftKey&&!e.target.closest('a:not(.fl-corner),button,input,select,textarea,label')&&cornerAt(e,book.getBoundingClientRect())
+  if(!corner){withdraw();return}
+  if(corner===hover)return
+  const back=corner[1]==='l'
+  const link=back?previous:next
+  begin(book,preview(link.hash),back,corner).liftCorner()
+  hover=corner
  }
  function enable(){
   stop()
@@ -126,7 +164,12 @@ export function bindTurns(book,old,preview){
  motion.addEventListener('change',()=>{old=null;enable()},options)
  window.addEventListener('resize',stop,options)
  window.addEventListener('blur',stop,options)
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drag)stop()},options)
+ binding.addEventListener('pointerleave',withdraw,options)
+ window.addEventListener('scroll',withdraw,options)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&(drag||hover))stop()
+  else withdraw()
+ },options)
  enable()
  // Keep the corners as ordinary links for taps and clicks. Pointer gestures
  // belong to the binding so they can also start on the text or the picture.
@@ -149,35 +192,46 @@ export function bindTurns(book,old,preview){
   suppressClick=false
   if(e.button!==0||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
   if(e.target.closest('button,input,select,textarea,option,label,summary,[contenteditable],[role="button"],.fl-turn'))return
-  stop()
   const rect=book.getBoundingClientRect()
+  const grip=e.target.closest('.fl-corner')
+  const corner=grip||hover?cornerAt(e,rect):null
+  const held=corner&&corner===hover?active.takeHold():null
+  hover=null
+  if(!held)stop()
   const w=rect.width/(matchMedia('(max-width: 800px)').matches?1:2)
   const top=e.clientY-rect.top<rect.height/2
   // Capture on the original target. A tap on an index link still opens it.
   const target=e.target
   target.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,target,x:e.clientX,y:e.clientY,started:e.timeStamp,rect,w,top,corner:!!target.closest('.fl-corner')}
+  drag={id:e.pointerId,target,x:e.clientX,y:e.clientY,started:e.timeStamp,rect,w,top,corner,held,grip}
   if(e.pointerType!=='touch')binding.classList.add('fl-held')
  },options)
  binding.addEventListener('dragstart',e=>{if(drag)e.preventDefault()},options)
- binding.addEventListener('pointermove',e=>{
-  if(drag?.id!==e.pointerId)return
-  const {x,y,w,rect,top}=drag
+ function follow(e){
+  const {x,y,w,rect,top,held}=drag
   const dx=e.clientX-x,dy=e.clientY-y
   if(!drag.point){
-   if(Math.abs(dx)<6&&(drag.corner||Math.abs(dy)<7))return
+   if(Math.abs(dx)<6&&Math.abs(dy)<7)return
    // Let normal vertical scrolling and zooming pass through.
    if(!drag.corner&&Math.abs(dy)>Math.abs(dx)){release();return}
    suppressClick=true
-   const back=dx>0,link=back?previous:next
+   const back=drag.corner?drag.corner[1]==='l':dx>0,link=back?previous:next
    if(!link){release();return}
-   const corner=(top?'t':'b')+(back?'l':'r')
+   const corner=drag.corner||(top?'t':'b')+(back?'l':'r')
    drag.point={back,corner,hash:link.hash}
    binding.classList.add('fl-pulling')
-   if($&&!motion.matches)begin(book,preview(link.hash),back,corner)
+   if(!held&&$&&!motion.matches)begin(book,preview(link.hash),back,corner)
   }
   const point=drag.point
   if(!active)return
+  if(drag.corner){
+   const inset=held?held.pull*w:point.back?x-rect.left:rect.right-x
+   const height=held?held.lift:top?y-rect.top:rect.bottom-y
+   point.pull=clamp(inset+(point.back?dx:-dx),1,w*1.98)/w
+   point.lift=clamp(height+(top?dy:-dy),1,rect.height-1)
+   active.peel(point)
+   return
+  }
   // Starting mid-sheet must not tear off half a page on the first pixel.
   // Ease in the inset and keep the moving fold visible beside the pointer,
   // even when the top and bottom corners are outside a phone's viewport.
@@ -188,12 +242,28 @@ export function bindTurns(book,old,preview){
   point.pull=pull/w
   point.lift=clamp(Math.min(reach+(top?dy:-dy),pull*pull/(2*reach)),1,Math.min(w*.62,rect.height*.5))
   active.peel(point)
+ }
+ binding.addEventListener('pointermove',e=>{
+  if(!drag)hoverCorner(e)
+  else if(drag.id===e.pointerId)follow(e)
  },options)
  binding.addEventListener('pointerup',e=>{
   if(drag?.id!==e.pointerId)return
-  const {point,x,w,started}=drag
+  // A quick flick can deliver its only significant movement on pointerup.
+  follow(e)
+  if(!drag)return
+  const {point,x,w,started,held,corner,grip}=drag
   release()
-  if(!point)return
+  if(!point){
+   // Keep taps on the corner anchors native. A click anywhere else
+   // in a lifted corner should finish the same turn.
+   if(corner&&(held||grip)){
+    const back=corner[1]==='l',link=back?previous:next
+    handoff.set(book,{pull:1/w,lift:1,...held,corner,back,hash:link.hash})
+    if(!grip)link.click()
+   }
+   return
+  }
   const dx=(e.clientX-x)*(point.back?1:-1)
   // A short deliberate pull is sufficient on large screens too.
   if(dx>=clamp(w*.14,42,72)||(dx>=32&&e.timeStamp-started<260)){

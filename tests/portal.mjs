@@ -248,7 +248,19 @@ function exercise(){
    await turn('last','.fl-bottom>a:first-child')
    check(q('.fl-tl').hash===q('.fl-bottom>a:first-child').hash&&q('.fl-br').hash===q('.fl-bottom>a:last-child').hash,'Corner links follow page navigation')
    await turn('first','.fl-index')
-   const dragPage=async(selector,dx,marker)=>{
+   const animated=!matchMedia('(prefers-reduced-motion: reduce)').matches
+   if(animated){
+    const book=q('.fl-book'),{right,bottom}=book.getBoundingClientRect()
+    const before=location.hash,y=scrollY
+    book.dispatchEvent(new PointerEvent('pointermove',{
+     bubbles:true,pointerType:'mouse',clientX:right-78,clientY:bottom-76
+    }))
+    check(q('.fl-turn .turn-page')&&location.hash===before,'A corner lifts before a click')
+    q('.fl-binding').dispatchEvent(new PointerEvent('pointerleave'))
+    await wait(()=>!q('.fl-turn'),'Withdraw preview on exit')
+    check(location.hash===before&&Math.abs(scrollY-y)<2,'Peeking keeps the current spread')
+   }
+   const dragPage=async(selector,dx,marker,hover=false)=>{
     const target=q(selector)
     const {left,top,width,height}=target.getBoundingClientRect()
     const y=scrollY
@@ -259,8 +271,11 @@ function exercise(){
     // Synthetic pointers have no native capture target in the browser.
     target.setPointerCapture=()=>{}
     try{
+     if(hover)pointer('pointermove',0)
+     const fold=q('.fl-turn')
      pointer('pointerdown',0)
      pointer('pointermove',dx)
+     if(hover&&animated)check(fold&&q('.fl-turn')===fold,'Dragging resumes the lifted corner')
      pointer('pointerup',dx)
     }finally{delete target.setPointerCapture}
     await wait(()=>q(marker),'Drag from '+selector)
@@ -269,6 +284,8 @@ function exercise(){
    }
    await dragPage('.fl-inn',-95,'.fl-bottom>a:first-child')
    await dragPage('.fl-book>.fl-left p',95,'.fl-index')
+   await dragPage('.fl-br',-96,'.fl-bottom>a:first-child',true)
+   await dragPage('.fl-tl',96,'.fl-index',true)
    check(all('.fl-nav a').every(a=>a.scrollWidth<=a.clientWidth+1),'Chapter labels fit their links')
    await route('rules/8','[data-complete]')
    q('[data-complete]').click();q('[data-mark]').click();q('[data-saved]').click()

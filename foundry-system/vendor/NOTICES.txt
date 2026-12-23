@@ -3,6 +3,8 @@ Ladies & Gentlemen · Field Ledger
 Page-turn reference
 HankTheTank, Amazing Book Flip Effect In 5 Mins
 https://www.youtube.com/watch?v=HFnzWoGe0so
+The tutorial demo with Turn.js 4.1.0 and jQuery 3.7.1 provided the
+interaction reference for the hover area, paper lift and turn timing.
 
 Turn.js release 3 · MIT
 https://github.com/blasten/turn.js/blob/0290acbc134992d22665e04e0de4edbc19314501/turn.js

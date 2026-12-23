@@ -1717,8 +1717,8 @@ flipMethods = {
 
 	},
 
-	peel: function(corner, x, y) {
-		return flipMethods._showFoldedPage.call(this, {corner:corner, x:x, y:y});
+	peel: function(corner, x, y, animate) {
+		return flipMethods._showFoldedPage.call(this, {corner:corner, x:x, y:y}, animate);
 	},
 
 	disable: function(disable) {

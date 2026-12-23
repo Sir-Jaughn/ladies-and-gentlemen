@@ -1,5 +1,10 @@
 # Version history
 
+## 0.13.3 · Lift a corner · Website and Foundry system · 23 December 2026
+
+- Move the mouse near a free corner to see the next sheet. Grab it mid-lift to continue the fold, click to turn or draw it back and release to cancel.
+- The ledger uses the tutorial’s 100-pixel corner area and 600-millisecond page turn. Full-page swipes, keyboard navigation, reduced motion and scroll position are preserved.
+
 ## 0.13.2 · Drag the page · Website and Foundry system · 23 December 2026
 
 - Drag left to turn forward or right to go back. Start on the paper, text, illustration or contents list. Short pulls work on wide screens and swipes still work with reduced motion.
