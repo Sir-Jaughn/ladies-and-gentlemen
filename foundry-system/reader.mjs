@@ -238,11 +238,19 @@ export function manual(el,route,web){
  if(route[1]==='guide')return guide(el,route[2],web)
  return ledgerBook(el,route,web,{linked,practice,getPref,put,toggle})
 }
+let leaveAtlas
 export function mount(el,options={}){
  leaveBook()
+ leaveAtlas?.()
+ leaveAtlas=null
  el.onclick=null
  const route=location.hash.slice(1).split('/').map(s=>{try{return decodeURIComponent(s)}catch{return ''}})
- if(route[0]==='map')atlas(el,route[1],options)
+ if(route[0]==='map'){
+  const cleanup=atlas(el,route[1],options)
+  function dispose(){if(leaveAtlas===dispose){leaveAtlas=null;cleanup()}}
+  leaveAtlas=dispose
+  return dispose
+ }
  else if(['compendium','bestiary'].includes(route[0]))compendium(el,route,options)
  else return manual(el,route,options.web)
 }

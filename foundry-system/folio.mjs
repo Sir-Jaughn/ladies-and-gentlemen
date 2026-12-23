@@ -227,9 +227,9 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const marks=getPref('marks',[]),finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
  let paper=getPref('light',true),size=getPref('size',18),savedOnly=false
  const first=n===0&&page===0
- // Capture the reading position before removing either leaf. Shorter spreads
- // must not lower the document's scroll limit below that position.
+ // A curled facsimile must show the same lines as a scrolled leaf.
  const position=old?window.scrollY:null
+ if(old)for(const body of old.querySelectorAll(':scope > .fl-page > .fl-body'))body.readingOffset=body.scrollTop
  const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span class="fl-gesture">Drag left to begin</span>'
  const next=page+1<spreads.length?jump(n,first?'Begin　›':'Turn page　›',page+1):n===24?jump(0,'Start again　›'):jump(n+1,'Next chapter　›')
  const resumeLink=(resume||last)&&!route[1]&&reading[resume]?jump(resume,'Resume · '+num(resume),last):''
@@ -266,12 +266,12 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   return panel
  }
  el.innerHTML='<div class="fl-desk">'+
-  '<div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+resumeLink+
-  '<button data-mark></button><button data-saved></button><button type="button" data-animation role="switch" aria-label="Page animation">Page animation <span aria-hidden="true"></span></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
+  '<div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+
+  '<button data-mark></button><button data-saved></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
   '<div class="fl-nav"><a href="#rules">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div>'+
   '<div class="read-columns"><nav aria-label="Chapters" class="contents" hidden></nav>'+
   '<article class="fl-binding" aria-label="'+esc(title)+'"><div class="fl-book" data-number="'+offset+'">'+leaf(0,n,page)+leaf(1,n,page)+'</div></article></div>'+
-  '<div class="fl-bottom">'+prev+'<div><span aria-live="polite">'+esc(first?'Rulebook':title)+'　·　'+(page+1)+' / '+spreads.length+'</span><div class="fl-status"><span data-progress></span>'+(n?'<button data-complete></button>':'')+'</div></div>'+next+'</div></div>'
+  '<div class="fl-bottom">'+(resumeLink?'<span class="fl-gesture">'+resumeLink+'</span>':prev)+'<div><span aria-live="polite">'+esc(first?'Rulebook':title)+'　·　'+(page+1)+' / '+spreads.length+'</span><div class="fl-status"><span data-progress></span>'+(n?'<button data-complete></button>':'')+'</div></div>'+next+'</div></div>'
  const desk=get('.fl-desk'),book=get('.fl-book'),toc=get('.contents'),q=get('input[type=search]')
  get('.fl-nav a[href="#rules'+(n?'/'+n:'')+'"]')?.setAttribute('aria-current','page')
  if(spreads[page][1]?.lab!=null)runLab(get('.fl-right .fl-body'),n,route[2],practice)
@@ -326,13 +326,8 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  }
  document.addEventListener('keydown',key)
  menu()
- if(position!==null){
-  const missing=Math.ceil(position+innerHeight-document.documentElement.scrollHeight)
-  // Extend the paper itself, keeping the controls within reach on shorter spreads.
-  if(missing>0)book.style.setProperty('--turn-height',Math.ceil(book.getBoundingClientRect().height+missing)+'px')
-  if(window.scrollY!==position)window.scrollTo({top:position,behavior:'instant'})
- }
- const unbind=bindTurns(book,old,preview,{getPref,put})
+ if(position!==null&&window.scrollY!==position)window.scrollTo({top:position,behavior:'instant'})
+ const unbind=bindTurns(book,old,preview)
  clearKeys=()=>{unbind();document.removeEventListener('keydown',key)}
  return leaveBook
 }

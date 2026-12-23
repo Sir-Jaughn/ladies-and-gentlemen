@@ -29,3 +29,61 @@
 .reader .paper .practice :is(input,select){color:#2a2117;background:#fff9e9;border-color:#9b875f;color-scheme:light}
 .reader .practice output{display:block;font-size:17px;font-weight:600;color:var(--pale);padding:12px 0 6px}
 .reader .practice small{color:inherit;font:14px/1.4 'Segoe UI',sans-serif;letter-spacing:normal;text-transform:none}
+
+/* The terrain and SVG share a single camera, including at the polar edges. */
+.reader .atlas-grid{grid-template-columns:minmax(0,1fr) 232px}
+.reader .atlas .planet{position:relative;min-height:0;aspect-ratio:1200/580;overflow:hidden}
+.reader .chart-ground{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.reader .terrain{border-color:#c9ad70a6}
+.reader .terrain:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 25px #07111c5e;pointer-events:none}
+.reader .politics path{stroke:#3e393e96;stroke-width:.66}
+.reader .planet path[data-zone]{fill-opacity:.65}
+.reader .oceans{font:italic 14px Georgia,serif;letter-spacing:3px;fill:#f3f9f8;stroke:#1834466e;stroke-width:2.4;paint-order:stroke;opacity:.85}
+.reader .track{fill:none;vector-effect:non-scaling-stroke;stroke-width:1.5;stroke-linejoin:round}
+.reader .track.sea{stroke:#ceffff;stroke-dasharray:2 4;stroke-linecap:round}
+.reader .track.air{stroke:#ffdd89;stroke-dasharray:8 4}
+.reader .vehicle,.reader .pulse path{fill:#fff1c4;stroke:#3a2416;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.reader .vehicle.sea{fill:#ddffff;stroke:#0a3244}
+.reader .vehicle .wake{stroke:#d4fafa}
+.reader .pulse circle{fill:none;stroke:#acffe8;stroke-width:2.4}
+.reader .pulse path{fill:none;stroke:#103c35;stroke-width:2.7}
+.reader .unknown{cursor:pointer}
+.reader .unknown:hover path{fill:#b53942;stroke:white}
+.reader .chart-bar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:9px;border:1px solid #aa8a5157;border-bottom:none;background:#0b201c;color:#f2ddb2}
+.reader .chart-bar button,.reader .zone-hits [data-town]{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:6px 9px;min-height:34px;border:1px solid transparent;background:none;color:#dfd9c6;font:600 13px/1.25 'Segoe UI',sans-serif;letter-spacing:0;text-transform:none}
+.reader .chart-bar [aria-pressed=true],.reader .zone-hits [data-town]{background:#203934;border-color:#617464;color:#ffebc2}
+.reader .chart-bar button[aria-pressed=false]{color:#a7b6b5}
+.reader .chart-bar button:hover,.reader .zone-hits [data-town]:hover{border-color:#c7a363;background:#3c3930}
+.reader .chart-bar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round;overflow:visible}
+.reader [data-band=air] svg,.reader [data-band=sea] svg{fill:currentColor;stroke-width:1.4}
+.reader [data-band=sea][aria-pressed=true] svg{color:#a4edff}
+.reader [data-band=radio][aria-pressed=true] svg{color:#89efc4}
+.reader .chart-clock{font:600 14px/1.2 Consolas,monospace;letter-spacing:.05em;color:#fff1ca;margin:0 auto 0 3px}
+.reader .chart-bar [data-pause]{margin-left:auto;border-left-color:#667665;min-width:78px}
+.reader .atlas .zoom{display:flex;position:static;gap:4px}
+.reader .atlas .zoom button{background:#142923;color:#edd3a2;line-height:1}
+.reader .atlas-foot{justify-content:flex-start;gap:12px}
+.reader .atlas-foot .signal-link{margin-left:auto;color:#ffc4a6;text-decoration-color:#945847}
+.reader .signals{margin:16px 0 22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:9px}
+.reader .signals h4{grid-column:1/-1;margin:0 0 3px;color:#ffbfaa;font:21px Georgia,serif}
+.reader .signals a{font:15px/1.45 'Segoe UI',sans-serif;display:block;padding:14px;border:1px solid #ad735a85;background:#271e1f;color:#ecdecf;text-decoration:none}
+.reader .signals a:hover,.reader .signals a[aria-current]{background:#44272a;border-color:#edaa7e}
+.reader .signals a small{font:12px/1.4 Consolas,monospace;color:#ffb49a}
+.reader .signals a strong{font:20px Georgia,serif;color:#fce5bc;display:block;margin:6px 0}
+.reader .atlas .entry>div{min-width:0}
+.reader .atlas .entry .stamp{min-width:76px}
+@media(max-width:1050px){
+ .reader .atlas-grid{grid-template-columns:minmax(0,1fr)}
+ .reader .atlas .branchlist{max-height:340px}
+}
+@media(max-width:640px){
+ .reader .chart-bar{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:6px}
+ .reader .chart-clock{grid-column:1/-1;margin:4px auto 7px}
+ .reader .chart-bar button{font-size:12px;padding:6px 2px;gap:3px}
+ .reader .chart-bar svg{width:16px;height:16px}
+ .reader .chart-bar [data-pause]{margin:0}
+ .reader .atlas-foot{gap:8px}
+ .reader .atlas-foot .signal-link{margin:4px auto}
+ .reader .atlas .hover{font-size:12px}
+ .reader .atlas:fullscreen,.reader .atlas.enlarged{padding:8px}
+}

@@ -7,6 +7,7 @@ export default defineConfig({
  server:{fs:{allow:[resolve('..')]}},
  plugins:[{name:'game-files',configureServer(server){
   server.middlewares.use((req,res,next)=>{
+   if(req.url==='/ladies-and-gentlemen/maps/relief.webp')req.url='/ladies-and-gentlemen/@fs/'+resolve('../foundry-system/maps/relief.webp').replaceAll('\\','/')
    if(req.url.startsWith('/ladies-and-gentlemen/art/'))req.url='/ladies-and-gentlemen/@fs/'+resolve('../foundry-system/assets').replaceAll('\\','/')+'/'+req.url.split('/').pop()
    next()
   })

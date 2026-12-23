@@ -1,5 +1,12 @@
 # Version history
 
+## 0.14.0 · World Atlas and Field Ledger · Website and Foundry system · 23 December 2026
+
+- The binding stays fixed across chapters, tables, examples and type sizes. Long leaves scroll inside their frames. Page curls always play, even with an older saved preference for instant turns.
+- The atlas shows shaded terrain, rivers, searchable towns and city lights. Sunlight updates each minute from real UTC time. The political map still represents the 1932 campaign.
+- Follow nine fictional sea lanes, nine flights and seven radio stations. Toggle each overlay or pause traffic without stopping the clock.
+- Investigate three unknown signals on the Antarctic ice. Each has a map link and a field report in the existing Critical Zone.
+
 ## 0.13.4 · Page animation switch · Website and Foundry system · 23 December 2026
 
 - The ledger shows whether page animation is on. The switch previews the curl and remembers your choice in this browser, even when the computer requests reduced motion.

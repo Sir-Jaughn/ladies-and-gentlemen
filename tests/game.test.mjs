@@ -1,6 +1,8 @@
 import {checkFor,defenses,defendHits,hitResult,defenseFor,profile as ammoProfile} from '../foundry-system/defense.mjs'
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
+import {sunlight,darkness,anomalies,project,crossings,flights} from '../foundry-system/sky.mjs'
+import {towns} from '../foundry-system/maps/towns.mjs'
 import './salon.test.mjs'
 import {relics,relicRule,loaded,ammoPatch,formPatch,formOf} from '../foundry-system/relics.mjs'
 import {activeFile,example,practiceSkills,practiceRoll} from '../website/services/desk.mjs'
@@ -12,6 +14,30 @@ import {loadout,plan,settle,reloadCount} from '../foundry-system/exchange.mjs'
 import {propagate,registerSync} from '../foundry-system/tokens.mjs'
 import {replaceInventory} from '../foundry-system/operations.mjs'
 import {chapters} from '../foundry-system/book.mjs'
+test('Atlas uses UTC solar lighting, with polar night and a gradual twilight',()=>{
+ const at=(utc,lon,lat)=>darkness(sunlight(new Date(utc)).altitude(lon,lat))
+ for(const [lon,lat] of [[123.9,10.31],[120.98,14.61]]){
+  assert.equal(at('2026-03-20T04:00:00Z',lon,lat),0)
+  assert.equal(at('2026-03-20T16:00:00Z',lon,lat),1)
+ }
+ for(const {lon,lat,x,y} of anomalies){
+  assert.equal(at('2026-12-21T00:00:00Z',lon,lat),0)
+  assert.ok(at('2026-06-21T12:00:00Z',lon,lat)>.99)
+  assert.ok(x>0&&x<1200&&y>510&&y<580)
+ }
+ assert.ok(darkness(0)>0&&darkness(0)<darkness(-.10)&&darkness(-.10)<1)
+ assert.deepEqual(project(-180,84),{x:0,y:0})
+ assert.deepEqual(project(180,-90),{x:1200,y:580})
+ assert.ok(towns.length>7000&&towns.some(([name,iso])=>name==='Cebu'&&iso==='PH'))
+ assert.equal(new Set(anomalies.map(a=>a.id)).size,3)
+ for(const [,points] of crossings){
+  assert.ok(points.length>=3)
+  // The Pacific liner must cross the edge without drawing a line over Eurasia.
+  assert.ok(points.every(([lon],i)=>!i||Math.abs(lon-points[i-1][0])<90))
+ }
+ assert.ok(flights.length>3)
+})
+
 test('Practice follows class training, pinned custom skills and the current owner',()=>{
  for(const calling of Object.keys(paths)){
   const c=example(calling)

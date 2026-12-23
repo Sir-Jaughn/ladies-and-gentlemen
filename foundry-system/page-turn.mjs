@@ -13,6 +13,8 @@ const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
 function facsimile(book,single){
  const leaves=Array.from(book.querySelectorAll(':scope > .fl-page'),page=>{
   const copy=page.cloneNode(true)
+  const body=page.querySelector('.fl-body')
+  copy.querySelector('.fl-body').readingOffset=body.readingOffset??body.scrollTop
   const fields=page.querySelectorAll('select')
   copy.querySelectorAll('select').forEach((select,i)=>select.selectedIndex=fields[i].selectedIndex)
   for(const el of copy.querySelectorAll('*')){
@@ -61,6 +63,9 @@ function flipbook(book,from,to,back,corner){
  try{
   magazine.turn({width,height,page:source,display:single?'single':'double',
    acceleration:true,gradients:true,elevation:2,duration})
+  for(const sheet of [...a,...b]){
+   for(const body of sheet.querySelectorAll('.fl-body'))if(body.readingOffset)body.scrollTop=body.readingOffset
+  }
  }catch(error){
   dispose()
   throw error
@@ -95,19 +100,11 @@ function flipbook(book,from,to,back,corner){
  return {peel,liftCorner,takeHold,finish,dispose,get connected(){return stage.isConnected}}
 }
 
-// Keep explicit choices across chapter changes even when storage is blocked.
-let sessionChoice
-export function bindTurns(book,old,preview,{getPref,put}){
- const motion=matchMedia('(prefers-reduced-motion: reduce)')
- const requested=new URLSearchParams(location.search).get('pages')==='animated'
- const stored=sessionChoice??getPref('pageAnimation',null)
- let choice=typeof stored==='boolean'?stored:null
- const toggle=book.closest('.fl-desk').querySelector('[data-animation]')
- let animated,previewTimer
+export function bindTurns(book,old,preview){
  const controller=new AbortController(),options={signal:controller.signal}
  const binding=book.parentElement
  const links=book.closest('.fl-desk').querySelector('.fl-bottom')
- const previous=links.querySelector('a:first-child'),next=links.querySelector('a:last-child')
+ const previous=links.querySelector(':scope > a:first-child'),next=links.querySelector(':scope > a:last-child')
  let active,drag,hover,suppressClick=false
  const release=()=>{
   const pointer=drag
@@ -116,7 +113,6 @@ export function bindTurns(book,old,preview,{getPref,put}){
   if(pointer?.target.hasPointerCapture(pointer.id))pointer.target.releasePointerCapture(pointer.id)
  }
  const stop=()=>{
-  clearTimeout(previewTimer)
   hover=null
   release()
   active?.dispose()
@@ -143,7 +139,7 @@ export function bindTurns(book,old,preview,{getPref,put}){
   active.finish(null,true)
  }
  function hoverCorner(e){
-  if(!animated||e.pointerType!=='mouse'||e.buttons||(!hover&&active?.connected))return
+  if(e.pointerType!=='mouse'||e.buttons||(!hover&&active?.connected))return
   const corner=!e.shiftKey&&!e.target.closest('a:not(.fl-corner),button,input,select,textarea,label')&&cornerAt(e,book.getBoundingClientRect())
   if(!corner){withdraw();return}
   if(corner===hover)return
@@ -152,32 +148,6 @@ export function bindTurns(book,old,preview,{getPref,put}){
   begin(book,preview(link.hash),back,corner).liftCorner()
   hover=corner
  }
- function updateMotion(){
-  stop()
-  animated=choice??(requested||!motion.matches)
-  binding.classList.toggle('fl-instant',!animated)
-  toggle.setAttribute('aria-checked',String(animated))
-  toggle.querySelector('span').textContent=animated?'On':'Off'
-  toggle.title=animated?'Turn off the page curl in this reader':
-   (choice===null&&motion.matches?'Your device requests reduced motion. ':'')+'Turn on animated pages for this reader'
- }
- // An explicit opt-in gets a visible demonstration without turning a page.
- function demonstrate(){
-  if(!animated||!next)return
-  const sample=begin(book,preview(next.hash),false,'tr')
-  hover='tr'
-  sample.peel({pull:.38,lift:Math.min(book.clientHeight*.3,165)},true)
-  previewTimer=setTimeout(()=>{
-   if(active===sample)withdraw()
-  },720)
- }
- toggle.addEventListener('click',()=>{
-  sessionChoice=choice=!animated
-  put('pageAnimation',choice)
-  updateMotion()
-  demonstrate()
- },options)
- motion.addEventListener('change',()=>{if(choice===null&&!requested)updateMotion()},options)
  window.addEventListener('resize',stop,options)
  window.addEventListener('blur',stop,options)
  binding.addEventListener('pointerleave',withdraw,options)
@@ -186,13 +156,12 @@ export function bindTurns(book,old,preview,{getPref,put}){
   if(e.key==='Escape'&&(drag||hover))stop()
   else withdraw()
  },options)
- updateMotion()
- if(animated&&old&&old.dataset.number!==book.dataset.number){
+ if(old&&old.dataset.number!==book.dataset.number){
   const grab=handoff.get(old)
   const point=grab?.hash===location.hash?grab:null
   const back=point?.back??(Number(old.dataset.number)>Number(book.dataset.number))
   begin(old,book,back,point?.corner).finish(point)
- }else if(!old&&requested&&choice===null)demonstrate()
+ }
  // Keep the corners as ordinary links for taps and clicks. Pointer gestures
  // belong to the binding so they can also start on the text or the picture.
  for(const back of [false,true]){
@@ -242,7 +211,7 @@ export function bindTurns(book,old,preview,{getPref,put}){
    const corner=drag.corner||(top?'t':'b')+(back?'l':'r')
    drag.point={back,corner,hash:link.hash}
    binding.classList.add('fl-pulling')
-   if(!held&&animated)begin(book,preview(link.hash),back,corner)
+   if(!held)begin(book,preview(link.hash),back,corner)
   }
   const point=drag.point
   if(!active)return
