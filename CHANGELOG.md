@@ -1,5 +1,11 @@
 # Version history
 
+## 0.15.2 · Character sheet · Website · 23 December 2026
+
+- A shorter clipboard keeps the agent’s portrait, resources and tabs in place. Long sections turn below the tabs, with one navigator at the foot of the page.
+- Drag the paper to lift a corner. Release a short pull to lay it flat or swipe farther to finish the turn. The opening folder keeps the photo and branch stamp in proportion.
+- The mobile layout keeps all seven tabs in two rows. The note editor, drawing tools and File this note action share one page.
+
 ## 0.15.1 · Dossier clipboard · Website · 23 December 2026
 
 - Open the selected folder from the shelf. Its monochrome cover lifts to reveal a color portrait in the banner above the clip.

@@ -65,33 +65,39 @@ export function Cover({c,origin,version}){
  useLayoutEffect(()=>{
   const stage=ref.current,desk=stage.parentElement
   const rect=desk.getBoundingClientRect(),face=stage.querySelector('.folder-hinge')
-  const from=origin||{left:rect.left,top:rect.top+28,width:rect.width,height:Math.min(670,rect.height)}
-  const dx=from.left-rect.left,dy=from.top-rect.top
-  const initial='translate('+dx+'px,'+dy+'px) scale('+from.width/rect.width+','+from.height/rect.height+')'
-  const duration=origin?1390:1020,open=origin ? .34 : .12
+  const board=desk.querySelector('.file-board')
+  const height=board.getBoundingClientRect().bottom-rect.top+14
+  const width=rect.width
+  if(!width||!stage.animate){stage.hidden=true;return}
+  const scale=origin?.width?origin.width/width:.96
+  const dx=origin?origin.left-rect.left:0,dy=origin?origin.top-rect.top:22
+  const duration=origin?1250:940,open=origin?.width ? .35 : .16
   const play=(el,frames)=>el.animate(frames,{duration,easing:'linear',fill:'both'})
+  // Start with the exact shelf footprint. Only the manila stock grows
+  // taller. Printing, stamp and photograph always have a uniform scale.
   const lift=play(stage,[
-    {transform:initial,easing:'cubic-bezier(.21,.57,.22,1)'},
-    {transform:'translate(0,0) scale(1.01)',offset:open},
-    {transform:'none',offset:open+.14},{transform:'none'}
+   {height:(origin?.height/scale||height)+'px',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',easing:'cubic-bezier(.21,.65,.26,1)'},
+   {height:height+'px',transform:'translate(0,-3px) scale(1.005)',offset:open,easing:'ease-out'},
+   {height:height+'px',transform:'none',offset:open+.12},
+   {height:height+'px',transform:'none'}
   ])
   const swing=play(face,[
-    {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:open-.04,easing:'cubic-bezier(.5,0,.54,1)'},
-    {transform:'rotateY(-174deg)',offset:.92},{transform:'rotateY(-178deg)'}
+   {transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(0deg)',opacity:1,offset:open-.03,easing:'cubic-bezier(.42,.04,.34,1)'},
+   {transform:'rotateY(-174deg)',offset:.93,opacity:1},{transform:'rotateY(-178deg)',opacity:0}
   ])
   const shadow=play(stage.querySelector('.hinge-shadow'),[
-    {opacity:0},{opacity:0,offset:open},{opacity:.62,offset:open+.19},{opacity:0,offset:.89},{opacity:0}
+   {opacity:0},{opacity:0,offset:open},{opacity:.55,offset:open+.15},{opacity:0,offset:.85},{opacity:0}
   ])
   const reveal=play(desk.querySelector('.inside-file'),[
-    {opacity:0},{opacity:0,offset:open-.06},
-    {opacity:1,offset:open},{opacity:1}
+   {opacity:0},{opacity:0,offset:open-.07},{opacity:1,offset:open},{opacity:1}
   ])
   const clear=()=>{stage.hidden=true;for(const anim of [lift,swing,shadow,reveal])anim.cancel()}
   lift.onfinish=clear
   // Never make a fast reader wait for an animation to use the controls.
   desk.addEventListener('pointerdown',clear,{once:true})
   desk.addEventListener('keydown',clear,{once:true})
-  return ()=>{desk.removeEventListener('pointerdown',clear);desk.removeEventListener('keydown',clear);clear()}
+  window.addEventListener('resize',clear,{once:true})
+  return ()=>{desk.removeEventListener('pointerdown',clear);desk.removeEventListener('keydown',clear);window.removeEventListener('resize',clear);clear()}
  },[])
  return <div ref={ref} className="folder-motion" aria-hidden="true">
   <div className="hinge-shadow"/>

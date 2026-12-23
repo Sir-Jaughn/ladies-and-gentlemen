@@ -252,9 +252,9 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  <div className="bar identity-band lg-frame"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/>
  <div className="file-name"><small>{roles[c.type]} · {s.calling}</small><h2>{c.name}</h2><small>{serial(c)} · {s.group||'Unassigned'}</small></div><Seal c={c}/>
  <div className="bar file-actions">
- {dirty&&<button className="gold" onClick={save}>Save sheet</button>}
- <button aria-pressed={editing} onClick={()=>setEdit(!editing)}>{editing?'View sheet':'Edit sheet'}</button>
- <button className={dirty?'':'gold'} onClick={backup}>Export JSON</button>
+ {dirty&&<button className="gold" aria-label="Save sheet" onClick={save}>Save<span> sheet</span></button>}
+ <button aria-pressed={editing} aria-label={editing?'View sheet':'Edit sheet'} onClick={()=>setEdit(!editing)}>{editing?'View':'Edit'}<span> sheet</span></button>
+ <button className={dirty?'':'gold'} aria-label="Export JSON" onClick={backup}>Export<span> JSON</span></button>
  <details className="file-more"><summary>More</summary><div>
  <button onClick={action(()=>showCard(true))}>Service card</button>
  <button onClick={action(duplicate)}>Duplicate</button><button onClick={action(()=>window.print())}>Print</button>
@@ -262,29 +262,43 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  </div></details></div></div>
  <div className="file-board">
  <Clip/>
- <FlipPage ref={book} tab={tab} tabs={tabs} turn={turn} filter={JSON.stringify([search,cat,noteDraft?.id])}
+ <FlipPage ref={book} tab={tab} tabs={tabs} turn={turn} filter={JSON.stringify([search,cat,noteDraft?.id,pack,kind])}
   head={<>
- <div className="lg-guard-line"><b>Armor Rating {derived.armorRating}</b><span>Armor · {derived.armor} charges</span><span>Shield · {derived.shield} charges</span></div>
- <div className="tracks">{Object.entries(trackNames).map(([k,n])=><div key={k} className={k}>{field(s[k],'value',<span className="lg-stat-title"><i className="lg-mark" aria-hidden="true"/>{n}</span>,0,s[k].max)}{field(s[k],'max','Max',1,999,1,n+' maximum')}<meter aria-label={n} value={s[k].value} max={s[k].max}/></div>)}</div>
- <div className="bar tabs">{tabs.map(t=><button aria-pressed={tab===t} className={tab===t?'active':''} key={t} onClick={()=>T(t)}>{t}</button>)}</div>
+   <div className="file-vitals">
+    <div className="tracks">{Object.entries(trackNames).map(([k,n])=><div key={k} className={k}>
+     <span className="lg-stat-title"><i className="lg-mark" aria-hidden="true"/>{n}</span>
+     {editing?<>{field(s[k],'value','',0,s[k].max,0,n)}<span>/</span>{field(s[k],'max','',1,999,1,n+' maximum')}</>:
+      <output>{s[k].value} <span>/ {s[k].max}</span></output>}
+     <meter aria-label={n} value={s[k].value} max={s[k].max}/>
+    </div>)}</div>
+    <div className="defense-values">
+     <span>Armor rating <b>{derived.armorRating}</b></span>
+     <span>Armor charges <b>{derived.armor}</b></span>
+     <span>Shield charges <b>{derived.shield}</b></span>
+    </div>
+   </div>
+   <nav className="tabs" aria-label="Dossier sections">{tabs.map(t=><button aria-pressed={tab===t} className={tab===t?'active':''} key={t} onClick={()=>T(t)}>{t}</button>)}</nav>
   </>}
-  tools={<>
- <div className="lng-strip">
- <span>{editing?'Editing':dirty?'Reviewing changes':'Play view'}</span>
- <button onClick={()=>{T('Skills');Q('');C('Marked')}}>{Object.values(s.trained||{}).filter(Boolean).length} marked</button>
- <button onClick={()=>{T('Inventory');find('');setKind('')}}>{c.items.length} items</button>
- <a href={'#rules/guide/'+({Overview:'roleplay',Skills:'checks',Inventory:'combat',Abilities:'spells',Notes:'roleplay',Journal:'leveling',Token:'salon'})[tab]} target="_blank">{({Overview:'Roleplay',Skills:'Checks',Inventory:'Combat',Abilities:'Spells',Notes:'Roleplay',Journal:'Advancement',Token:'Token effects'})[tab]} ↗</a></div>
-   {tab==='Skills'&&<>
- <div className="bar"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button className="gold" onClick={()=>train(visible.length===1?visible[0][0]:'')}>Practice D100</button>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
+  shortcuts={<div className="file-shortcuts">
+   <button onClick={()=>{T('Skills');Q('');C('Marked')}}>{Object.values(s.trained||{}).filter(Boolean).length} marked</button>
+   <button onClick={()=>{T('Inventory');find('');setKind('')}}>{c.items.length} items</button>
+  </div>}
+  reference={<div className="file-guide">
+   <span>{editing?'Editing':dirty?'Unsaved':'Play view'}</span>
+   <a href={'#rules/guide/'+({Overview:'roleplay',Skills:'checks',Inventory:'combat',Abilities:'spells',Notes:'roleplay',Journal:'leveling',Token:'salon'})[tab]} target="_blank">{({Overview:'Roleplay',Skills:'Checks',Inventory:'Combat',Abilities:'Spells',Notes:'Roleplay',Journal:'Advancement',Token:'Token effects'})[tab]} ↗</a>
+  </div>}
+  tools={tab==='Skills'&&<>
+ <div className="bar skill-tools"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button className="gold" onClick={()=>train(visible.length===1?visible[0][0]:'')}>Practice D100</button>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
  <div className="skill-key" aria-hidden="true"><span>Skill</span><span>Regular</span><span>Hard</span><span>Extreme</span><span>Pin</span><span>Mark</span></div>
-   </>}
   </>}>
  {noteDraft&&tab!=='Notes'&&<p role="status">A note is still in progress. <button onClick={()=>T('Notes')}>Return to the note</button></p>}
- {tab==='Overview'&&<><h3 className="lg-rule">Personal details</h3><div className="fields personal">{field(c,'name','Name')}{c.type==='agent'&&field(s,'calling','Calling',calls)}{editing?<Branch value={s.bio.branch} change={v=>{s.group=byCode[v]?profile(byCode[v]).alias:'';edit(s.bio,'branch',v)}}/>:<div className="view-value"><span>Branch</span><output>{byCode[s.bio.branch]?.city||s.group||'Unassigned'}</output></div>}{field(s.bio,'department','Department')}{field(s.bio,'specialty','Specialization')}{field(s,'condition','Conditions')}{field(s,'occupation','Occupation')}{field(s,'group','Affiliation')}{field(s,'feature','Badge or weakness')}{editing?<Location value={s.bio.location} change={v=>edit(s.bio,'location',v)}/>:field(s.bio,'location','Location')}{Object.entries(identity).filter(([k])=>k!=='location').map(([k,n])=>field(s.bio,k,n))}</div>
+ {tab==='Overview'&&<><h3 className="entry-heading">Personal details</h3><div className="fields personal">{field(c,'name','Name')}{c.type==='agent'&&field(s,'calling','Calling',calls)}{editing?<Branch value={s.bio.branch} change={v=>{s.group=byCode[v]?profile(byCode[v]).alias:'';edit(s.bio,'branch',v)}}/>:<div className="view-value"><span>Branch</span><output>{byCode[s.bio.branch]?.city||s.group||'Unassigned'}</output></div>}{field(s.bio,'department','Department')}{field(s.bio,'specialty','Specialization')}{field(s,'condition','Conditions')}{field(s,'occupation','Occupation')}{field(s,'group','Affiliation')}{field(s,'feature','Badge or weakness')}{editing?<Location value={s.bio.location} change={v=>edit(s.bio,'location',v)}/>:field(s.bio,'location','Location')}{Object.entries(identity).filter(([k])=>k!=='location').map(([k,n])=>field(s.bio,k,n))}</div>
  {editing&&user&&(!row.owner||user.id===row.owner)&&<label>Share this entire dossier with the campaign GM<select value={row.campaign||''} onChange={e=>update({...row,campaign:e.target.value||null})}><option value="">Personal only</option>{campaigns.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
- <h3>Characteristics</h3><div className="fields">{Object.entries(traits).map(([k,n])=><div className="pair" key={k}>{check(k,n,s[k])}{field(s,k,k.toUpperCase(),1,99,1)}</div>)}</div>
- <h3>Calculated values</h3><div className="fields">{Object.entries(measures).map(([k,n])=><div key={k}>{n} · <strong>{derived[k]}</strong>{manager&&k!=='armorRating'&&!pools.includes(k)&&field(s.overrides,k,'Override')}</div>)}</div>
- <p>These limits are projections. Existing resources are preserved.</p></>}
+ <section className="stat-block"><h3 className="entry-heading">Characteristics</h3><div className="fields trait-ledger">{Object.entries(traits).map(([k,n])=><div className="pair" key={k}>{check(k,n,s[k])}{field(s,k,k.toUpperCase(),1,99,1)}</div>)}</div>
+ </section>
+ <section className="stat-block"><h3 className="entry-heading">Calculated values</h3><div className="fields calculated">{Object.entries(measures).map(([k,n])=><div key={k}><span>{n}</span> <strong>{derived[k]}</strong>{manager&&k!=='armorRating'&&!pools.includes(k)&&field(s.overrides,k,'Override')}</div>)}</div>
+ </section>
+ {editing&&<p>Changing a limit leaves current points intact.</p>}</>}
  {tab==='Skills'&&<>
  {!visible.length&&<p>No skills match. <button onClick={()=>{Q('');C('All')}}>Show all skills</button></p>}
  {visible.map(([k,[n,v]])=><div className="skill" key={k} title={catalog[k]?.description}>{check(k,n,v)}
@@ -317,8 +331,8 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  {type==='weapon'&&field(d,'damageType','Damage type (Energy tests shields)','Physical')}
  {(type==='weapon'?['special','category']:type==='power'?['distance','duration','target','failure','critical','backlash']:[]).map(k=>field(d,k,k))}{field(d,'weight','Weight (lb)',0,9999)}{field(d,'favorite','Favorite',false)}<p>{d.desc}</p></div><div className="bar"><button onClick={()=>{if(confirm('Remove item?')){c.items.splice(i,1);changed()}}}>Remove</button></div></>:<div className="inventory-copy"><p>{relicOf(d)&&d.desc===gear[d.relic].system.desc?relicOf(d).lore:d.desc||'No description recorded.'}</p><p>{[d.healing&&d.healing+' healing',d.approvalId&&catalog[d.skill]?.name,d.quantity!=null?'Quantity '+d.quantity:null,d.damage,type==='weapon'&&catalog[d.skill]?.category==='Melee'?d.reach+' ft reach':d.range?d.range+' ft':null,d.capacity&&catalog[d.skill]?.category==='Ranged'?loaded(d)+'/'+d.capacity+' loaded':null,type==='power'&&d.cost?d.cost+' Focus':null,d.equipped?'Equipped':null,d.weight?d.weight+' lb':null].filter(Boolean).join(' · ')}</p></div>}</details>)}{field(s,'pack','Inventory notes',null)}</>}
  {tab==='Abilities'&&<><Gifts s={s} type={c.type}/>{c.items.filter(i=>i.type==='power').map((v,j)=><p key={j}>{v.name} · {v.system.desc}</p>)}<p>Use Foundry to activate abilities at the table.</p></>}
- {tab==='Journal'&&<><Review c={c} field={field}/><h3 className="lg-rule">Case notes & contacts</h3><div className="fields">{field(s,'notes','Notes',null)}{Object.entries({...history,...fields,clues:'Evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history',assignment:'Assignment'}).map(([k,n])=>field(s.bio,k,n,null))}</div></>}
- {tab==='Token'&&<><div className="fields">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="preview" src={image(c[k])||image(art(0))} alt={k}/>{editing&&<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/>}</label>)}</div>{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}{editing&&<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button>}</>}
+ {tab==='Journal'&&<><Review c={c} field={field}/><h3 className="entry-heading">Case notes & contacts</h3><div className="fields journal-fields">{field(s,'notes','Notes',null)}{Object.entries({...history,...fields,clues:'Evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history',assignment:'Assignment'}).map(([k,n])=>field(s.bio,k,n,null))}</div></>}
+ {tab==='Token'&&<><h3 className="entry-heading">Portrait &amp; token</h3><div className="fields token-pair">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="preview" src={image(c[k])||image(art(0))} alt={k}/>{editing&&<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/>}</label>)}</div><div className="fields token-pref">{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}</div>{editing&&<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button>}</>}
  {tab==='Notes'&&<FiledNotes s={s} changed={changed} current={noteDraft} edit={writeNote}/>}
  </FlipPage>
  </div>

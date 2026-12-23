@@ -25,8 +25,8 @@ function Sketch({lines,change}){
  }
  return <div className="sketch">
   {change&&<div className="bar pens">{inks.map((v,i)=><button type="button" key={v} style={{'--ink':v}} aria-pressed={ink===i} aria-label={['Blue ink','Red ink','Green ink','Brown ink'][i]} onClick={()=>setInk(i)}/>)}
-    <button type="button" disabled={!lines.length} onClick={()=>change(lines.slice(0,-1))}>Undo stroke</button>
-    <button type="button" disabled={!lines.length} onClick={()=>{if(confirm('Clear the drawing on this note?'))change([])}}>Clear sketch</button>
+    <button type="button" disabled={!lines.length} aria-label="Undo stroke" onClick={()=>change(lines.slice(0,-1))}>Undo<span> stroke</span></button>
+    <button type="button" disabled={!lines.length} aria-label="Clear sketch" onClick={()=>{if(confirm('Clear the drawing on this note?'))change([])}}>Clear<span> sketch</span></button>
     {lines.length>=400&&<small>Drawing full. Start another note.</small>}</div>}
   <svg viewBox={'0 0 '+paper.join(' ')} aria-label={change?'Draw in this area':'Saved drawing'} role="img"
    onPointerDown={change?begin:undefined} onPointerMove={change?trace:undefined}

@@ -96,10 +96,18 @@ function exercise(){
    const originalSize=board()
    const pageControl=()=>q('.file-board>.file-leaf .leaf-number select')
    const sameSize=()=>board().width===originalSize.width&&board().height===originalSize.height
+   const printed=()=>q('.file-board>.file-leaf>.leaf-paper').getBoundingClientRect()
+   const tabs=()=>q('.file-board>.file-leaf>.tabs').getBoundingClientRect()
+   const startY=tabs().y
+   check(originalSize.height<=850&&printed().height>380,'Room for entries on a compact board')
+   check(q('.leaf-controls')&&all('.file-board>.file-leaf>.leaf-controls').length===1,'One page navigator')
+   check(tabs().height<=90,'Section tabs fit in at most two rows')
    check(q('.identity-band').getBoundingClientRect().bottom<originalSize.top,'Banner above clipboard')
    check(getComputedStyle(q('.identity-band .avatar')).filter==='none','Original portrait inside the file')
    button('Skills').click()
    await wait(()=>pageControl()?.options.length>1&&q('.turn-layer .paper-turn'),'Multiple skill pages with a curl')
+   check(!q('.paper-turn .tabs,.paper-turn .file-vitals,.paper-turn .leaf-controls'),'Only the paper curls')
+   check(Math.abs(tabs().y-startY)<1,'Tabs remain above the turn')
    const skillPage=()=>all('.file-board>.file-leaf .skill summary:not([inert])')
    const first=skillPage()[0]
    button('Next page ›').click()
@@ -187,6 +195,15 @@ function exercise(){
    q('.file-cover').click()
    await wait(()=>q('.folder-hinge')?.getAnimations().length,'Open folder from the register')
    check(sameSize(),'Saved dossier clipboard size')
+   button('Notes').click()
+   await wait(()=>q('.file-board>.file-leaf .note-commands'),'Notebook page')
+   button('New note').click()
+   await wait(()=>q('.file-board>.file-leaf .writing svg'),'Sketch on the sheet')
+   const frame=q('.file-board>.file-leaf .leaf-window').getBoundingClientRect()
+   for(const el of all('.file-board>.file-leaf .writing :is(svg,textarea,button.gold)')){
+    const area=el.getBoundingClientRect()
+    check(area.left>=frame.left-1&&area.right<=frame.right+1&&area.bottom<=frame.bottom+1,'Write, draw and file on one page')
+   }
    await route('dashboard','.field-desk')
    check(q('.desk-feature').textContent.includes('Agent Vale'),'Dashboard selection')
    fits('Dashboard')

@@ -14,37 +14,64 @@ function printLeaf(leaf){
  return copy
 }
 
-function curl(slot,before,after,reverse){
+// Only the loose paper moves. The transparent destination exposes the real
+// next page, so its controls, drawings and computed column widths stay live.
+function curl(slot,leaf,reverse,fromTop){
  const book=document.createElement('div')
- const {width,height,top,bottom}=after.getBoundingClientRect()
- const next=printLeaf(after)
- book.className='paper-turn'
+ const {width,height,top,bottom}=leaf.getBoundingClientRect()
+ slot.style.top=leaf.offsetTop+'px'
+ slot.style.height=height+'px'
+ // Turn.js measures the content box. Keep the page margins inside a
+ // padding-free wrapper so the fold starts inside its true bottom corner.
+ const before=document.createElement('div'),next=document.createElement('div')
+ // Keep the columns at their measured size even while turn.js moves
+ // the copy between its temporary wrappers.
+ const copy=printLeaf(leaf)
+ copy.style.width=width+'px'
+ copy.style.height=height+'px'
+ before.append(copy)
+ book.className='paper-turn held'
  book.append(...(reverse?[next,before]:[before,next]))
  slot.append(book)
- const corner=(bottom-innerHeight>Math.max(0,-top)?'t':'b')+(reverse?'l':'r')
- const source=reverse?2:1,turn=$(book),moving=$(book.children[source-1])
- const duration=640
- let timeout
+ const upper=fromTop??(bottom-innerHeight>Math.max(0,-top))
+ const corner=(upper?'t':'b')+(reverse?'l':'r')
+ const source=reverse?2:1,turn=$(book),moving=$(before)
+ const duration=610
+ let timeout,closed=false
  function close(){
+  if(closed)return
+  closed=true
   clearTimeout(timeout)
-  if(!book.isConnected)return
   moving.animatef(false)
   turn.remove()
+ }
+ function peel(distance){
+  const x=Math.min(width*.86,distance)
+  const y=Math.min(height*.34,3+x*.32)
+  moving.flip('peel',corner,reverse?x:width-x,upper?y:height-y,false)
+ }
+ function release(commit){
+  if(closed)return
+  if(commit)book.classList.remove('held')
+  timeout=setTimeout(close,duration+180)
+  if(commit)moving.flip('turnPage',corner)
+  else moving.flip('hideFoldedPage',true)
  }
  try{
   turn.turn({width,height,page:source,display:'single',acceleration:true,gradients:true,elevation:3,duration})
   moving.one('end',()=>queueMicrotask(close))
-  timeout=setTimeout(close,duration+300)
-  moving.flip('peel',corner,reverse?3:width-3,corner[0]==='t'?3:height-3,false)
-  moving.flip('turnPage',corner)
-  return close
+  peel(3)
+  return {peel,release,close,reverse}
  }catch{
   close()
-  const swing=after.animate([
-   {transformOrigin:reverse?'right':'left',transform:'perspective(2000px) rotateY('+(reverse?-75:75)+'deg)',filter:'brightness(.7)'},
-   {transformOrigin:reverse?'right':'left',transform:'none',filter:'brightness(1)'}
-  ],{duration,easing:'ease-out'})
-  return ()=>swing.cancel()
+  // A browser without the curl effect can still navigate the sheet.
+  let fallback
+  return {reverse,peel(){},close(){fallback?.cancel()},release(commit){
+   if(commit)fallback=leaf.animate([
+    {transformOrigin:reverse?'right':'left',transform:'perspective(1400px) rotateY('+(reverse?-64:64)+'deg)',filter:'brightness(.83)'},
+    {transformOrigin:reverse?'right':'left',transform:'none',filter:'brightness(1)'}
+   ],{duration,easing:'ease-out'})
+  }}
  }
 }
 
@@ -54,27 +81,37 @@ function curl(slot,before,after,reverse){
 const interactive='a[href],button,summary,input,select,textarea,[tabindex]'
 const gap=32
 const number=v=>String(v).padStart(2,'0')
-export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,filter,children},api){
+export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,shortcuts,reference,filter,children},api){
  const paper=useRef(null),flow=useRef(null),slot=useRef(null),touch=useRef(null)
  const swiped=useRef(false)
- const request=useRef(null),last=useRef(null),cancel=useRef(null)
+ const request=useRef(null),cancel=useRef(null)
  const [{index,count},setPage]=useState({index:0,count:1})
  const current=useRef({index:0,count:1})
  const section=tabs.indexOf(tab)
- function go(target,page=0){
+ function go(target,page=0,held){
   if(!target)return
+  // If another section was queued in this event, selecting the still
+  // visible tab should keep it open and cancel the pending transition.
+  if(target===tab&&request.current){
+   request.current.fold.close()
+   request.current=null
+   turn(tab)
+  }
   if(tab===target&&current.current.index===page)return
-  cancel.current?.()
-  request.current={page,reverse:target===tab?page<current.current.index:tabs.indexOf(target)<section,old:printLeaf(paper.current)}
+  if(!held)cancel.current?.()
+  const reverse=target===tab?page<current.current.index:tabs.indexOf(target)<section
+  const fold=held||curl(slot.current,paper.current,reverse)
+  cancel.current=fold.close
+  request.current={page,fold}
   if(target===tab)measure()
   else turn(target)
  }
  useImperativeHandle(api,()=>({go}))
- function move(delta){
+ function move(delta,held){
   const {index,count}=current.current,dest=index+delta
-  if(dest<0)go(tabs[section-1],Infinity)
-  else if(dest>=count)go(tabs[section+1])
-  else go(tab,dest)
+  if(dest<0)go(tabs[section-1],Infinity,held)
+  else if(dest>=count)go(tabs[section+1],0,held)
+  else go(tab,dest,held)
  }
  function measure(anchor,reset=false){
   const el=flow.current
@@ -105,13 +142,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,fil
   nodes.forEach((node,i)=>{if(node.inert!==hidden[i])node.inert=hidden[i]})
   if(change){
    request.current=null
-   last.current=change
-   // Commit the new page counter before photographing the incoming sheet.
-   queueMicrotask(()=>{
-    if(last.current!==change||!paper.current)return
-    last.current=null
-    cancel.current=curl(slot.current,change.old,paper.current,change.reverse)
-   })
+   change.fold.release(true)
   }
  }
  useLayoutEffect(()=>{
@@ -138,7 +169,11 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,fil
  useLayoutEffect(()=>{
   measure(null,true)
  },[filter])
- useEffect(()=>()=>{last.current=null;cancel.current?.()},[])
+ useLayoutEffect(()=>{
+  function reset(){touch.current=null;cancel.current?.()}
+  window.addEventListener('resize',reset)
+  return ()=>{window.removeEventListener('resize',reset);reset()}
+ },[])
  useEffect(()=>{
   function keys(e){
    if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||
@@ -151,22 +186,41 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,fil
  function start(e){
   swiped.current=false
   if(e.button!==0||!e.isPrimary||e.target.closest('input,textarea,select,label,svg,[contenteditable]'))return
-  if(e.pointerType==='mouse'&&e.target.closest('a,button'))return
-  touch.current=[e.pointerId,e.clientX,e.clientY]
+  if(e.target.closest('button,a')&&(e.pointerType==='mouse'||!paper.current.contains(e.target)))return
+  const box=paper.current.getBoundingClientRect()
+  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,upper:e.clientY<box.top+box.height/2}
+ }
+ function drag(e){
+  const point=touch.current
+  if(!point||point.id!==e.pointerId)return
+  const dx=e.clientX-point.x,dy=e.clientY-point.y
+  if(!point.fold){
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){touch.current=null;return}
+   if(Math.abs(dx)<10||Math.abs(dx)<1.5*Math.abs(dy))return
+   const {index,count}=current.current
+   if(dx>0?!index&&!section:index===count-1&&section===tabs.length-1)return
+   e.currentTarget.setPointerCapture(e.pointerId)
+   point.fold=curl(slot.current,paper.current,dx>0,point.upper)
+   cancel.current=point.fold.close
+  }
+  swiped.current=true
+  point.fold.peel(Math.max(3,dx*(point.fold.reverse?1:-1)))
  }
  function stop(e){
-  const from=touch.current
+  const point=touch.current
+  if(!point||point.id!==e.pointerId)return
   touch.current=null
-  if(!from||from[0]!==e.pointerId)return
-  const dx=e.clientX-from[1]
-  if(Math.abs(dx)>52&&Math.abs(dx)>1.5*Math.abs(e.clientY-from[2])){
+  const dx=e.clientX-point.x
+  if(e.type==='pointerup'&&Math.abs(dx)>Math.min(52,paper.current.clientWidth*.14)&&
+    Math.abs(dx)>1.35*Math.abs(e.clientY-point.y)&&(!point.fold||point.fold.reverse===(dx>0))){
    swiped.current=true
-   move(dx<0?1:-1)
-  }
+   move(dx<0?1:-1,point.fold)
+  }else point.fold?.release(false)
  }
- const controls=(bottom=false)=><nav className={'leaf-controls'+(bottom?' leaf-end':'')} aria-label={bottom?'Foot of page':'Dossier pages'}>
+ const controls=<nav className="leaf-controls" aria-label="Dossier pages">
+  {shortcuts}
   <button disabled={!section&&!index} onClick={()=>move(-1)}>‹ Previous</button>
-  <span className="leaf-number" aria-live={bottom?'off':'polite'}>
+  <span className="leaf-number" aria-live="polite">
    <b>{tab}</b>
    {count>1?<label className="page-picker">
     {number(index+1)} / {number(count)} ▾
@@ -176,17 +230,19 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,fil
    </label>:<span>01 / 01</span>}
   </span>
   <button disabled={section===tabs.length-1&&index===count-1} onClick={()=>move(1)}>Next page ›</button>
+  {reference}
  </nav>
  return <>
-  <div className="file-leaf" ref={paper} onPointerDownCapture={()=>cancel.current?.()} onPointerDown={start} onPointerUp={stop} onPointerCancel={()=>touch.current=null}
+  <div className="file-leaf" onPointerDownCapture={()=>cancel.current?.()} onPointerDown={start} onPointerMove={drag} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={e=>{if(e.target===e.currentTarget)stop(e)}}
     onClickCapture={e=>{if(swiped.current&&e.detail){e.preventDefault();e.stopPropagation();swiped.current=false}}}>
    {head}
-   {controls()}
-   {tools}
-   <div className="leaf-window">
-    <div ref={flow} className="leaf-flow" style={{columnGap:gap}}>{children}</div>
+   <div ref={paper} className="leaf-paper">
+    {tools}
+    <div className="leaf-window">
+     <div ref={flow} className="leaf-flow" style={{columnGap:gap}}>{children}</div>
+    </div>
    </div>
-   {controls(true)}
+   {controls}
   </div>
   <div className="turn-layer" aria-hidden="true" ref={slot} inert=""/>
  </>
