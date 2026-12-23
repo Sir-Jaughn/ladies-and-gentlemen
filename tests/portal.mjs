@@ -147,6 +147,7 @@ function exercise(){
    const pages=()=>all('.paper-turn .turn-page').map(el=>getComputedStyle(el).transform).join('|')
    const start=pages()
    await wait(()=>q('.paper-turn')&&pages()!==start,'Page curls between frames')
+   fits('Moving the paper over the rings')
    await wait(()=>!q('.paper-turn'),'Fold settles')
    const search=q('.file-board>.file-leaf [aria-label="Search skills"]')
    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(search,'Channeling')

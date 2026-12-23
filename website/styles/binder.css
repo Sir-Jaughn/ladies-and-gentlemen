@@ -131,6 +131,9 @@
   background:repeating-linear-gradient(0deg,#af81531a 0 1px,transparent 1px 28px),linear-gradient(108deg,#e8d7b6ee,#faf2ddeb 46%,#ebdbc1ec)
  }
  .file-board .paper-turn .turn-back img{opacity:calc(1 - var(--tint,1))}
+ /* Turn.js rotates a larger hidden canvas around each corner. Constrain
+    that canvas to the board's horizontal footprint, leaving the lift free. */
+ .file-board:has(.paper-turn){overflow-x:clip}
  .file-board:has(.paper-turn) .file-print{visibility:hidden}
  .file-board:has(.paper-turn:not(.held))>:is(.file-leaf,.inside-cover){pointer-events:none}
  .file-board:has(.paper-turn.held){user-select:none;-webkit-user-select:none}
