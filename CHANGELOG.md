@@ -1,5 +1,10 @@
 # Version history
 
+## 0.13.1 · Turn the page · Website and Foundry system · 23 December 2026
+
+- Turn the Field Ledger by dragging or tapping its outer corners. A short pull returns the page. Back, Turn page and the arrow keys use the same paper curl and retain your reading position.
+- The ledger uses local copies of [Turn.js and jQuery](foundry-system/vendor/NOTICES.txt), following [HankTheTank’s flipbook tutorial](https://www.youtube.com/watch?v=HFnzWoGe0so). The reader respects reduced motion and keeps live exercises, text selection and links available.
+
 ## 0.13.0 · The Blackwood salon · Website and Foundry system · 23 December 2026
 
 - Enter the salon to create an Agent or open the ledger. Forward and backward turns preserve reading position in both readers, with a wider book and a reduced-motion option through device settings.

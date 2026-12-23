@@ -23,7 +23,7 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  M({x,title,scope,row,office,stage:stages[0],status:office?profile(x).status:0,note:'',...(row?read(row):{})})
  }
  useEffect(()=>{
- let request=0
+ let request=0,leave
  async function render(){
  const n=++request
  if(!root.current||location.hash.slice(1).split('/')[0]!==page)return
@@ -36,7 +36,7 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  if(prefix==='@office'&&r.kind==='archive')files[k]=read(r)
  if(prefix==='@threat'&&r.kind==='bestiary')reports[k]=read(r)
  }
- mount(root.current,{web:true,art:import.meta.env.BASE_URL+'art/',files,reports,editBranch:canManage?edit:null,editThreat:canManage?edit:null,pick:item=>M({item})})
+ leave=mount(root.current,{web:true,art:import.meta.env.BASE_URL+'art/',files,reports,editBranch:canManage?edit:null,editThreat:canManage?edit:null,pick:item=>M({item})})
  }
  function move(){
   close()
@@ -44,7 +44,7 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  }
  move()
  window.addEventListener('hashchange',move)
- return ()=>{request++;window.removeEventListener('hashchange',move)}
+ return ()=>{request++;window.removeEventListener('hashchange',move);if(typeof leave==='function')leave()}
  },[records,page,cid,canManage])
  const patch=o=>M({...modal,...o})
  const dialog=modal&&<dialog className="findbox" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}><button onClick={close}>← Back</button>

@@ -236,9 +236,17 @@ function exercise(){
     const y=scrollY
     a.click()
     await wait(()=>q(marker),'turn '+direction)
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+     await wait(()=>q('.fl-turn .turn-page'),'Turn.js sheets')
+     check(q('.fl-turn').inert&&!q('.fl-turn [name],.fl-turn [id]'),'Temporary leaves are inert')
+     check(all('.fl-turn .turn-page').length===(innerWidth<=800?3:6),'Single or double page turn')
+     check(Math.abs(scrollY-y)<2,'Book stays in place while turning')
+     await wait(()=>!q('.fl-turn'),'clean up turned leaves')
+    }
     check(Math.abs(scrollY-y)<2,'Book holds position on '+direction+' turn')
    }
    await turn('last','.fl-bottom>a:first-child')
+   check(q('.fl-tl').hash===q('.fl-bottom>a:first-child').hash&&q('.fl-br').hash===q('.fl-bottom>a:last-child').hash,'Corner links follow page navigation')
    await turn('first','.fl-index')
    check(all('.fl-nav a').every(a=>a.scrollWidth<=a.clientWidth+1),'Chapter labels fit their links')
    await route('rules/8','[data-complete]')

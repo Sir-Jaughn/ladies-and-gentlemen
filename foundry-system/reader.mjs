@@ -244,6 +244,6 @@ export function mount(el,options={}){
  const route=location.hash.slice(1).split('/').map(s=>{try{return decodeURIComponent(s)}catch{return ''}})
  if(route[0]==='map')atlas(el,route[1],options)
  else if(['compendium','bestiary'].includes(route[0]))compendium(el,route,options)
- else manual(el,route,options.web)
+ else return manual(el,route,options.web)
 }
 

@@ -1,4 +1,5 @@
 import {reading,tables} from './book.mjs'
+import {bindTurns} from './page-turn.mjs'
 import {esc,powers,resolve} from './rules.mjs'
 import {fold} from './branches.mjs'
 import {professions,gear} from './library.mjs'
@@ -213,38 +214,6 @@ function runLab(root,n,skill,practice){
  }
 }
 
-function pageTurn(old,book,back){
- if(!old||matchMedia('(prefers-reduced-motion: reduce)').matches)return
- if(matchMedia('(max-width: 800px)').matches){
-  const leaf=old.cloneNode(true)
-  leaf.querySelectorAll('.fl-turn,.fl-phone-turn').forEach(node=>node.remove())
-  leaf.removeAttribute('data-number')
-  for(const x of leaf.querySelectorAll('*'))for(const a of x.getAttributeNames())if(a.startsWith('data-')||a==='name'||a==='id')x.removeAttribute(a)
-  leaf.setAttribute('aria-hidden','true')
-  leaf.inert=true
-  leaf.className='fl-phone-turn'+(back?' reverse':'')
-  book.append(leaf)
-  leaf.onanimationend=e=>{if(e.target===leaf)leaf.remove()}
-  setTimeout(()=>leaf.remove(),850)
-  return
- }
- const overlay=document.createElement('div')
- overlay.setAttribute('aria-hidden','true')
- overlay.inert=true
- overlay.className='fl-turn'+(back?' reverse':'')
- const from=back?0:1,to=1-from
- const leaf=document.createElement('div')
- leaf.className='fl-leaf'
- leaf.append(old.children[from].cloneNode(true),book.children[to].cloneNode(true))
- overlay.append(old.children[to].cloneNode(true),leaf)
- for(const x of overlay.querySelectorAll('*')){
-  for(const a of x.getAttributeNames())if(a.startsWith('data-')||a==='name'||a==='id')x.removeAttribute(a)
- }
- book.append(overlay)
- leaf.onanimationend=e=>{if(e.target===leaf)overlay.remove()}
- setTimeout(()=>overlay.remove(),950)
-}
-
 let clearKeys
 export function leaveBook(){
  clearKeys?.()
@@ -257,14 +226,16 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const get=s=>el.querySelector(s),resume=Number(getPref('progress',0)),last=Number(getPref('leaf',0))||0
  const marks=getPref('marks',[]),finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
  let paper=getPref('light',true),size=getPref('size',18),savedOnly=false
- const first=n===0&&page===0,hasLab=spreads[page][1]?.lab!=null
+ const first=n===0&&page===0
  // Capture the reading position before removing either leaf. Shorter spreads
  // must not lower the document's scroll limit below that position.
  const position=old?window.scrollY:null
  const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span></span>'
  const next=page+1<spreads.length?jump(n,first?'Begin　›':'Turn page　›',page+1):n===24?jump(0,'Start again　›'):jump(n+1,'Next chapter　›')
  const resumeLink=(resume||last)&&!route[1]&&reading[resume]?jump(resume,'Resume · '+num(resume),last):''
- function leaf(side,data){
+ function leaf(side,n,page){
+  const spread=volume[n][page],data=spread[side],hasLab=spread[1]?.lab!=null
+  const first=n===0&&page===0,title=reading[n][0],offset=starts[n]+page
   let body=''
   const folio=offset*2+side+1
   if(!data)body=plate('kit')+jump(0,'Return to the beginning')
@@ -285,17 +256,25 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   }
   return '<section class="fl-page '+(side?'fl-right':'fl-left')+'"><div class="fl-running">'+(side?hasLab&&!first?'Practice　/　'+captions[n]:n?captions[n]:'Agent’s handbook':'Ladies &amp; Gentlemen')+'</div><div class="fl-body">'+body+'</div><div class="fl-foot"><span>◆</span>'+num(folio)+'<span>◆</span></div></section>'
  }
- const spread=spreads[page]
+ // Render the adjacent spread without changing history, progress or bookmarks.
+ function preview(hash){
+  const [,chapter,part]=hash.split('/')
+  const i=Number(chapter),j=part?Number(part.slice(1))-1:0
+  const panel=document.createElement('div')
+  panel.innerHTML=leaf(0,i,j)+leaf(1,i,j)
+  if(volume[i][j][1]?.lab!=null)runLab(panel.querySelector('.fl-right .fl-body'),i,part,practice)
+  return panel
+ }
  el.innerHTML='<div class="fl-desk">'+
   '<div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+resumeLink+
   '<button data-mark></button><button data-saved></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
   '<div class="fl-nav"><a href="#rules">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div>'+
   '<div class="read-columns"><nav aria-label="Chapters" class="contents" hidden></nav>'+
-  '<article class="fl-binding" aria-label="'+esc(title)+'"><div class="fl-book" data-number="'+offset+'">'+leaf(0,spread[0])+leaf(1,spread[1])+'</div></article></div>'+
+  '<article class="fl-binding" aria-label="'+esc(title)+'"><div class="fl-book" data-number="'+offset+'">'+leaf(0,n,page)+leaf(1,n,page)+'</div></article></div>'+
   '<div class="fl-bottom">'+prev+'<div><span aria-live="polite">'+esc(first?'Rulebook':title)+'　·　'+(page+1)+' / '+spreads.length+'</span><div class="fl-status"><span data-progress></span>'+(n?'<button data-complete></button>':'')+'</div></div>'+next+'</div></div>'
  const desk=get('.fl-desk'),book=get('.fl-book'),toc=get('.contents'),q=get('input[type=search]')
  get('.fl-nav a[href="#rules'+(n?'/'+n:'')+'"]')?.setAttribute('aria-current','page')
- if(hasLab)runLab(get('.fl-right .fl-body'),n,route[2],practice)
+ if(spreads[page][1]?.lab!=null)runLab(get('.fl-right .fl-body'),n,route[2],practice)
  if(route[1]){put('progress',n);put('leaf',page)}
  function open(yes){
   toc.hidden=!yes
@@ -346,13 +325,14 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   if(a){e.preventDefault();a.click()}
  }
  document.addEventListener('keydown',key)
- clearKeys=()=>document.removeEventListener('keydown',key)
  menu()
  if(position!==null){
   const missing=Math.ceil(position+innerHeight-document.documentElement.scrollHeight)
   // Extend the paper itself, keeping the controls within reach on shorter spreads.
   if(missing>0)book.style.setProperty('--turn-height',Math.ceil(book.getBoundingClientRect().height+missing)+'px')
   if(window.scrollY!==position)window.scrollTo({top:position,behavior:'instant'})
-  if(Number(old.dataset.number)!==offset)pageTurn(old,book,Number(old.dataset.number)>offset)
  }
+ const unbind=bindTurns(book,old,preview)
+ clearKeys=()=>{unbind();document.removeEventListener('keydown',key)}
+ return leaveBook
 }
