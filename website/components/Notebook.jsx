@@ -85,14 +85,15 @@ export function FiledNotes({s,changed,current,edit}){
   try{s.bio=withNote(s.bio,note,remove);changed();edit(null);E('')}catch(e){E(e.message)}
  }
  return <section className="filed-notes">
-  <div className="bar"><h3>Field notes · {notes.length}</h3><button disabled={!!current} onClick={()=>edit(fresh())}>New note</button></div>
+  {current?<><div className="bar note-commands"><h3>Field note</h3>
+    <button onClick={()=>{if(confirm('Discard the note in progress?'))edit(null)}}>Cancel</button></div>
+   <Editor note={current} change={edit} submit={()=>put(current)} label="File this note" alert={error}/></>:<>
+  <div className="bar note-commands"><h3>Field notes · {notes.length}</h3><button onClick={()=>edit(fresh())}>New note</button></div>
   <p>Choose File this note, then Save sheet. The campaign GM can read notes in shared files.</p>
-  {current&&<><Editor note={current} change={edit} submit={()=>put(current)} label="File this note" alert={error}/>
-   <button onClick={()=>{if(confirm('Discard the note in progress?'))edit(null)}}>Cancel</button></>}
   {notes.map(n=><article key={n.id}><h3>{n.title||'Untitled field note'}</h3>
    <p style={{whiteSpace:'pre-wrap'}}>{n.body}</p>
    {!!n.lines.length&&<Sketch lines={n.lines}/>}
-   <div className="bar"><button disabled={!!current} onClick={()=>edit(n)}>Edit note</button>
-    <button disabled={!!current} onClick={()=>{if(confirm('Remove this note from the file?'))put(n,true)}}>Remove note</button></div></article>)}
+   <div className="bar"><button onClick={()=>edit(n)}>Edit note</button>
+    <button onClick={()=>{if(confirm('Remove this note from the file?'))put(n,true)}}>Remove note</button></div></article>)}</>}
  </section>
 }

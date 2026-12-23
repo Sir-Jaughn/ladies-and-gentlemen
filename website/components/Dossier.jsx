@@ -18,7 +18,8 @@ import {Characteristics} from './Characteristics.jsx'
 import {Quartermaster} from './Quartermaster.jsx'
 import {Requests,useRequests} from './Requests.jsx'
 import {FiledNotes} from './Notebook.jsx'
-import {Resume,Location,FlipPage,Clip,Seal,Cover} from './Papers.jsx'
+import {FlipPage} from './FlipPage.jsx'
+import {Resume,Location,Clip,Seal,Cover} from './Papers.jsx'
 
 function InventoryPlate({item,items,editing,changed}){
  const key=keyFor(item),entry=gear[key]
@@ -214,7 +215,8 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
   return (!kind||kind===i.type||kind===shelf||kind==='weapon'&&entry?.category==='Weapons'||kind==='favorite'&&i.system.favorite)
    &&[i.name,i.system.skill,i.system.desc,shelf,entry?.facts.Family].join(' ').toLowerCase().includes(pack.trim().toLowerCase())
  }
- const [tab,T]=useState(row.initialTab||(row.addedIndex==null?'Overview':'Inventory')),[search,Q]=useState(''),[cat,C]=useState('All')
+ const book=useRef(null),T=target=>book.current.go(target)
+ const [tab,turn]=useState(row.initialTab||(row.addedIndex==null?'Overview':'Inventory')),[search,Q]=useState(''),[cat,C]=useState('All')
  const c=row.sheet,s=c.system
  const changed=()=>update({...row,sheet:{...c}})
  function edit(o,k,v){o[k]=v;if(['attack','skill'].includes(k)&&o.ammoType&&!loadsFor(v).includes(o.ammoType))o.ammoType='Standard';changed()}
@@ -222,6 +224,9 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  const val=o[k]??model
  if(!editing){
   const value=Array.isArray(model)?(o[k]??model[0]):typeof model==='boolean'?(val?'Yes':'No'):val
+  // Browsers keep <output> together even when it exceeds a whole column.
+  if(typeof value==='string'&&(value.length>180||value.includes('\n')))
+   return <div className="view-value long-copy" key={k}><span>{label}</span><p>{value}</p></div>
   return <div className="view-value" key={k}><span>{label}</span><output>{value==null||value===''?'—':String(value)}</output></div>
  }
  return <label key={k}>{label}{Array.isArray(model)?<select value={o[k]??model[0]} onChange={e=>edit(o,k,typeof model[0]==='number'?+e.target.value:e.target.value)}>{model.map(n=><option key={n} value={n}>{k==='ammoType'?loadName(n):n}</option>)}</select>:typeof model==='boolean'?<input aria-label={aria} type="checkbox" checked={!!val} onChange={e=>edit(o,k,e.target.checked)}/>:typeof model==='number'?<input aria-label={aria} type="number" step={k==='weight'?0.01:1} min={min} max={max} value={val} onChange={e=>edit(o,k,+e.target.value)}/>:model===null?<textarea rows="4" value={val||''} onChange={e=>edit(o,k,e.target.value)}/>:<input value={val} onChange={e=>edit(o,k,e.target.value)}/>}</label>
@@ -238,10 +243,12 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  const tabs=['Overview','Skills','Inventory','Abilities','Journal','Notes','Token']
  const setImage=(k,f)=>run(async()=>{const v=await artwork(f,user);if(k==='token')s.tokenPrefs.separate=true;if(k==='img'&&!s.tokenPrefs.separate&&s.tokenPrefs.auto)c.token=v;edit(c,k,v)})
  function action(fn){return e=>{e.currentTarget.closest('details').open=false;fn()}}
- return <div className={'panel dossier stationery file-board '+(editing?'edit-mode':'view-mode')}>
- <Cover c={c}/><Clip/><Summary c={c} all/>
- {practice!==null&&<PracticeDialog c={c} start={practice} close={()=>train(null)}/>}
+ return <div className={'panel dossier stationery file-desk '+(editing?'edit-mode':'view-mode')}>
+ <Summary c={c} all/>
+  {practice!==null&&<PracticeDialog c={c} start={practice} close={()=>train(null)}/>}
  {card&&<IDCard c={c} close={()=>showCard(false)} run={run}/>}
+ <Cover c={c} origin={row.folderOrigin} version={row.version}/>
+ <div className="inside-file">
  <div className="bar identity-band lg-frame"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/>
  <div className="file-name"><small>{roles[c.type]} · {s.calling}</small><h2>{c.name}</h2><small>{serial(c)} · {s.group||'Unassigned'}</small></div><Seal c={c}/>
  <div className="bar file-actions">
@@ -253,27 +260,32 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  <button onClick={action(duplicate)}>Duplicate</button><button onClick={action(()=>window.print())}>Print</button>
  {restore&&<button onClick={action(restore)}>Revisions</button>}
  </div></details></div></div>
- <details className="lng-transfer"><summary>Transfer between the website and Foundry VTT</summary>
- <p>From Foundry, use Export JSON on the world Actor. On the website choose My Dossiers → Import JSON. Compare the saved and incoming versions, then open a copy or review the changes.</p>
- <p>Save the sheet, then choose Export JSON. In Foundry, open an owned {roles[c.type]} Actor in the world directory. Under Dossier, choose Import JSON and review the changes before replacing the sheet. The file includes your notes. Keep it private.</p>
- <a target="_blank" href="#rules/guide/transfer">Foundry transfer guide ↗</a></details>
+ <div className="file-board">
+ <Clip/>
+ <FlipPage ref={book} tab={tab} tabs={tabs} turn={turn} filter={JSON.stringify([search,cat,noteDraft?.id])}
+  head={<>
  <div className="lg-guard-line"><b>Armor Rating {derived.armorRating}</b><span>Armor · {derived.armor} charges</span><span>Shield · {derived.shield} charges</span></div>
  <div className="tracks">{Object.entries(trackNames).map(([k,n])=><div key={k} className={k}>{field(s[k],'value',<span className="lg-stat-title"><i className="lg-mark" aria-hidden="true"/>{n}</span>,0,s[k].max)}{field(s[k],'max','Max',1,999,1,n+' maximum')}<meter aria-label={n} value={s[k].value} max={s[k].max}/></div>)}</div>
  <div className="bar tabs">{tabs.map(t=><button aria-pressed={tab===t} className={tab===t?'active':''} key={t} onClick={()=>T(t)}>{t}</button>)}</div>
- {noteDraft&&tab!=='Notes'&&<p role="status">A note is still in progress. <button onClick={()=>T('Notes')}>Return to the note</button></p>}
- <FlipPage tab={tab} tabs={tabs} turn={T}>
+  </>}
+  tools={<>
  <div className="lng-strip">
  <span>{editing?'Editing':dirty?'Reviewing changes':'Play view'}</span>
  <button onClick={()=>{T('Skills');Q('');C('Marked')}}>{Object.values(s.trained||{}).filter(Boolean).length} marked</button>
  <button onClick={()=>{T('Inventory');find('');setKind('')}}>{c.items.length} items</button>
  <a href={'#rules/guide/'+({Overview:'roleplay',Skills:'checks',Inventory:'combat',Abilities:'spells',Notes:'roleplay',Journal:'leveling',Token:'salon'})[tab]} target="_blank">{({Overview:'Roleplay',Skills:'Checks',Inventory:'Combat',Abilities:'Spells',Notes:'Roleplay',Journal:'Advancement',Token:'Token effects'})[tab]} ↗</a></div>
+   {tab==='Skills'&&<>
+ <div className="bar"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button className="gold" onClick={()=>train(visible.length===1?visible[0][0]:'')}>Practice D100</button>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
+ <div className="skill-key" aria-hidden="true"><span>Skill</span><span>Regular</span><span>Hard</span><span>Extreme</span><span>Pin</span><span>Mark</span></div>
+   </>}
+  </>}>
+ {noteDraft&&tab!=='Notes'&&<p role="status">A note is still in progress. <button onClick={()=>T('Notes')}>Return to the note</button></p>}
  {tab==='Overview'&&<><h3 className="lg-rule">Personal details</h3><div className="fields personal">{field(c,'name','Name')}{c.type==='agent'&&field(s,'calling','Calling',calls)}{editing?<Branch value={s.bio.branch} change={v=>{s.group=byCode[v]?profile(byCode[v]).alias:'';edit(s.bio,'branch',v)}}/>:<div className="view-value"><span>Branch</span><output>{byCode[s.bio.branch]?.city||s.group||'Unassigned'}</output></div>}{field(s.bio,'department','Department')}{field(s.bio,'specialty','Specialization')}{field(s,'condition','Conditions')}{field(s,'occupation','Occupation')}{field(s,'group','Affiliation')}{field(s,'feature','Badge or weakness')}{editing?<Location value={s.bio.location} change={v=>edit(s.bio,'location',v)}/>:field(s.bio,'location','Location')}{Object.entries(identity).filter(([k])=>k!=='location').map(([k,n])=>field(s.bio,k,n))}</div>
  {editing&&user&&(!row.owner||user.id===row.owner)&&<label>Share this entire dossier with the campaign GM<select value={row.campaign||''} onChange={e=>update({...row,campaign:e.target.value||null})}><option value="">Personal only</option>{campaigns.map(x=><option key={x.id} value={x.id}>{x.title}</option>)}</select></label>}
  <h3>Characteristics</h3><div className="fields">{Object.entries(traits).map(([k,n])=><div className="pair" key={k}>{check(k,n,s[k])}{field(s,k,k.toUpperCase(),1,99,1)}</div>)}</div>
  <h3>Calculated values</h3><div className="fields">{Object.entries(measures).map(([k,n])=><div key={k}>{n} · <strong>{derived[k]}</strong>{manager&&k!=='armorRating'&&!pools.includes(k)&&field(s.overrides,k,'Override')}</div>)}</div>
  <p>These limits are projections. Existing resources are preserved.</p></>}
- {tab==='Skills'&&<><div className="bar"><input aria-label="Search skills" placeholder="Search skills" value={search} onChange={e=>Q(e.target.value)}/><select aria-label="Skill filter" value={cat} onChange={e=>C(e.target.value)}>{['All',...(suggested.length?['Calling']:[]),'Favorites','Marked',...Object.keys(groups),'Custom'].map(k=><option key={k}>{k}</option>)}</select><button className="gold" onClick={()=>train(visible.length===1?visible[0][0]:'')}>Practice D100</button>{editing&&<button onClick={()=>{const n=prompt('Custom skill name');if(n?.trim()){edit(s.extra,'custom'+id().replaceAll('-',''),{name:n.trim(),value:40});Q('');C('Custom')}}}>Add skill</button>}</div>
- <div className="skill-key" aria-hidden="true"><span>Skill</span><span>Regular</span><span>Hard</span><span>Extreme</span><span>Pin</span><span>Mark</span></div>
+ {tab==='Skills'&&<>
  {!visible.length&&<p>No skills match. <button onClick={()=>{Q('');C('All')}}>Show all skills</button></p>}
  {visible.map(([k,[n,v]])=><div className="skill" key={k} title={catalog[k]?.description}>{check(k,n,v)}
  {editing?field(catalog[k]?s.skills:s.extra[k],catalog[k]?k:'value','',0,99,1,n+' rating'):<strong>{v}%</strong>}
@@ -293,7 +305,7 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
     <Quartermaster add={key=>{find('');setKind('');c.items.push(itemFor(key));changed()}}/></details>
   </>}{!c.items.length&&<p>Your pack is empty. Choose Edit sheet to add equipment.</p>}{c.items.length>0&&<div className="lng-pack-filter"><input type="search" value={pack} aria-label="Search inventory" placeholder="Search your inventory" onChange={e=>find(e.target.value)}/><select aria-label="Filter inventory" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All items</option><option value="weapon">Weapons</option><option value="gear">Gear</option><option value="power">Powers</option><option value="favorite">Favorites</option>{Object.keys(equipmentShelves).filter(g=>g!=='Weapons').map(g=><option key={g} value={g}>{g}</option>)}</select><button type="button" onClick={()=>{find('');setKind('')}}>Clear</button></div>}
  {c.items.length>0&&!c.items.some(matchItem)&&<p role="status">No matching items. Clear the filter to see your full pack.</p>}
- {c.items.map(({type,system:d},i)=>matchItem(c.items[i])&&<details key={i} open={row.addedIndex===i||undefined}><summary title={d.desc}>{c.items[i].name} · {gear[keyFor(c.items[i])]?shelfFor(gear[keyFor(c.items[i])]):type}</summary>
+ {c.items.map(({type,system:d},i)=>matchItem(c.items[i])&&<details key={i} data-added={row.addedIndex===i||undefined} open={row.addedIndex===i||undefined}><summary title={d.desc}>{c.items[i].name} · {gear[keyFor(c.items[i])]?shelfFor(gear[keyFor(c.items[i])]):type}</summary>
  <InventoryPlate item={c.items[i]} items={c.items} editing={editing} changed={changed}/>
  {relicOf(d)&&<RelicNotes {...{c,d,train}}/>}
  {editing?<><div className="fields"><strong>{c.items[i].name}{d.approvalId?' · Approved custom item':''}</strong>{field(c.items[i],'img','Item image path')}{Object.entries(equipment[type]).filter(([k])=>!['protection','damage','skill','healing'].includes(k)&&!(d.relic==='regulators'&&k==='capacity')).map(([k,v])=>field(d,k,d.relic==='regulators'&&k==='ammo'?'Mother · loaded':k,k==='skill'?Object.keys(catalog):k==='difficulty'?[1,2,5]:v,d.relic==='regulators'&&k==='ammo'?7:k==='reserve'?9999:999))}
@@ -308,5 +320,12 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  {tab==='Journal'&&<><Review c={c} field={field}/><h3 className="lg-rule">Case notes & contacts</h3><div className="fields">{field(s,'notes','Notes',null)}{Object.entries({...history,...fields,clues:'Evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history',assignment:'Assignment'}).map(([k,n])=>field(s.bio,k,n,null))}</div></>}
  {tab==='Token'&&<><div className="fields">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="preview" src={image(c[k])||image(art(0))} alt={k}/>{editing&&<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/>}</label>)}</div>{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}{editing&&<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button>}</>}
  {tab==='Notes'&&<FiledNotes s={s} changed={changed} current={noteDraft} edit={writeNote}/>}
- </FlipPage></div>
+ </FlipPage>
+ </div>
+ <details className="lng-transfer"><summary>Transfer between the website and Foundry VTT</summary>
+ <p>From Foundry, use Export JSON on the world Actor. On the website choose My Dossiers → Import JSON. Compare the saved and incoming versions, then open a copy or review the changes.</p>
+ <p>Save the sheet, then choose Export JSON. In Foundry, open an owned {roles[c.type]} Actor in the world directory. Under Dossier, choose Import JSON and review the changes before replacing the sheet. The file includes your notes. Keep it private.</p>
+ <a target="_blank" href="#rules/guide/transfer">Foundry transfer guide ↗</a></details>
+ </div>
+ </div>
 }

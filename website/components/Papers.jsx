@@ -58,69 +58,56 @@ export function Resume({c}){
  </article>
 }
 
-export function Cover({c}){
+// The selected file lifts from its position in the register. Both sides
+// share one hinge, while the portrait on the paper beneath stays in color.
+export function Cover({c,origin,version}){
  const ref=useRef(null)
  useLayoutEffect(()=>{
-  const leaf=ref.current
-  const anim=leaf.animate([{transform:'perspective(1600px) rotateY(0deg)'},{transform:'perspective(1600px) rotateY(-105deg)',offset:.78},{transform:'perspective(1600px) rotateY(-143deg)'}],{duration:790,delay:130,fill:'both',easing:'cubic-bezier(.37,.02,.29,1)'})
-  anim.onfinish=()=>{leaf.hidden=true;anim.cancel()}
-  return ()=>anim.cancel()
+  const stage=ref.current,desk=stage.parentElement
+  const rect=desk.getBoundingClientRect(),face=stage.querySelector('.folder-hinge')
+  const from=origin||{left:rect.left,top:rect.top+28,width:rect.width,height:Math.min(670,rect.height)}
+  const dx=from.left-rect.left,dy=from.top-rect.top
+  const initial='translate('+dx+'px,'+dy+'px) scale('+from.width/rect.width+','+from.height/rect.height+')'
+  const duration=origin?1390:1020,open=origin ? .34 : .12
+  const play=(el,frames)=>el.animate(frames,{duration,easing:'linear',fill:'both'})
+  const lift=play(stage,[
+    {transform:initial,easing:'cubic-bezier(.21,.57,.22,1)'},
+    {transform:'translate(0,0) scale(1.01)',offset:open},
+    {transform:'none',offset:open+.14},{transform:'none'}
+  ])
+  const swing=play(face,[
+    {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:open-.04,easing:'cubic-bezier(.5,0,.54,1)'},
+    {transform:'rotateY(-174deg)',offset:.92},{transform:'rotateY(-178deg)'}
+  ])
+  const shadow=play(stage.querySelector('.hinge-shadow'),[
+    {opacity:0},{opacity:0,offset:open},{opacity:.62,offset:open+.19},{opacity:0,offset:.89},{opacity:0}
+  ])
+  const reveal=play(desk.querySelector('.inside-file'),[
+    {opacity:0},{opacity:0,offset:open-.06},
+    {opacity:1,offset:open},{opacity:1}
+  ])
+  const clear=()=>{stage.hidden=true;for(const anim of [lift,swing,shadow,reveal])anim.cancel()}
+  lift.onfinish=clear
+  // Never make a fast reader wait for an animation to use the controls.
+  desk.addEventListener('pointerdown',clear,{once:true})
+  desk.addEventListener('keydown',clear,{once:true})
+  return ()=>{desk.removeEventListener('pointerdown',clear);desk.removeEventListener('keydown',clear);clear()}
  },[])
- return <div className="folder-motion" aria-hidden="true"><div ref={ref} className="folder-cover">
-  <span>Private　/　Personnel file</span><strong>{c.name}</strong>
-  <div className="record-photo"><img src={image(c.img)} alt=""/></div><Seal c={c}/>
-  <span>File {serial(c)}</span>
- </div></div>
-}
-
-// The information on a leaf is live DOM. Keep focusable controls on only one
-// page and animate the paper itself, including on devices with CSS motion limits.
-export function FlipPage({tab,tabs,turn,children}){
- const ref=useRef(null),last=useRef(tab),touch=useRef(null)
- const i=tabs.indexOf(tab)
- function move(delta){
-  if(!tabs[i+delta])return
-  turn(tabs[i+delta])
- }
- useLayoutEffect(()=>{
-  if(tab===last.current)return
-  const page=ref.current,forward=i>tabs.indexOf(last.current)
-  last.current=tab
-  if(page.getBoundingClientRect().top<-40)page.scrollIntoView({block:'start',behavior:'instant'})
-  const edge=forward?'left':'right',angle=forward?89:-89
-  const animation=page.animate([
-   {transformOrigin:edge,transform:'perspective(1800px) rotateY('+angle+'deg)',filter:'brightness(.58)'},
-   {transformOrigin:edge,transform:'perspective(1800px) rotateY('+(angle*.26)+'deg)',filter:'brightness(.88)',offset:.5},
-   {transformOrigin:edge,transform:'perspective(1800px) rotateY(0deg)',filter:'brightness(1)'}
-  ],{duration:520,easing:'cubic-bezier(.27,.52,.2,1)'})
-  return ()=>animation.cancel()
- },[tab])
- useEffect(()=>{
-  function keys(e){
-   if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||
-    e.target.closest('input,select,textarea,button,summary,[contenteditable]'))return
-   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();move(e.key==='ArrowRight'?1:-1)}
-  }
-  document.addEventListener('keydown',keys)
-  return ()=>document.removeEventListener('keydown',keys)
- })
- function start(e){
-  if(e.button!==0||!e.isPrimary||e.target.closest('a,button,input,textarea,select,summary,label,svg,details,[contenteditable]'))return
-  touch.current=[e.pointerId,e.clientX,e.clientY]
- }
- function stop(e){
-  const start=touch.current
-  touch.current=null
-  if(!start||start[0]!==e.pointerId)return
-  const dx=e.clientX-start[1]
-  if(Math.abs(dx)>52&&Math.abs(dx)>1.5*Math.abs(e.clientY-start[2]))move(dx<0?1:-1)
- }
- const controls=<nav className="leaf-controls" aria-label="Dossier pages">
-  <button disabled={!i} onClick={()=>move(-1)}>‹ Previous</button>
-  <span aria-live="polite">{tab}　·　{String(i+1).padStart(2,'0')} / {String(tabs.length).padStart(2,'0')}</span>
-  <button disabled={i===tabs.length-1} onClick={()=>move(1)}>Next page ›</button>
- </nav>
- return <div className="file-leaf" ref={ref} onPointerDown={start} onPointerUp={stop} onPointerCancel={()=>touch.current=null}>
-  {controls}{children}<div className="leaf-end">{controls}</div>
+ return <div ref={ref} className="folder-motion" aria-hidden="true">
+  <div className="hinge-shadow"/>
+  <div className="folder-hinge">
+   <div className="folder-cover">
+    <div className="folder-tab">File {serial(c)}</div>
+    <div className="cover-index">
+     <div className="record-photo"><img src={image(c.img)||image('systems/ladies-and-gentlemen/assets/portrait-0.png')} alt=""/></div>
+     <div><small>Ladies &amp; Gentlemen　/　{c.system.calling}</small>
+       <strong>{c.name}</strong><span>{[c.system.bio.location,c.system.group].filter(Boolean).join(' · ')}</span>
+     </div>
+    </div>
+    <div className="cover-sign"><b>Personnel　/　Private</b><Seal c={c}/></div>
+    <div className="cover-rule">Revision {version||1}　 ·　 {serial(c)}</div>
+   </div>
+   <div className="cover-lining"><i/><i/></div>
+  </div>
  </div>
 }

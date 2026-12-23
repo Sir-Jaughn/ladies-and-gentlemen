@@ -1,5 +1,11 @@
 # Version history
 
+## 0.15.1 · Dossier clipboard · Website · 23 December 2026
+
+- Open the selected folder from the shelf. Its monochrome cover lifts to reveal a color portrait in the banner above the clip.
+- All seven dossier sections use one board size per screen width. Long lists and journal entries continue on numbered leaves. Page buttons, the page picker, keyboard arrows and swipes turn the paper in both directions.
+- The website keeps the original portraits throughout creation, review and play. Foundry stays on 0.15.0.
+
 ## 0.15.0 · Personnel files · Website and Foundry system · 23 December 2026
 
 - The rulebook has wider, taller leaves with room for the text. Buttons and page dragging keep the animated turn.
