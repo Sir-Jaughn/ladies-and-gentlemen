@@ -13,7 +13,7 @@ const stages=['Undiscovered','Partially discovered','Fully researched','Classifi
 function read(row){
  try{const raw=JSON.parse(row.body);return {stats:row.visibility==='gm'?String(raw.stats||''):'',note:String(raw.note||''),status:statuses[raw.status]?+raw.status:0,zone:!!raw.zone,unknown:!!raw.unknown,stage:stages.includes(raw.stage)?raw.stage:stages[0]}}catch{return {}}
 }
-export function Collection({page,uid,cid,canManage,records,write,run,roster,open}){
+export function Collection({page,timeZone,uid,cid,canManage,records,write,run,roster,open}){
  const root=useRef(),[modal,M]=useState(null)
  const close=()=>M(null)
  const rows=records.filter(r=>cid&&r.campaign===cid&&['team','gm'].includes(r.visibility)&&(r.visibility==='team'||canManage))
@@ -36,7 +36,7 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  if(prefix==='@office'&&r.kind==='archive')files[k]=read(r)
  if(prefix==='@threat'&&r.kind==='bestiary')reports[k]=read(r)
  }
- leave=mount(root.current,{web:true,art:import.meta.env.BASE_URL+'art/',files,reports,editBranch:canManage?edit:null,editThreat:canManage?edit:null,pick:item=>M({item})})
+ leave=mount(root.current,{web:true,timeZone,art:import.meta.env.BASE_URL+'art/',files,reports,editBranch:canManage?edit:null,editThreat:canManage?edit:null,pick:item=>M({item})})
  }
  function move(){
   close()
@@ -45,7 +45,7 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  move()
  window.addEventListener('hashchange',move)
  return ()=>{request++;window.removeEventListener('hashchange',move);if(typeof leave==='function')leave()}
- },[records,page,cid,canManage])
+ },[records,page,cid,canManage,timeZone])
  const patch=o=>M({...modal,...o})
  const dialog=modal&&<dialog className="findbox" ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={close}><button onClick={close}>← Back</button>
  {modal.item?<><h2>{gear[modal.item].name}</h2><p>Choose your Agent. Review the updated inventory and save the sheet.</p>{roster.filter(x=>(!uid||x.owner===uid)&&x.sheet.type==='agent').map(x=><button key={x.id} onClick={()=>run(()=>{open({...x,addedIndex:x.sheet.items.length,sheet:{...x.sheet,items:[...x.sheet.items,itemFor(modal.item)]}},true);close()})}>{x.sheet.name}</button>)}<a href={'#create///'+modal.item}>Create an Agent →</a></>:<>
@@ -61,16 +61,5 @@ export function Collection({page,uid,cid,canManage,records,write,run,roster,open
  return <><div className="reader" ref={root}><p role="status">Opening the field library…</p></div>{dialog}</>
 }
 export function Sound(){
- const audio=useRef(),[on,A]=useState(false)
- useEffect(()=>()=>{audio.current?.close()},[])
- async function toggle(){
- if(audio.current){await audio.current.close();audio.current=null;A(false);return}
- const ctx=audio.current=new AudioContext();await ctx.resume()
- for(const [i,f] of [110,164.81,220.3,261.63,329.63,493.88].entries()){
- const osc=ctx.createOscillator(),g=ctx.createGain(),lfo=ctx.createOscillator(),amp=ctx.createGain()
- osc.frequency.value=f;lfo.frequency.value=.03+i*.013;g.gain.value=.018/(i+1);amp.gain.value=g.gain.value*.92;lfo.connect(amp).connect(g.gain);osc.connect(g).connect(ctx.destination);osc.start();lfo.start()
- }
- A(true)
- }
- return <button className="sound" aria-pressed={on} onClick={toggle}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.6" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>{on?'Stop ambience':'Play ambience'}</button>
+ return <button className="sound" onClick={()=>window.dispatchEvent(new Event('lng-mixer'))}>Sound &amp; ambience</button>
 }

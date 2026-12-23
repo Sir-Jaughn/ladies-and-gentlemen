@@ -1,6 +1,10 @@
 import {checkFor,defenses,defendHits,hitResult,defenseFor,profile as ammoProfile} from '../foundry-system/defense.mjs'
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
+import {officeZones,stampTime,clockZone} from '../foundry-system/clocks.mjs'
+import {timetables,zoneReport} from '../foundry-system/wire.mjs'
+import {unwrap} from '../foundry-system/living.mjs'
+import {curriculum} from '../foundry-system/book.mjs'
 import {sunlight,darkness,anomalies,project,crossings,flights} from '../foundry-system/sky.mjs'
 import {towns} from '../foundry-system/maps/towns.mjs'
 import './salon.test.mjs'
@@ -442,15 +446,17 @@ test('play and edit modes share six sheet sections across all four actor types',
 
 test('sanctuaries and critical areas are independent of branch operations',()=>{
  const safe=zonesOf('safe'),critical=zonesOf('critical')
- assert.deepEqual(safe.map(z=>z.name),['Elba','Latvia','Nepal','Alaska','Madagascar','Greenland'])
- assert.deepEqual(critical.map(z=>z.name),['Australia','Antarctica','Central Russia','The Amazon'])
+ assert.deepEqual(safe.map(z=>z.name),['Elba','Latvia','Nepal','Alaska','Madagascar','Iceland'])
+ assert.deepEqual(critical.map(z=>z.name),['Australia','Antarctica','Central Russia','The Amazon','Bermuda Triangle','Pacific Ocean'])
  assert.equal(new Set(zones.map(z=>z.key)).size,zones.length)
  assert.match(zoneByKey('elba').note,/Fortress Monastery of Veyrus.*Vyer Priests/)
  assert.match(zoneText('safe'),/Fae.*Agents.*free of anomalies/)
  assert.match(zoneText('critical'),/monsters.*eldritch.*Anomalies/)
  for(const code of ['IT','RU','BR','PH','US','DK'])assert.equal(zoneByTerritory(code),undefined)
- assert.deepEqual(zonesOf('unsafe').map(z=>[z.name,z.office]),[['Site 51','US']])
- for(const code of ['LV','NP','GL','MG','AK'])assert.equal(zoneByTerritory(code).kind,'safe')
+ assert.equal(zoneByKey('site-51').office,'US')
+ for(const id of ['site-51','greenland','russian-marches','sahara','patagonia','gobi'])assert.equal(zoneByKey(id).kind,'unsafe')
+ assert.equal(zoneByTerritory('GL').kind,'unsafe')
+ for(const code of ['LV','NP','IS','MG','AK'])assert.equal(zoneByTerritory(code).kind,'safe')
  for(const code of ['AU','AQ'])assert.equal(zoneByTerritory(code).kind,'critical')
  for(const z of zones){
   assert(branches.some(b=>b.code===z.office))
@@ -526,4 +532,37 @@ test('Separate defense pools and selected load survive the dossier bridge',()=>{
  assert.equal(result.damageType,'Energy')
  assert.throws(()=>character({...file,system:{...s,armorSpent:-1}}))
  assert.throws(()=>character({...file,system:{...s,ammoType:'bogus'}}))
+})
+
+test('Every reporting office has an IANA clock and date boundaries follow the user',()=>{
+ const at=new Date('2026-12-23T17:20:04Z')
+ for(const b of branches){
+  assert(officeZones[b.code],b.code)
+  assert.doesNotThrow(()=>new Intl.DateTimeFormat('en',{timeZone:officeZones[b.code]}))
+ }
+ assert.match(stampTime(at,officeZones.PH),/Dec 24, 2026.*1:20:04 AM/)
+ assert.match(stampTime(at,officeZones.GB),/Dec 23, 2026.*5:20:04 PM/)
+ assert.equal(clockZone('Unknown/Place'),clockZone())
+})
+test('Neither shipping nor aviation can jump across the Pacific seam',()=>{
+ const manifests=Object.values(timetables)
+ for(const {sea,air,rail} of manifests){
+  const paths=[...sea,...rail,...air.map(([id,a,b])=>[id,[a,b]])]
+  for(const [id,route] of paths){
+   const points=unwrap(route)
+   assert(points.every(([lon],i)=>!i||Math.abs(lon-points[i-1][0])<90),id)
+  }
+ }
+ assert.deepEqual(unwrap([[177,12],[-178,13],[-164,14]]),[[177,12],[182,13],[196,14]])
+ assert.deepEqual(unwrap([[-177,3],[177,5]]),[[-177,3],[-183,5]])
+ assert(!JSON.stringify(timetables.regular).includes('Vesper'))
+ for(const z of zones)assert.match(zoneReport(z),/Orders/)
+})
+test('The manual distinguishes case marks from optional training credits',()=>{
+ assert.equal(curriculum.length,22)
+ for(const [,n] of curriculum)assert(chapters[n-1])
+ const rules=chapters[18].join(' ')
+ assert.match(rules,/exceeds the skill, add 1d6 up to 99/)
+ assert.match(rules,/Optional training ledger/)
+ assert.match(rules,/Spend 4 credits for \+5/)
 })

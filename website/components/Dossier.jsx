@@ -88,17 +88,30 @@ export function Builder({manager,user,run,open}){
  const queue=useRequests(user?.id)
  const {step:i,train,kit,job,scores,requests=[],method='buy'}=d
  const leaf=useRef(null),last=useRef(i)
+ const [filing,file]=useState(false)
  useLayoutEffect(()=>{
   if(last.current===i)return
+  window.dispatchEvent(new CustomEvent('lng-sound',{detail:i===5?'folder':'turn'}))
   const forward=i>last.current
   last.current=i
-  leaf.current.style.transformOrigin=forward?'left 20%':'right 20%'
-  const anim=leaf.current.animate([
-   {transform:'perspective(1800px) rotateY('+(forward?52:-52)+'deg)',opacity:.36},
-   {transform:'perspective(1800px) rotateY(0deg)',opacity:1}
-  ],{duration:420,easing:'cubic-bezier(.21,.62,.31,1)',composite:'replace'})
-  return ()=>anim.cancel()
+  const paper=leaf.current
+  paper.scrollTop=0
+  if(document.documentElement.dataset.motion==='quiet'||!paper.animate)return
+  const curl=paper.parentElement.querySelector('.loose-leaf')
+  const frames=[
+   {transform:'perspective(2100px) rotateX(0deg)',opacity:1},
+   {transform:'perspective(2100px) rotateX(-31deg)',opacity:.9,offset:.47},
+   {transform:'perspective(2100px) rotateX(-91deg)',opacity:0}
+  ]
+  const lift=curl.animate(frames,{duration:520,easing:'cubic-bezier(.28,.53,.23,1)',direction:forward?'normal':'reverse'})
+  const place=paper.animate([{transform:'translateY(9px)',opacity:.42},{transform:'none',opacity:1}],{duration:515,easing:'ease-out'})
+  return ()=>{lift.cancel();place.cancel()}
  },[i])
+ useEffect(()=>{
+  if(!filing)return
+  const timer=setTimeout(()=>{file(false);run(()=>open({sheet:character(c),draft:key}))},document.documentElement.dataset.motion==='quiet'?0:470)
+  return ()=>clearTimeout(timer)
+ },[filing])
  const extraItems=requests.map(id=>issuedItem(queue.rows.find(r=>r.id===id)))
  const toggle=id=>patch({requests:requests.includes(id)?requests.filter(key=>key!==id):[...requests,id]})
  const scoresCheck=allocation(d)
@@ -117,11 +130,12 @@ export function Builder({manager,user,run,open}){
  if(d.apply)for(const [k,v] of Object.entries({health:derived.hp,focus:derived.fp,sanity:Math.min(65,derived.san)}))s[k]={value:v,max:v}
  const valid=[!!c.name&&!!roles[d.type]&&(agent||manager)&&!!b,!!b,!scoresCheck.problem,!agent||plan.complete,extraItems.every(Boolean),true]
  const problem=valid.indexOf(false)
- const change=j=>{patch({step:j});window.scrollTo(0,0)}
+ const change=j=>{if(!filing&&j!==i)patch({step:j})}
  function next(){
  if(i<steps.length-1)return change(i+1)
  if(problem>=0)return change(problem)
- run(()=>open({sheet:character(c),draft:key}))
+ window.dispatchEvent(new CustomEvent('lng-sound',{detail:'stamp'}))
+ file(true)
  }
  const preview=paths[job],spec=professions[job]
  const nextJob=agent&&calls.includes(calling)&&calling!==job?calling:null
@@ -138,7 +152,7 @@ export function Builder({manager,user,run,open}){
   patch(changes)
   dismiss(true)
  }
- return <div className="panel wizard stationery"><div className="bar intake"><small>{saved?'Draft saved on this device':'Draft cannot be saved · storage full'}</small><button onClick={()=>{if(confirm('Discard this draft and start again?'))D(first())}}>Start over</button></div>
+ return <div className={'panel wizard stationery intake-desk'+(i===5?' reviewing':'')+(filing?' filing':'')} aria-busy={filing}><div className="bar intake"><small>{saved?'Draft saved on this device':'Draft cannot be saved · storage full'}</small><button onClick={()=>{if(confirm('Discard this draft and start again?'))D(first())}}>Start over</button></div>
  {!dismissed&&(nextJob||nextBranch||addition)&&<section className="draft-choice" aria-label="Saved draft">
   <strong>Continue your {agent?job:roles[d.type]} draft</strong>
   <p>{nextJob&&<>Switching to {nextJob} replaces your specialty, skill training and equipment. </>}
@@ -149,8 +163,11 @@ export function Builder({manager,user,run,open}){
    <button onClick={()=>dismiss(true)}>Keep current draft</button></div>
  </section>}
  <div className="steps">{steps.map((v,j)=><button key={v} aria-label={(j+1)+' '+v} aria-current={i===j?'step':undefined} disabled={j>i} className={i===j?'active':''} onClick={()=>change(j)}><b>{j+1}</b> <span>{v}</span></button>)}</div>
- <div className={'intake-body'+(i===5?' review-body':'')}>
- <div className="chapter" key={i} ref={leaf}><h2 className="lg-rule">{['Identity','Calling & branch','Characteristics','Skills & talents','Equipment & history','Review dossier'][i]}</h2>
+ <div className="intake-board">
+ {i===5?<div className="file-index">Personnel · {serial(c)}</div>:<Clip/>}
+ <div className="intake-viewport">
+ <div className={'intake-body'+(i===5?' review-body':'')} key={i} ref={leaf} role="region" aria-label={steps[i]} tabIndex={0}>
+ <div className="chapter"><h2 className="lg-rule">{['Identity','Calling & branch','Characteristics','Skills & talents','Equipment & history','Review dossier'][i]}</h2>
  {i===0&&<><div className="fields"><label>Name<input value={d.name} maxLength="100" onChange={e=>patch({name:e.target.value})}/></label>
  {manager&&<label>Dossier type<select value={d.type} onChange={e=>patch({type:e.target.value,kit:e.target.value==='agent'?preview[4]:[]})}>{Object.entries(roles).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
  {['age','nationality'].map(k=><label key={k}>{identity[k]}<input value={d.bio[k]||''} onChange={e=>bio(k,e.target.value)}/></label>)}
@@ -170,13 +187,16 @@ export function Builder({manager,user,run,open}){
   {extraItems.filter(Boolean).map(it=><p key={it.system.approvalId}>Approved · <strong>{it.name}</strong>　{it.system.desc} <button onClick={()=>toggle(it.system.approvalId)}>Remove from kit</button></p>)}
   <Quartermaster kit={kit} add={id=>patch({kit:[...kit,id]})} remove={id=>patch({kit:kit.filter(k=>k!==id)})}/></>}
  {i===4&&<details className="intake-fold"><summary>Personal history &amp; relationships</summary><div className="fields">{Object.entries(fields).map(([k,n])=><label key={k}>{n}<textarea rows="3" value={d.bio[k]||''} onChange={e=>bio(k,e.target.value)}/></label>)}</div></details>}
- {i===5&&<><Resume c={c}/><p>Check the information above. Open this dossier to save, print or export it.</p></>}
+ {i===5&&<><Resume c={c} derived={derived}/><p>Check the information above. Open this dossier to save, print or export it.</p></>}
  </div>{i!==5&&<Preview c={c} train={train} stamp={<Seal c={c}/>}/>}</div>
+ <div className="loose-leaf" aria-hidden="true"/>
+ {filing&&<strong className="filed-imprint" role="status">Recorded · {b.code}</strong>}
+ </div></div>
  <div className="chapter-advance">
  {i>0&&<button onClick={()=>change(i-1)}>← Previous</button>}
  <small>Chapter {i+1} of 6</small>
  {valid[i]===false&&<span role="status">{['Enter a name and select a branch.','Select a branch.',scoresCheck.problem,'Choose five different skills.','Wait for admin approval or remove the pending or declined item from this kit.'][i]}</span>}
- <button className="gold" disabled={valid[i]===false} onClick={next}>{i===5?(problem>=0?'Fix '+steps[problem]:'Confirm & open dossier'):'Next →'}</button>
+ <button className="gold" disabled={filing||valid[i]===false} onClick={next}>{i===5?(problem>=0?'Fix '+steps[problem]:'Confirm & open dossier'):'Next →'}</button>
  </div></div>
 }
 function RelicNotes({c,d,train}){
@@ -204,9 +224,25 @@ function RelicNotes({c,d,train}){
  </div>
 }
 const equipment={weapon:{skill:'firearms',damage:'1d8',capacity:6,reserve:18,ammo:6,range:30,reach:5,attacks:2,maxRange:0,malfunction:100,reloadCost:1,equipped:true},gear:{quantity:1,protection:0,equipped:true},power:{cost:2,skill:'channel',damage:'',healing:'',difficulty:1,sanityCost:0,cooldown:0,rounds:0}}
-export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,duplicate,manager}){
+export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,campaigns,duplicate,manager}){
  const queue=useRequests(user?.id)
  const [editing,setEdit]=useState(false),[card,showCard]=useState(false)
+ const [closing,shut]=useState(false)
+ function close(){
+  if(closing||document.querySelector('dialog[open]'))return
+  if((dirty||noteDraft)&&!confirm('Close this folder and discard unsaved changes, including unfinished notes?'))return
+  shut(true)
+ }
+ useEffect(()=>{
+  const escape=e=>{
+   if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog[open],.office-search'))return
+   const menu=document.querySelector('.file-more[open]')
+   if(menu)menu.open=false
+   else if(!e.repeat&&!e.target.closest('fieldset:disabled'))close()
+  }
+  document.addEventListener('keydown',escape)
+  return ()=>document.removeEventListener('keydown',escape)
+ })
  const [noteDraft,writeNote]=useState(null)
  const [practice,train]=useState(null)
  const [pack,find]=useState(''),[kind,setKind]=useState('')
@@ -247,21 +283,22 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  <Summary c={c} all/>
   {practice!==null&&<PracticeDialog c={c} start={practice} close={()=>train(null)}/>}
  {card&&<IDCard c={c} close={()=>showCard(false)} run={run}/>}
- <Cover c={c} origin={row.folderOrigin} version={row.version}/>
- <div className="inside-file">
+ <Cover c={c} origin={row.folderOrigin} version={row.version} closing={closing} onClosed={closeFile}/>
+ <div className="inside-file" inert={closing?'':undefined}>
  <div className="bar identity-band lg-frame"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/>
  <div className="file-name"><small>{roles[c.type]} · {s.calling}</small><h2>{c.name}</h2><small>{serial(c)} · {s.group||'Unassigned'}</small></div><Seal c={c}/>
  <div className="bar file-actions">
  {dirty&&<button className="gold" aria-label="Save sheet" onClick={save}>Save<span> sheet</span></button>}
  <button aria-pressed={editing} aria-label={editing?'View sheet':'Edit sheet'} onClick={()=>setEdit(!editing)}>{editing?'View':'Edit'}<span> sheet</span></button>
  <button className={dirty?'':'gold'} aria-label="Export JSON" onClick={backup}>Export<span> JSON</span></button>
+ <button type="button" onClick={close} aria-label="Close folder" className="close-folder">Close<span> folder</span></button>
  <details className="file-more"><summary>More</summary><div>
  <button onClick={action(()=>showCard(true))}>Service card</button>
  <button onClick={action(duplicate)}>Duplicate</button><button onClick={action(()=>window.print())}>Print</button>
  {restore&&<button onClick={action(restore)}>Revisions</button>}
  </div></details></div></div>
  <div className="file-board">
- <Clip/>
+ <div className="rings" aria-hidden="true"><i/><i/><i/><i/></div>
  <FlipPage ref={book} tab={tab} tabs={tabs} turn={turn} filter={JSON.stringify([search,cat,noteDraft?.id,pack,kind])}
   head={<>
    <div className="file-vitals">

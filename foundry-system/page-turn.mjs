@@ -5,7 +5,7 @@
 import $ from './vendor/turn.mjs'
 // Match the sheet interaction in the supplied Turn.js 4.1.0 example.
 const cornerSize=100
-const duration=600
+const turnDuration=()=>document.documentElement.dataset.motion==='quiet'?1:560
 const handoff=new WeakMap()
 const div=()=>document.createElement('div')
 const clamp=(n,min,max)=>Math.max(min,Math.min(max,n))
@@ -60,7 +60,7 @@ function flipbook(book,from,to,back,corner){
  }
  try{
   magazine.turn({width,height,page:source,display:single?'single':'double',
-   acceleration:true,gradients:true,elevation:2,duration})
+   acceleration:true,gradients:true,elevation:2,duration:turnDuration()})
  }catch(error){
   dispose()
   throw error
@@ -85,7 +85,7 @@ function flipbook(book,from,to,back,corner){
   // The plugin may emit a nested end event while updating its page order.
   // Let it finish that stack before detaching the jQuery data.
   $(leaf).one('end',()=>queueMicrotask(dispose))
-  timeout=setTimeout(dispose,duration+400)
+  timeout=setTimeout(dispose,turnDuration()+400)
   if(revert)$(leaf).flip('hideFoldedPage',true)
   else{
    peel(point??{pull:2/sheetWidth,lift:2})
@@ -152,6 +152,7 @@ export function bindTurns(book,old,preview){
   else withdraw()
  },options)
  if(old&&old.dataset.number!==book.dataset.number){
+  window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
   const grab=handoff.get(old)
   const point=grab?.hash===location.hash?grab:null
   const back=point?.back??(Number(old.dataset.number)>Number(book.dataset.number))

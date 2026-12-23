@@ -1,51 +1,73 @@
-import {project,sunlight,darkness,anomalies,crossings,flights,relays} from './sky.mjs'
+import {project,sunlight,darkness,anomalies,relays} from './sky.mjs'
+import {timetables,dispatches} from './wire.mjs'
+import {clockZone,stampTime} from './clocks.mjs'
 import {fold} from './branches.mjs'
 import {esc} from './rules.mjs'
 
 const plane='M14 0Q13 -2 7 -2H4L-4 -12H-7L-4 -2L-10 -1.4L-13 -5H-15L-14 0L-15 5H-13L-10 1.4L-4 2L-7 12H-4L4 2H7Q13 2 14 0Z'
 const ship='M-14 -1L-12 5L9 5L15 -2L6 -1V-5H1V-9H-3V-5H-8V-1Z M-16 8L-10 7L-4 8L2 7L8 8L12 7'
 const aerial='M-4 10L0 -4L4 10M-3 6H3M-4 -8Q-9 -4 -4 0M4 -8Q9 -4 4 0M-8 -11Q-16 -4 -8 3M8 -11Q16 -4 8 3'
+const train='M-13 3V-6H-4V-1H3V-7H8V-1H11L14 4H-13ZM-10 7H-6M4 7H8'
 const tools=[
  ['light','Daylight','M0 -8A8 8 0 1 1 0 8A8 8 0 0 1 0 -8M0 -12V-15M0 12V15M12 0H15M-12 0H-15M9 9L11 11M-9 9L-11 11M-9 -9L-11 -11M9 -9L11 -11'],
  ['cities','Cities','M-12 10V-3H-5V10M-5 -3V-10H4V10M4 0H11V10M-14 10H14M-1 -14V-10M-1 -6V-3M-1 1V4'],
- ['sea','Sea lanes',ship],['air','Air routes',plane],['radio','Radio',aerial]
+ ['sea','Sea lanes',ship],['air','Air routes',plane],['radio','Radio',aerial],['rail','Rail',train]
 ]
 export const chartBar=`<div class="chart-bar" role="group" aria-label="Atlas overlays">
- <time class="chart-clock" title="Real time in UTC"></time>
+ <time class="chart-clock" title="Your local date and time"></time>
  ${tools.map(([id,name,d])=>`<button type="button" data-band="${id}" aria-pressed="true"><svg aria-hidden="true" viewBox="-17 -17 34 34"><path d="${d}"/></svg>${name}</button>`).join('')}
- <button type="button" data-pause>Ⅱ　Pause</button></div>`
+ </div>`
 
-function transport(group){
+// Unwrap every leg relative to its predecessor. Copies at either seam
+// share the path geometry, distance and bearing of the original vessel.
+export function unwrap(points){
+ let last=points[0][0]
+ return points.map(([lon,lat])=>{
+  last=lon+360*Math.round((last-lon)/360)
+  return [last,lat]
+ })
+}
+function transport(group,network){
+ const {sea,air,rail,radio}=timetables[network]
  const xy=pair=>{const {x,y}=project(...pair);return x+' '+y}
  let tracks=[]
- for(const [name,points] of crossings)tracks.push(['sea',name,'M'+points.map(xy).join('L'),points.some(p=>p[0]>180)])
- for(const [name,a,b] of flights){
+ for(const [type,rows] of [['sea',sea],['rail',rail]])for(const [name,points] of rows){
+  const line=unwrap(points)
+  tracks.push([type,name,'M'+line.map(xy).join('L'),line.some(p=>p[0]>180)?-1200:line.some(p=>p[0]<-180)?1200:0])
+ }
+ for(const [name,start,end] of air){
+  const [a,b]=unwrap([start,end])
   const from=project(...a),to=project(...b)
   const h=Math.min(80,Math.hypot(from.x-to.x,from.y-to.y)*.48)
-  tracks.push(['air',name,'M'+xy(a)+' Q'+(from.x+to.x)/2+' '+(Math.min(from.y,to.y)-h)+' '+xy(b)])
+  tracks.push(['air',name,'M'+xy(a)+' Q'+(from.x+to.x)/2+' '+(Math.min(from.y,to.y)-h)+' '+xy(b),b[0]>180?-1200:b[0]<-180?1200:0])
  }
  group.innerHTML=tracks.map(([type,name,d,wrap])=>{
-  const flying=type==='air'
+  const flying=type==='air',engine=type==='rail'
   const path=`<path class="track ${type}" d="${d}"><title>${esc(name)}</title></path>`
-  return `<g data-channel="${type}">${path}${wrap?'<g transform="translate(-1200 0)">'+path+'</g>':''}
-   <g class="vehicle ${type}"><path d="${flying?plane:ship}"/>${flying?'':'<path class="wake" d="M-16 1L-29 -1M-17 4L-24 5"/>'}</g></g>`
- }).join('')+relays.map(coords=>`<g data-channel="radio" transform="translate(${xy(coords)})"><g class="pulse">
+  return `<g data-channel="${type}" data-route="${esc(name)}" data-wrap="${wrap}">${path}${wrap?'<g transform="translate('+wrap+' 0)">'+path+'</g>':''}
+   <g class="vehicle ${type}"><path d="${flying?plane:engine?train:ship}"/>${flying||engine?'':'<path class="wake" d="M-16 1L-29 -1M-17 4L-24 5"/>'}</g></g>`
+ }).join('')+radio.map(coords=>`<g data-channel="radio" transform="translate(${xy(coords)})"><g class="pulse">
   <circle/><circle/><path d="${aerial}"/></g></g>`).join('')
  const movers=Array.from(group.querySelectorAll('.vehicle'),(node,i)=>{
   const line=node.parentNode.firstElementChild,len=line.getTotalLength()
   const flying=node.classList.contains('air')
   const period=(flying?12000:21000)+len*(flying?49:104)
-  return {node,line,len,flying,period,offset:(i*.383+.27)%1}
+  const wrap=Number(node.parentNode.dataset.wrap)
+  const twin=wrap?node.cloneNode(true):null
+  if(twin)node.after(twin)
+  return {node,line,len,flying,period,twin,wrap,offset:(i*.383+.27)%1}
  })
  const pulses=Array.from(group.querySelectorAll('.pulse'))
  const rings=Array.from(group.parentNode.querySelectorAll('.echo-ring'))
  return (time,scale)=>{
-  for(const {node,line,len,flying,period,offset} of movers){
+  for(const {node,line,len,flying,period,twin,wrap,offset} of movers){
    if(node.parentNode.style.display==='none')continue
    const dist=len*((time/period+offset)%1),p=line.getPointAtLength(dist)
    const a=line.getPointAtLength(Math.max(0,dist-.6)),b=line.getPointAtLength(Math.min(len,dist+.6))
    const angle=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI
-   node.setAttribute('transform','translate('+(p.x%1200)+' '+p.y+') scale('+scale+') '+(flying?'rotate('+angle+')':'scale('+(b.x>a.x?1:-1)+' 1)'))
+   const pose=x=>'translate('+x+' '+p.y+') scale('+scale+') '+(flying?'rotate('+angle+')':'scale('+(b.x>a.x?1:-1)+' 1)')
+   node.setAttribute('transform',pose(p.x))
+   if(twin)twin.setAttribute('transform',pose(p.x+wrap))
   }
   function pulse(circle,phase){
    const t=phase%1
@@ -157,12 +179,13 @@ export const echoPins=anomalies.map(({x,y,id,name})=>`<g transform="translate(${
  <path d="M0 -14L14 0L0 14L-14 0Z" fill="#751f32" stroke="#ffcc98" stroke-width="1.8"/>
  <text text-anchor="middle" y="6" fill="#fff7e2" font-size="18" font-weight="bold">?</text></g></g>`).join('')
 
-export function livingChart(el,ready){
+export function livingChart(el,ready,timeZone){
  const get=s=>el.querySelector(s),canvas=get('.chart-ground'),clock=get('.chart-clock')
  const ctx=canvas.getContext('2d'),terrain=new Image(),lamp=glow()
- const animate=transport(get('.routes'))
+ const zone=clockZone(timeZone)
+ let network='agents',animate=transport(get('.routes'),network)
  const enabled=new Set(tools.map(([id])=>id))
- let towns=[],shadow,sun,minute,position,scale=1,frame=0,paused=false,visible=true,disposed=false
+ let towns=[],shadow,sun,minute,position,scale=1,frame=0,visible=true,disposed=false
  let elapsed=0,last=0
  function phaseName(town){
   const h=sun.altitude(town.lon,town.lat)
@@ -183,7 +206,14 @@ export function livingChart(el,ready){
  }
  function updateTime(){
   const now=new Date(),iso=now.toISOString()
-  clock.textContent=iso.slice(11,19)+' UTC'
+  clock.textContent=stampTime(now,zone)
+  clock.dataset.zone=zone
+  for(const local of el.querySelectorAll('[data-local]'))local.textContent=stampTime(now,local.dataset.local)
+  const wire=get('.wire-copy'),message=dispatches[network][Math.floor(now.getTime()/20000)%dispatches[network].length]
+  if(wire&&wire.textContent!==message){
+   if(wire.textContent)window.dispatchEvent(new CustomEvent('lng-sound',{detail:'radio'}))
+   wire.textContent=message
+  }
   clock.dateTime=iso
   if(minute===iso.slice(0,16))return
   minute=iso.slice(0,16)
@@ -207,17 +237,11 @@ export function livingChart(el,ready){
  function play(){
   cancelAnimationFrame(frame)
   last=0
-  if(!disposed&&!paused&&visible&&!document.hidden)frame=requestAnimationFrame(tick)
+  if(!disposed&&visible&&!document.hidden)frame=requestAnimationFrame(tick)
  }
  const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;play()})
  observer.observe(canvas)
  document.addEventListener('visibilitychange',play)
- const pause=get('[data-pause]')
- pause.onclick=()=>{
-  paused=!paused
-  pause.textContent=paused?'▶　Play':'Ⅱ　Pause'
-  play()
- }
  const bands=el.querySelectorAll('[data-band]')
  for(const button of bands)button.onclick=()=>{
   const id=button.dataset.band,show=!enabled.has(id)
@@ -241,6 +265,15 @@ export function livingChart(el,ready){
   ready()
  }).catch(error=>console.warn('Atlas gazetteer unavailable',error))
  return {
+  network(id){
+   if(id!==network){
+    network=id
+    animate=transport(get('.routes'),id)
+    for(const group of el.querySelectorAll('[data-channel]'))group.style.display=enabled.has(group.dataset.channel)?'':'none'
+    get('.wire-copy').textContent=''
+    updateTime()
+   }
+  },
   view(zoom,cx,cy,selected,focus){
    const small=canvas.clientWidth<560
    scale=(small?1.52:1)/zoom

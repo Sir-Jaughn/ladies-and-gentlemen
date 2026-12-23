@@ -36,7 +36,7 @@ function curl(slot,leaf,reverse,fromTop){
  const upper=fromTop??(bottom-innerHeight>Math.max(0,-top))
  const corner=(upper?'t':'b')+(reverse?'l':'r')
  const source=reverse?2:1,turn=$(book),moving=$(before)
- const duration=610
+ const duration=document.documentElement.dataset.motion==='quiet'?1:540
  let timeout,closed=false
  function close(){
   if(closed)return
@@ -99,6 +99,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   }
   if(tab===target&&current.current.index===page)return
   if(!held)cancel.current?.()
+  window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
   const reverse=target===tab?page<current.current.index:tabs.indexOf(target)<section
   const fold=held||curl(slot.current,paper.current,reverse)
   cancel.current=fold.close

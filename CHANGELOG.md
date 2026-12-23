@@ -1,5 +1,14 @@
 # Version history
 
+## 0.16.0 · The night desk · 23 December 2026
+
+- Keep the creator on a fixed clipboard, transfer points within the existing pool and inspect a stamped service record before filing.
+- Turn pages on a side-bound dossier. Close it with the folder control or Escape. Only the outside cover is monochrome.
+- Explore the full-window Atlas by wheel, touch or mouse. Tune between simulated agency and public traffic, with local clocks, updated advisories and continuous routes across the date line.
+- Use the Field Manual course index, practical examples and an optional, GM-approved training ledger alongside established D100 skill marks.
+- Balance the optional soundtrack, rain, desk effects and radio in Sound. Reduced motion is available there too.
+- The Foundry package includes the updated reference material. Character data and the import format are unchanged.
+
 ## 0.15.2 · Character sheet · Website · 23 December 2026
 
 - A shorter clipboard keeps the agent’s portrait, resources and tabs in place. Long sections turn below the tabs, with one navigator at the foot of the page.

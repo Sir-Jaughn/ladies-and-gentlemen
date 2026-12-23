@@ -3,6 +3,7 @@ import {branches,fold} from '../../foundry-system/branches.mjs'
 import {Seal} from './Papers.jsx'
 import {serial} from './Service.jsx'
 import React,{useEffect,useRef,useState} from 'react'
+import {ListeningRoom} from './ListeningRoom.jsx'
 import {Mark} from './Mark.jsx'
 import {roles} from '../../foundry-system/rules.mjs'
 import {image} from '../services/database.js'
@@ -64,6 +65,7 @@ export function Masthead({page,uid,nav,menu,toggle,search}){
       </button>
       <button className="searchbutton" title="Search · Ctrl K" aria-label="Search" onClick={search}><Mark name="lens"/></button>
       <a className="account" href="#login"><Mark name="key"/>{uid?'Account':'Sign in'}</a>
+      <ListeningRoom page={page}/>
     </header>
     {menu&&<Directory nav={nav} close={()=>toggle(false)}/>}
   </>

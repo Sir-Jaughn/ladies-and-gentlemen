@@ -1,4 +1,4 @@
-import {reading,tables} from './book.mjs'
+import {reading,tables,curriculum} from './book.mjs'
 import {bindTurns} from './page-turn.mjs'
 import {esc,powers,resolve} from './rules.mjs'
 import {fold} from './branches.mjs'
@@ -10,6 +10,31 @@ import {plan,checkOutcome,settle} from './exchange.mjs'
 const num=n=>String(n).padStart(2,'0')
 const die=sides=>1+Math.floor(Math.random()*sides)
 const jump=(n,s,page=0)=>'<a href="#rules/'+n+(page?'/p'+(page+1):'')+'">'+s+'</a>'
+const fieldNotes={
+ 1:['First interview','Ask who last saw the missing guest. Write down the time before you compare the accounts.'],
+ 2:['Chain of custody','Seal the original. Give the local director a copy, then record who carried it.'],
+ 3:['Locksmith 40','Regular ≤ 40　·　Hard ≤ 20　·　Extreme ≤ 8'],
+ 4:['Training budget','Choose five different skills. Assign +20, +20, +10, +10 and +10. The five bonuses total 70.'],
+ 5:['Check the arithmetic','CON 60 + SIZ 50 = 110. Divide by 10 and add 2 for 13 HP. Half of 13 rounded up gives a major wound at 7.'],
+ 6:['A useful question','Ask which professional privilege would open a door the team cannot otherwise pass.'],
+ 7:['Choose a test','Is the challenge spotting the hidden seal, reading the date or persuading the custodian to hand it over?'],
+ 8:['Read the dice','With a target of 55, a roll of 11 reaches Extreme. A 27 is Hard. A 55 is a Regular success.'],
+ 9:['Evidence tag 41','Water-stained ticket · collected at the writing desk by A. Crane. Verify train and date with the booking office.'],
+ 10:['Interview notes','Keep a witness’s exact words separate from your conclusions. Who else can confirm the time?'],
+ 11:['Return signal','Two rings, then silence. If the desk receives three, the courier is asking for an escort.'],
+ 12:['Issue register','Record the load in the weapon, the spare rounds and the name of the Agent carrying each supply.'],
+ 13:['Reaction window','Check the defender’s reaction before damage. Only a hit that gets through tests the relevant protection.'],
+ 14:['Treatment record','Record the wound, remaining HP, medical use and result. Confirm the maximum before applying recovery.'],
+ 15:['A private question','Ask the player which detail their Agent cannot forget. Let them describe it in their own time.'],
+ 16:['Before channeling','Confirm the target, range, cost, resistance and cooldown. Record spent Focus even if the attempt fails.'],
+ 17:['A testable claim','Write one observation that would disprove the theory before risking another crossing.'],
+ 18:['Field distinction','A designation tells you how to approach a place. It cannot tell you which creature will answer.'],
+ 19:['Optional tuition','Research 55 + 5 = 60. Spend two credits and one week. The new Hard target is 30 and the Extreme target is 12.'],
+ 20:['Dispatch form','State your office, destination, team strength and expected return. Repeat any warning back to the operator.'],
+ 22:['A useful failure','The station clerk names the train, but a call to the branch reveals that somebody else asked first.'],
+ 23:['Transfer check','Compare the portrait, branch, three resource tracks and the first inventory entry before replacing an existing actor.'],
+ 24:['Quick route','A D100 tests a rating. The damage or healing dice on the item card determine the amount.']
+}
 const sections={0:'Getting started',7:'Fieldwork',13:'Survival',16:'Beyond the Veil',19:'The agency',23:'Reference'}
 const captions=['','An invitation','The branch office','Playing a scene','A new dossier','Reading a sheet','Your calling','Training','The percentile die','Following a clue','The interview','On the road','Armor & shields','One exchange','Injuries','The cost of fear','The gifts','A ritual','In play','The debrief','Agency territories','Field medicine','Behind the screen','At the table','Field tables']
 const plates=['','watch','kit','journal','coat','firstkit','kit','journal','coin','camera','gramophone','compass','watchglass','service','dressing','journal','watchglass','candle','kit','journal','compass','watchglass','journal','service','kit']
@@ -32,28 +57,31 @@ const slips={
  22:['Prepare a lead','Choose a fact the players need. Give them two different ways to uncover it.'],
  23:['Before the session','Open your Agent, check the active token and confirm your equipped weapon.']
 }
-const topLinks=[[4,'Create an Agent'],[6,'Classes'],[8,'Checks'],[12,'Armor & ammo'],[13,'Combat'],[16,'Abilities'],[24,'Tables']]
-const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:2,21:3}
+const topLinks=[[4,'Create an Agent'],[6,'Classes'],[8,'Checks'],[12,'Armor & ammo'],[13,'Combat'],[16,'Abilities'],[19,'Advancement'],[24,'Tables']]
+const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:4,21:3}
 function paginate([title,...lines],n){
  const spreads=[]
  if(n in firstCounts)spreads.push([lines.splice(0,firstCounts[n]),{lab:n}])
- while(lines.length){
+ // Distribute complete paragraphs across the entire chapter so the last
+ // spread gets the same allowance as the first. Reserve space for headings.
+ const cost=s=>s.length+46
+ let remaining=lines.reduce((sum,s)=>sum+cost(s),0)
+ const leaves=Math.max(2,2*Math.ceil(remaining/(n===0?2450:2100)))
+ for(let i=0;i<leaves&&lines.length;i+=2){
   const pair=[]
-  // Balance the two facing pages, leaving whole paragraphs together.
-  let len=0
-  const limit=n===0&&spreads.length===1?Math.ceil(lines.length/2):Infinity
-  while(lines.length&&pair.length<limit&&(pair.length<2||len+lines[0].length<1450)){
-   len+=lines[0].length+24
-   pair.push(lines.shift())
+  for(let j=0;j<2;j++){
+   const left=leaves-i-j
+   const target=remaining/left+(j?0:-60)
+   const leaf=[]
+   let length=0
+   while(lines.length&&(left===1||!leaf.length||lines.length>=left&&length+cost(lines[0])*.5<=target)){
+    const line=lines.shift()
+    leaf.push(line);length+=cost(line)
+   }
+   remaining-=length
+   pair.push(leaf)
   }
-  if(lines.length===1&&pair.length>2){
-   const tail=pair.pop()
-   lines.unshift(tail)
-   len-=tail.length+24
-  }
-  let cut=1,sum=pair[0].length+24
-  while(cut<pair.length-1&&sum+(pair[cut].length+24)/2<len/2)sum+=pair[cut++].length+24
-  spreads.push([pair.slice(0,cut),pair.slice(cut)])
+  spreads.push(pair)
  }
  if(n===24){
   const leaves=[]
@@ -236,10 +264,10 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   const first=n===0&&page===0,title=reading[n][0],offset=starts[n]+page
   let body=''
   const folio=offset*2+side+1
-  if(!data)body=plate('kit')+jump(0,'Return to the beginning')
+  if(!data||!first&&Array.isArray(data)&&!data.length)body=plate('kit')+example('Ready for a case?','Choose a calling, test one skill and check a piece of equipment. Review a mission with the GM before leaving the office.')+jump(0,'Return to the beginning')
   else if(data.head)body='<h3>'+esc(data.head[0])+'</h3><table><thead><tr>'+data.head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
   else if(data.lab!=null)body=laboratory(n)
-  else if(first)body='<div class="fl-title"><div class="fl-kicker">Ladies &amp; Gentlemen</div><h2>The Field Ledger</h2><div class="fl-flourish">◆</div><div class="fl-inn" role="img" aria-label="An engraving of the manor at Blackwood"></div><p>“At midnight, the foyer clock struck thirteen.”</p><div class="fl-kicker">Blackwood　·　1932</div></div>'
+  else if(first)body='<div class="fl-title"><div class="fl-kicker">Ladies &amp; Gentlemen</div><h2>Official Agent Field Manual</h2><div class="fl-flourish">◆</div><div class="fl-inn" role="img" aria-label="An engraving of the manor at Blackwood"></div><p>“At midnight, the foyer clock struck thirteen.”</p><div class="fl-kicker">Blackwood　·　1932</div></div>'
   else{
    const head=side?'':page?'<h3>'+esc(n?title:'Your first ten minutes')+'</h3>':'<div class="fl-kicker">Chapter '+num(n)+'</div><h2>'+esc(n===12?'Armor & equipment':title)+'</h2>'
    const copy=data.map((line,i)=>{
@@ -251,6 +279,14 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
    if(side&&!page&&slips[n])body+=example(...slips[n])
    if(!side&&!page&&hasLab&&data.join('').length<490)body+=plate(plates[n])
    if(!side&&(!page||n===0))body+=callouts(n,web)
+   const sparse=data.join('').length<555
+   if(!side&&sparse&&fieldNotes[n]&&page===(n in firstCounts&&!hasLab?1:0)){
+    if(!hasLab&&data.join('').length<490)body+=plate(plates[n])
+    if(!page||!slips[n]||n===6)body+=example(...fieldNotes[n])
+   }
+   if(side&&page&&sparse&&slips[n])body+=plate(plates[n])+example(...slips[n])
+   if(n===19&&page&&side&&data.join('').length<790)body+=example('Ledger entry','Write the case, the mentor, the old and new ratings, the credits spent and the balance. Ask the GM to initial the entry.')
+   if(n===24&&side&&!page)body+=example('A single roll','With a rating of 65, a 29 is Hard. A 13 is Extreme. A 66 fails. Use the table on the next spread to check other ratings.')
   }
   return '<section class="fl-page '+(side?'fl-right':'fl-left')+'"><div class="fl-running">'+(side?hasLab&&!first?'Practice　/　'+captions[n]:n?captions[n]:'Agent’s handbook':'Ladies &amp; Gentlemen')+'</div><div class="fl-body">'+body+'</div><div class="fl-foot"><span>◆</span>'+num(folio)+'<span>◆</span></div></section>'
  }
@@ -280,10 +316,14 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  }
  function menu(){
   const term=fold(q.value)
-  toc.innerHTML=reading.map(([title,...lines],i)=>{
+  const syllabus=term||savedOnly?'':'<span class="kicker">Field course · 22 topics</span>'+curriculum.map(([topic,i,match],k)=>{
+   const part=match?volume[i].findIndex(pair=>pair.some(leaf=>Array.isArray(leaf)&&leaf.some(line=>line.startsWith(match)))):0
+   return jump(i,'<em>'+num(k+1)+'</em>'+esc(topic),Math.max(0,part))
+  }).join('')+'<span class="kicker">Complete chapter register</span>'
+  toc.innerHTML=syllabus+reading.map(([title,...lines],i)=>{
    if(savedOnly&&!marks.includes(i))return ''
    const j=volume[i].findIndex(pair=>pair.some(leaf=>Array.isArray(leaf)?leaf.some(line=>fold(line).includes(term)):leaf.rows&&fold([leaf.head,...leaf.rows].flat().join(' ')).includes(term)))
-   if(term&&j<0&&!fold(title+' '+captions[i]).includes(term))return ''
+   if(term&&j<0&&!fold(title+' '+captions[i]+' '+curriculum.filter(([,index])=>index===i).map(([topic])=>topic).join(' ')).includes(term))return ''
    return (!term&&!savedOnly&&sections[i]?'<span class="kicker">'+sections[i]+'</span>':'')+
     '<a href="#rules/'+i+(j>0?'/p'+(j+1):'')+'" aria-current="'+(n===i?'page':'false')+'"><em>'+num(i)+'</em>'+esc(title)+(marks.includes(i)?' ★':'')+'</a>'
   }).join('')||(savedOnly?'<p>Save a chapter to keep it here.</p>':'<p>No chapters match. Try “Dodge”.</p>')

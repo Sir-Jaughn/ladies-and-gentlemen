@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.13.0
+Official Agent Field Manual · 0.16.0
 
 ## 0. Start Here · Your first ten minutes
 
@@ -16,7 +16,7 @@ Field manual · 0.13.0
 
 06 · Roll at or below your rating. At Spot Hidden 55, a 42 succeeds. A Hard check needs 27 or less. Extreme needs 11 or less.
 
-07 · Open My Dossiers → Create a character. Choose a portrait and office. Use standard scores and the recommended package. Review your kit and save.
+07 · Open My Dossiers → Create a character. Choose a portrait and office. Choose Point Buy, Manual or Rolled scores and select your equipment. Review your kit and save.
 
 08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.
 
@@ -46,6 +46,12 @@ The sign advertises supper and a bed. The clerk recognizes a stopped watch and q
 
 Example · A ferry passenger remembers a port that has never existed. Your team in Cebu requests the passenger lists from the last two ports. Which branch can corroborate the date?
 
+The first register · In 1891 two innkeepers on different continents filed the same missing-person report. Each had watched the traveller board the last train. When the photographs arrived, one showed a man and the other an empty suit.
+
+The night desk · Ask for the register and lay your stopped watch face down. The clerk enters your alias, your destination and an hour to expect you back. Give the real name of one person to call if you miss that hour.
+
+In the field · Local offices can offer shelter, an introduction or a sealed parcel. The director can refuse a request that would expose the house. Offer the clerk something in exchange, such as a witness statement or a copy of the missing page.
+
 ## 3. Understanding the Game
 
 Roleplay starts with a choice. State what matters to your Agent, what they try and what they risk. First-person dialogue and third-person description work equally well. Offer another player a chance to change the plan.
@@ -56,13 +62,21 @@ Describe an intention and how you act. The GM sets stakes and difficulty. If suc
 
 Example · You hold the guest register to the light. You can read the name freely. Spot Hidden might reveal who wrote over it. A failure costs time while the ink fades.
 
+At the bell desk · A guest is trapped behind a wall. Mara holds a mirror under the gap while Ellis listens for breathing. The GM lets them see a shoe without a roll. They have one chance to lift the latch quietly.
+
+Resolve it · Ellis has Locksmith 40. The GM calls for Hard because the latch is hidden. A 19 beats 20. The door opens unseen. On 21 the noise would alert the porter, and the players would have to choose between hiding and helping the guest.
+
 ## 4. Character Creation
 
 Choose a name, an occupation and a calling. Describe a person you would come back for, a lie you tell at work and one item you refuse to leave behind. Use the printed scores or a starter Agent. A fresh Agent has 12 HP, 65 Sanity, 10 Focus and a service revolver.
 
-House · For a custom career, trade up to 15 points between characteristics, one for one. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.
+House · In Point buy, distribute 465 points across nine scores from 1 to 99. Manual lets you enter agreed scores. Rolled uses 3d6 × 5 per trait, except Size, Intelligence and Education, which use (2d6 + 6) × 5. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.
 
-Use the recommended package or customize your five trained skills. Set a branch and department. Talents require GM agreement. Standard scores remain available in Foundry.
+Use the recommended package or customize your five trained skills. Set a branch and department. Talents require GM agreement. Only an admin can approve a custom item. Submit it under Equipment, then add it after approval.
+
+Point buy example · Start with the printed 465 points. Lower Appearance from 50 to 45 and raise Dexterity from 55 to 60. You have spent all five returned points. Initiative becomes 60 and base Dodge becomes 30.
+
+Before filing · Set aside one question for the GM. Check your photograph and branch seal. Confirm the review to open an unsaved dossier, then choose Save sheet. A draft is local to this browser.
 
 ## 5. Characteristics and Resources
 
@@ -73,6 +87,8 @@ House · HP limit = floor((CON + SIZ) / 10) + 2. Focus limit = floor(POW / 5). S
 House · STR + SIZ below 75, 125 or 165 gives Build −1, 0 or +1 respectively. At 165 or above use +2. Add Build to close attack damage. Carry 2 × STR pounds. Base Dodge is half DEX rounded down. Trained Dodge remains independent until the GM adopts the projections. Resistance is the rounded-down average of POW and Willpower. Initiative uses DEX.
 
 Example · CON 60 and SIZ 50 give 13 HP. At 13 maximum HP a single loss of 7 is a major wound. POW 65 gives 13 Focus.
+
+A change on paper · With STR 50, your carrying limit is 100 lb. An approved rise to 55 makes it 110 lb. Recheck your load before applying a penalty. A borrowed porter can carry a bag for one scene without changing your STR.
 
 ## 6. Classes and Specializations
 
@@ -86,6 +102,12 @@ House · Once per case a contact from your occupation will answer one concrete q
 
 Example · A Scout follows wet footprints through the inn while a Scholar checks the guest list. A Medium may spend Focus for a supernatural answer. Compare class profiles before committing.
 
+Calling talents · Tell the GM which talent you want to invoke, who benefits and which clue or danger prompted it. Check the action, timing, required roll and limit on its card. Mark the use before narrating the result.
+
+Two approaches · A Physician examines the porter’s wound. An Investigator compares his testimony with the timetable. The same evidence can support either calling, but the class talent determines which extra question to ask.
+
+Specialties · Record a narrow field such as forensic photography. It can justify access to a darkroom. The skill on your sheet still decides whether a difficult plate develops. See Character Advancement for an optional training path.
+
 ## 7. Skills and Proficiencies
 
 Use the narrowest appropriate skill you have agreed on. Spot Hidden notices a scratch. Forensics identifies the tool. Investigation connects its owner to another scene. Fighting and Firearms remain available for existing equipment. A weapon using Handguns tests Handguns even if Firearms is higher.
@@ -93,6 +115,8 @@ Use the narrowest appropriate skill you have agreed on. Spot Hidden notices a sc
 In the builder, choose Change to search by name or description. Picking an assigned skill swaps the two bonuses. Pin the five to Favorites or choose them individually later. On the sheet, the Calling filter shows the original class recommendations. Star a frequent check. Add a custom specialization with a name and a rating approved by the GM. Default ratings appear in the compendium.
 
 Example · Spot Hidden 60 gives 60, 30 and 12. A 28 is Hard. The scratches beneath the bookcase lead you to a concealed photograph.
+
+At the table · A witness recognises the smell of ether. Ask for Medicine to identify its use, Persuade to obtain the bottle, or Photography to record its label. A high score does not replace access to the evidence.
 
 ## 8. Dice and Success Levels
 
@@ -122,17 +146,35 @@ House · Give the essential lead when an Agent searches the right place. Use che
 
 Example · A carriage receipt always identifies a street. Appraise dates its ink to tomorrow. A failed roll still reveals the street but costs a segment on the midnight clock.
 
+Evidence envelope · Write the location, collector, time, original condition and the question this clue might answer. Keep the observation separate from your theory. Two witnesses repeating a single rumour provide one source.
+
+Case 41 · A wet ticket lies on a dry desk. An Agent photographs its serial and asks the porter which train used that stock. The number belongs to a service that stopped running nine years ago.
+
+If the check fails · The porter can still identify the line. The last train leaves while you search. Ask whether the group hires a car, follows the porter or spends the night at the station.
+
 ## 10. Social Encounters
 
 Ask what the witness wants and what they fear. Choose Charm for goodwill, Persuade for a reasoned offer, Fast Talk for a momentary distraction or Intimidate when compliance will cost trust. A success obtains the stated concession within the witness’s power.
 
 House · A Hard success also reveals a reservation. On a failed threat the witness tells a rival. A social roll never decides how another player must feel.
 
+Before rolling · Decide what the witness wants. Offer safety, information or time. If that is enough, the witness can agree freely. A skill check can settle a genuine uncertainty once both sides know the risk.
+
+Example · The porter wants his daughter left out of the report. You offer to seal her address. Persuade 40 against a 35 earns the station key. A refusal might instead reveal which drawer he is protecting.
+
+Afterward · Write down the promise and who heard it. At the next branch, a broken promise can cost an introduction. A kept one may give you a witness willing to travel.
+
 ## 11. Exploration and Travel
 
 The ordinary allowance is 25 feet each turn, or five squares on a 5-foot map. The GM judges obstacles, sight lines and vertical distance. Declare your route before crossing danger. An aimed shot gives up movement.
 
 House · For variable movement use 35 ft if DEX exceeds SIZ, otherwise 25 if STR is below SIZ, otherwise 30. Retreat announces this allowance. The GM moves or approves movement. Count difficult ground twice.
+
+Mission orders · Record the objective, jurisdiction, named contact and return time. Assign the evidence bag and the wireless to different Agents. Name a safe meeting point before the team separates.
+
+At the border · Check the Atlas. A safe destination can have an unsafe approach. Request the local office’s route, weather report and withdrawal signal. Leave a copy of your route with the night desk.
+
+Debrief · Account for every traveller. Hand over evidence against a receipt, record losses, settle skill marks and choose who will tell the family. Keep one unanswered question for the next case.
 
 ## 12. Equipment and Inventory
 
@@ -192,6 +234,8 @@ After reactions, test each hit against its matching defense (chapter 12). A miss
 
 In Inventory, set charges spent to zero when the GM approves a refill. The GM can change the half-damage chances in System Settings. Any chance other than 50% uses a percentile roll.
 
+Example · A shot reaches a Tier I vest for 7 damage. Against HE a 62 falls within 65, so the Agent loses 4 HP and spends 2 of 5 charges. Against AP the same 62 exceeds 25, costing 7 HP and 3 charges.
+
 ## 14. Damage and Recovery
 
 Subtract net damage from HP, never below zero. At zero an Agent is down and cannot act. Resolve each exchange only once. Remove Grappled after a successful Strength action. Recover a disarmed weapon with an action.
@@ -207,6 +251,8 @@ A full night in safety restores Focus to maximum. The player records the change.
 Check against current Sanity, capped at 99. The GM chooses separate losses for success and failure. A check at 42 with losses 0/5 and a roll of 63 leaves 37. Use Psychology for private GM checks, recovery and the confidential event history.
 
 House · Positive loss brings Fear, 5 or more temporary insanity, 10 or more indefinite insanity and reaching zero a breakdown. The GM may substitute panic, trauma, a phobia, mania, hallucinations, corruption or supernatural influence. Agree on the fictional symptom. Apply one penalty when its trigger matters. A safe conversation ends temporary panic. A recovery scene and a successful Psychology check restore 1 Sanity and allow review of a lasting condition.
+
+After the scene · Ask the player what their Agent remembers and what they want left offstage. Write the trigger beside the condition. Review it at the next break before carrying it into a later session.
 
 ## 16. Mediums and Supernatural Powers
 
@@ -244,11 +290,23 @@ House · Identify an anchor, obtain a sympathetic object and speak a true detail
 
 Failure advances midnight and invites an echo. An Agent may accept one point of Forbidden Knowledge to learn what was missing. Recalculate the projected Sanity ceiling and discuss whether to apply it.
 
+Entities & anomalies · An entity acts with an apparent purpose. An anomaly is a recurring breach, such as a room that gains a door after midnight. The two can coexist. Look for a pattern before you assign a motive.
+
+Test safely · Photograph the door from both sides and leave a coin on the threshold. If the image changes while the coin stays put, compare the plates with another observer before moving closer.
+
+Containment · Name the boundary, the trigger and a way out. Stop the rite when a condition changes. A successful check can secure an exit without revealing what the entity wants.
+
 ## 18. Conditions and Status Effects
 
 Record the cause, trigger and end of a condition. Inspect the condition beside your portrait. The GM confirms when it ends. Mark a temporary effect separately from a permanent scar.
 
 Example · A grappled Agent spends an action on Escape grapple and tests Strength. A disarmed Agent spends an action recovering their weapon. A bleeding Agent needs help before the next turn.
+
+Threat classifications · The Atlas assigns a designation to a place. A condition applies to an individual. Treat a report about a creature as a separate observation. An unconfirmed sighting can remain Unknown even near a busy branch.
+
+Read the chart · Green offers sanctuary. Blue means routine observation. Amber calls for precautions. Crimson requires a specialist response. Purple reports incomplete evidence. Black marks controlled access.
+
+Example · An amber rail district surrounds the Critical area in central Russia. Leave a return signal with the district watch. Reaching the inner boundary calls for a new decision and an escort.
 
 ## 19. Character Advancement
 
@@ -260,6 +318,26 @@ House · Mark a skill after its first meaningful success in a case. At the debri
 
 Example · Research 45, improvement roll 62, gain 4. Write 49 and remove the check. Favorites persist independently. Name a relationship changed by the case.
 
+Optional training ledger · The following proposal is for tables that want attribute and class growth. Agree before the first case. Record credits by hand in Journal. The website and Foundry do not grant or spend them automatically.
+
+Earning credits · Take 1 training credit for debriefing a completed case and 1 more if the team fulfilled its agreed objective. Keep unused credits between cases. One week of downtime allows one purchase with a mentor, a study plan or supervised practice.
+
+Attribute · Spend 4 credits for +5 to one characteristic, up to 90. No gain can take it above 90. Keep higher starting values. Describe the training and ask the GM before editing. The creation budget applies only when you build the Agent.
+
+Worked example · Ada completes two cases and meets both objectives. She spends all 4 credits on conditioning. CON rises from 55 to 60. With SIZ 50 her projected maximum HP rises from 12 to 13. If she had 8 HP she still has 8.
+
+Skill tuition · For 2 credits add 5 percentage points to a known skill, up to 80 by tuition. Use the marked-skill rule for further gains up to 99. A skill tested for improvement this debrief cannot also receive tuition.
+
+New skill · For 2 credits and a tutor, select an untrained skill and apply tuition to its printed base. A GM-created skill starts at 5 and rises to 10 with that first lesson. Agree on its uses, then enter it once under custom skills.
+
+Class progression · After three completed cases and a related skill at 60, spend 3 credits for a specialty. Record it with the calling. Once per case the specialist may ask the GM for a relevant professional contact.
+
+New ability · After five cases, a specialty and a relevant skill at 70, spend 5 credits on one GM-approved talent. Agree on the check, action, effect and use limit. Ordinary training never unlocks Medium gifts.
+
+Record the result · Keep permanent training in the base rating. Record equipment and temporary effects with their expiry in Notes. A situational bonus die does not raise the rating used for improvement.
+
+Recalculate · Review HP, Focus, resistance, carry, Build, initiative and base Dodge. With permission, apply changed maxima and check overrides. Preserve current pools and independent trained skills. Save and export the revised dossier.
+
 ## 20. International Branches
 
 Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.
@@ -268,11 +346,27 @@ A national branch reports to a continental directorate. Local and regional offic
 
 Ladies & Gentlemen sanctions Safe Zones as havens for everyone. Fae, other creatures, Agents and ordinary travelers all share the same protection. Within a Safe Zone, you are safe from nearly every danger. Safe Zones are free of anomalies.
 
-The Fortress Monastery of Veyrus guards the island of Elba. The Vyer Priests hold the monastery. Latvia and Nepal also offer sanctuary throughout their territories.
+The Fortress Monastery of Veyrus guards the island of Elba. The Vyer Priests hold the monastery. Alaska, Iceland, Madagascar, Latvia and Nepal are also sanctuaries.
+
+Unsafe Zones have confirmed anomalous activity. In Nevada only Site 51 carries this warning. Arrange a return signal with the nearest office. Travel in pairs and withdraw if either clock loses time.
+
+Watch list · Greenland, Site 51, Central Russia perimeter, Sahara Desert, Patagonian narrows, Gobi salt road. In Central Russia the outer rail district surrounds the Critical core.
+
+A local watch logs unusual reports on a routine schedule. Leave an itinerary. Forward observations without disturbing the site.
+
+Dover Strait · Ferry pursers turn in tickets punched for a station at sea. So far, every traveller has arrived safely.
+
+There is too little evidence to assign a threat level. Observe at a distance. Two independent reports are needed to revise a designation.
+
+Trench signal · A single hydrophone recorded a heartbeat between two survey blasts. No second station heard it.
+
+Access to sealed installations requires a signed warrant. Leave equipment at the outer desk. A custodian must escort every visitor.
+
+The basalt vault · After the Naples inquiry, the magistrate sealed the cylinders below the observatory. The index remains available under supervision.
 
 Critical Zones are places where entities are present, from monsters to eldritch beings. Anomalies can occur there. The designation warns you about the area. It does not identify which entity you will encounter.
 
-Australia, Antarctica, central Russia and the Amazon are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.
+Australia, Antarctica, central Russia, the Amazon, the Bermuda Triangle and the Pacific Ocean are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.
 
 Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch.
 
@@ -321,6 +415,10 @@ Roll at or below target. Grade against the original rating. A successful 01 is c
 The tables below give the standard thresholds, distance bands and a fresh Agent’s calculated values.
 
 GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one skill. A scene lasts until the situation changes. A round lets everyone act once. A case covers one investigation.
+
+Reading a card · A requirement tells you what to bring. A check gives the D100 target. Damage or healing dice determine the amount after success. The effect tells you what changes and for how long.
+
+When in doubt · Say what you want to achieve and what you risk. Check the regular, half and fifth values on Skills. Resolve the consequence before reaching for the dice again.
 
 ## Play guide · Roleplay
 
@@ -387,6 +485,8 @@ GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one ski
 **Agree on advancement** This house rule improves skills individually. No universal XP total is required. Mark a skill once after its first meaningful success during the case.
 
 **Roll for each mark** At the debrief, roll 1d100. A result strictly above the current rating earns 1d6 improvement, up to 99. Clear the mark either way. Confirm changes with the GM and edit the skill on the sheet.
+
+**Attribute training** Optional with GM approval. Record one credit for a completed debrief and one for meeting the objective. With four credits and a week of training, raise a single characteristic by 5, up to 90. Recalculate limits without refilling resources. Chapter 19 lists the full costs.
 
 **Record what changed** Research 55 with a roll of 72 and an improvement die of 4 becomes 59. A roll of 55 leaves it unchanged. Write a lesson in Journal and export the updated dossier.
 

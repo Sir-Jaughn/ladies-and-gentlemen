@@ -117,7 +117,7 @@ def grid(rows,cols,x,y,row=20,size=11.8):
             tx+=w
         y-=row
     return y
-groups=[[0],[1,2],[3,4,5],[6,7],[8],[9,10,11],[12],[13,14],[15],[16],[17,18,19],[20,21],[22],[23],[24]]
+groups=[[0],[1,2],[3,4],[5,6],[7],[8],[9,10],[11],[12],[13,14],[15],[16],[17,18],[19],[20],[21,22],[23],[24]]
 gsets=[[0,1],[2,3],[4,5],[6,7]]
 # Frontispiece and linked contents
 rect(0,0,W,H,green)
@@ -127,7 +127,7 @@ dial(W/2,623,112)
 label('B L A C K W O O D      /      1 9 3 2',W/2,772,'caps',12,gold,'mid')
 label('Ladies & Gentlemen',W/2,419,'title',49,paper,'mid',510)
 line(128,389,467,389)
-label('Field Manual',W/2,312,'italic',43,paper,'mid')
+label('Official Agent Field Manual',W/2,312,'italic',34,paper,'mid')
 label('R U L E S     /     P L A Y   G U I D E     /     F I E L D   T A B L E S',W/2,251,'caps',11,gold,'mid')
 label('Midnight edition    ·    '+version,W/2,110,'italic',15,paper,'mid')
 label('OPEN THE REGISTER     ›',W/2,74,'caps',11,gold,'mid')

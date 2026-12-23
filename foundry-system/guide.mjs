@@ -32,6 +32,7 @@ export const lessons=[
  ['leveling','Leveling','Debrief a case',19,[
    ['Agree on advancement','This house rule improves skills individually. No universal XP total is required. Mark a skill once after its first meaningful success during the case.'],
    ['Roll for each mark','At the debrief, roll 1d100. A result strictly above the current rating earns 1d6 improvement, up to 99. Clear the mark either way. Confirm changes with the GM and edit the skill on the sheet.'],
+   ['Attribute training','Optional with GM approval. Record one credit for a completed debrief and one for meeting the objective. With four credits and a week of training, raise a single characteristic by 5, up to 90. Recalculate limits without refilling resources. Chapter 19 lists the full costs.'],
    ['Record what changed','Research 55 with a roll of 72 and an improvement die of 4 becomes 59. A roll of 55 leaves it unchanged. Write a lesson in Journal and export the updated dossier.']
  ],'Skills'],
  ['transfer','Character transfer','Move a dossier both ways',23,[

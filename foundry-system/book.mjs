@@ -1,4 +1,4 @@
-import {zoneText,elba} from './zones.mjs'
+import {zoneText,elba,zonesOf} from './zones.mjs'
 import {catalog,measures,derive,defaults} from './ledger.mjs'
 import {powers} from './rules.mjs'
 import {moves} from './exchange.mjs'
@@ -238,10 +238,12 @@ const sections=[
   "Choose the country where your Agent reports for duty. The atlas uses modern names for search and approximate historical jurisdictions on the map. The agency, incidents and office titles are fiction.",
   "A national branch reports to a continental directorate. Local and regional offices can call on research, containment and specialist teams. An international warrant goes to London.",
   zoneText('safe'),
-  elba.note+' Alaska, Greenland, Madagascar, Latvia and Nepal are also sanctuaries.',
+  elba.note+' Alaska, Iceland, Madagascar, Latvia and Nepal are also sanctuaries.',
   zoneText('unsafe'),
+  'Watch list · '+zonesOf('unsafe').map(z=>z.name).join(', ')+'. In Central Russia the outer rail district surrounds the Critical core.',
+  ...['monitored','unknown','restricted'].flatMap(k=>[zoneText(k),zonesOf(k).map(z=>z.name+' · '+z.note).join(' ')]),
   zoneText('critical'),
-  "Australia, Antarctica, central Russia and the Amazon are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.",
+  "Australia, Antarctica, central Russia, the Amazon, the Bermuda Triangle and the Pacific Ocean are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.",
   "Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch."
  ],
  [
@@ -268,5 +270,81 @@ const sections=[
   "GM means Game Master. HP tracks injury. Focus fuels gifts. A check tests one skill. A scene lasts until the situation changes. A round lets everyone act once. A case covers one investigation."
  ]
 ]
-export const chapters=sections.map(([title,...sources])=>[title,...sources.flatMap(n=>typeof n==='number'?original[n-1].slice(1):n)])
+// Keep the permanent file numbers used by old bookmarks and Compendium links.
+export const curriculum=[
+ ['Introduction to Ladies & Gentlemen',1],['History, setting & organization',2],
+ ['Understanding the D100 system',8],['Character creation',4],['Attributes & derived statistics',5],
+ ['Classes & specializations',6],['Skills & proficiencies',7],['Abilities & special talents',6,'Calling talents'],
+ ['Character advancement',19],['Investigations & evidence',9],['Combat & defensive actions',13],
+ ['Weapons & equipment',12],['Health, injuries & recovery',14],['Sanity & psychological conditions',15],
+ ['Mediums & supernatural abilities',16],['Entities & anomalies',17],['Threat classifications',18],
+ ['Branches & safe zones',20],['Missions & operational procedures',11],['Game Master guidelines',22],
+ ['Example gameplay scenarios',3],['Glossary & quick reference',24]
+]
+const notes={
+ 2:[
+  'The first register · In 1891 two innkeepers on different continents filed the same missing-person report. Each had watched the traveller board the last train. When the photographs arrived, one showed a man and the other an empty suit.',
+  'The night desk · Ask for the register and lay your stopped watch face down. The clerk enters your alias, your destination and an hour to expect you back. Give the real name of one person to call if you miss that hour.',
+  'In the field · Local offices can offer shelter, an introduction or a sealed parcel. The director can refuse a request that would expose the house. Offer the clerk something in exchange, such as a witness statement or a copy of the missing page.'
+ ],
+ 3:[
+  'At the bell desk · A guest is trapped behind a wall. Mara holds a mirror under the gap while Ellis listens for breathing. The GM lets them see a shoe without a roll. They have one chance to lift the latch quietly.',
+  'Resolve it · Ellis has Locksmith 40. The GM calls for Hard because the latch is hidden. A 19 beats 20. The door opens unseen. On 21 the noise would alert the porter, and the players would have to choose between hiding and helping the guest.'
+ ],
+ 4:[
+  'Point buy example · Start with the printed 465 points. Lower Appearance from 50 to 45 and raise Dexterity from 55 to 60. You have spent all five returned points. Initiative becomes 60 and base Dodge becomes 30.',
+  'Before filing · Set aside one question for the GM. Check your photograph and branch seal. Confirm the review to open an unsaved dossier, then choose Save sheet. A draft is local to this browser.'
+ ],
+ 5:['A change on paper · With STR 50, your carrying limit is 100 lb. An approved rise to 55 makes it 110 lb. Recheck your load before applying a penalty. A borrowed porter can carry a bag for one scene without changing your STR.'],
+ 6:[
+  'Calling talents · Tell the GM which talent you want to invoke, who benefits and which clue or danger prompted it. Check the action, timing, required roll and limit on its card. Mark the use before narrating the result.',
+  'Two approaches · A Physician examines the porter’s wound. An Investigator compares his testimony with the timetable. The same evidence can support either calling, but the class talent determines which extra question to ask.',
+  'Specialties · Record a narrow field such as forensic photography. It can justify access to a darkroom. The skill on your sheet still decides whether a difficult plate develops. See Character Advancement for an optional training path.'
+ ],
+ 7:['At the table · A witness recognises the smell of ether. Ask for Medicine to identify its use, Persuade to obtain the bottle, or Photography to record its label. A high score does not replace access to the evidence.'],
+ 9:[
+  'Evidence envelope · Write the location, collector, time, original condition and the question this clue might answer. Keep the observation separate from your theory. Two witnesses repeating a single rumour provide one source.',
+  'Case 41 · A wet ticket lies on a dry desk. An Agent photographs its serial and asks the porter which train used that stock. The number belongs to a service that stopped running nine years ago.',
+  'If the check fails · The porter can still identify the line. The last train leaves while you search. Ask whether the group hires a car, follows the porter or spends the night at the station.'
+ ],
+ 10:[
+  'Before rolling · Decide what the witness wants. Offer safety, information or time. If that is enough, the witness can agree freely. A skill check can settle a genuine uncertainty once both sides know the risk.',
+  'Example · The porter wants his daughter left out of the report. You offer to seal her address. Persuade 40 against a 35 earns the station key. A refusal might instead reveal which drawer he is protecting.',
+  'Afterward · Write down the promise and who heard it. At the next branch, a broken promise can cost an introduction. A kept one may give you a witness willing to travel.'
+ ],
+ 11:[
+  'Mission orders · Record the objective, jurisdiction, named contact and return time. Assign the evidence bag and the wireless to different Agents. Name a safe meeting point before the team separates.',
+  'At the border · Check the Atlas. A safe destination can have an unsafe approach. Request the local office’s route, weather report and withdrawal signal. Leave a copy of your route with the night desk.',
+  'Debrief · Account for every traveller. Hand over evidence against a receipt, record losses, settle skill marks and choose who will tell the family. Keep one unanswered question for the next case.'
+ ],
+ 13:['Example · A shot reaches a Tier I vest for 7 damage. Against HE a 62 falls within 65, so the Agent loses 4 HP and spends 2 of 5 charges. Against AP the same 62 exceeds 25, costing 7 HP and 3 charges.'],
+ 15:['After the scene · Ask the player what their Agent remembers and what they want left offstage. Write the trigger beside the condition. Review it at the next break before carrying it into a later session.'],
+ 17:[
+  'Entities & anomalies · An entity acts with an apparent purpose. An anomaly is a recurring breach, such as a room that gains a door after midnight. The two can coexist. Look for a pattern before you assign a motive.',
+  'Test safely · Photograph the door from both sides and leave a coin on the threshold. If the image changes while the coin stays put, compare the plates with another observer before moving closer.',
+  'Containment · Name the boundary, the trigger and a way out. Stop the rite when a condition changes. A successful check can secure an exit without revealing what the entity wants.'
+ ],
+ 18:[
+  'Threat classifications · The Atlas assigns a designation to a place. A condition applies to an individual. Treat a report about a creature as a separate observation. An unconfirmed sighting can remain Unknown even near a busy branch.',
+  'Read the chart · Green offers sanctuary. Blue means routine observation. Amber calls for precautions. Crimson requires a specialist response. Purple reports incomplete evidence. Black marks controlled access.',
+  'Example · An amber rail district surrounds the Critical area in central Russia. Leave a return signal with the district watch. Reaching the inner boundary calls for a new decision and an escort.'
+ ],
+ 19:[
+  'Optional training ledger · The following proposal is for tables that want attribute and class growth. Agree before the first case. Record credits by hand in Journal. The website and Foundry do not grant or spend them automatically.',
+  'Earning credits · Take 1 training credit for debriefing a completed case and 1 more if the team fulfilled its agreed objective. Keep unused credits between cases. One week of downtime allows one purchase with a mentor, a study plan or supervised practice.',
+  'Attribute · Spend 4 credits for +5 to one characteristic, up to 90. No gain can take it above 90. Keep higher starting values. Describe the training and ask the GM before editing. The creation budget applies only when you build the Agent.',
+  'Worked example · Ada completes two cases and meets both objectives. She spends all 4 credits on conditioning. CON rises from 55 to 60. With SIZ 50 her projected maximum HP rises from 12 to 13. If she had 8 HP she still has 8.',
+  'Skill tuition · For 2 credits add 5 percentage points to a known skill, up to 80 by tuition. Use the marked-skill rule for further gains up to 99. A skill tested for improvement this debrief cannot also receive tuition.',
+  'New skill · For 2 credits and a tutor, select an untrained skill and apply tuition to its printed base. A GM-created skill starts at 5 and rises to 10 with that first lesson. Agree on its uses, then enter it once under custom skills.',
+  'Class progression · After three completed cases and a related skill at 60, spend 3 credits for a specialty. Record it with the calling. Once per case the specialist may ask the GM for a relevant professional contact.',
+  'New ability · After five cases, a specialty and a relevant skill at 70, spend 5 credits on one GM-approved talent. Agree on the check, action, effect and use limit. Ordinary training never unlocks Medium gifts.',
+  'Record the result · Keep permanent training in the base rating. Record equipment and temporary effects with their expiry in Notes. A situational bonus die does not raise the rating used for improvement.',
+  'Recalculate · Review HP, Focus, resistance, carry, Build, initiative and base Dodge. With permission, apply changed maxima and check overrides. Preserve current pools and independent trained skills. Save and export the revised dossier.'
+ ],
+ 24:[
+  'Reading a card · A requirement tells you what to bring. A check gives the D100 target. Damage or healing dice determine the amount after success. The effect tells you what changes and for how long.',
+  'When in doubt · Say what you want to achieve and what you risk. Check the regular, half and fifth values on Skills. Resolve the consequence before reaching for the dice again.'
+ ]
+}
+export const chapters=sections.map(([title,...sources],i)=>[title,...sources.flatMap(n=>typeof n==='number'?original[n-1].slice(1):n),...(notes[i+1]||[])])
 export const reading=[introduction,...chapters]

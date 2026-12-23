@@ -1,6 +1,6 @@
 import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react'
 import {byCode,branches,fold} from '../../foundry-system/branches.mjs'
-import {catalog,traits,trackNames} from '../../foundry-system/ledger.mjs'
+import {catalog,traits,trackNames,measures,history} from '../../foundry-system/ledger.mjs'
 import {talentFor} from '../../foundry-system/library.mjs'
 import {image} from '../services/database.js'
 import {methods} from '../services/intake.mjs'
@@ -35,11 +35,11 @@ export function Seal({c}){
  </svg>
 }
 export function Clip(){return <span className="board-clip" aria-hidden="true"><i/></span>}
-export function Resume({c}){
+export function Resume({c,derived}){
  const s=c.system,b=byCode[s.bio.branch],t=talentFor(c)
  const facts=[['Occupation',s.occupation],['Nationality',s.bio.nationality],['Age',s.bio.age],['Location',s.bio.location],['Office',b?.country],['Department',s.bio.department],['Calling',s.calling],['Specialization',s.bio.specialty]]
  return <article className="application">
-  <Clip/>
+  <div className="record-status">Confidential　 /　 Personnel file</div>
   <header><div><small>Ladies &amp; Gentlemen　/　Personnel</small><h2>Service record</h2><span>Form 06　·　{serial(c)}</span></div><Seal c={c}/></header>
   <div className="applicant">
    <div className="record-photo"><img alt="Applicant portrait" src={image(c.img)}/></div>
@@ -48,57 +48,65 @@ export function Resume({c}){
   <h4>I. Characteristics　·　{methods[s.bio.scoreMethod]||'Recorded scores'}</h4>
   <div className="marks-row">{Object.entries(traits).map(([key,n])=><div key={key} title={n}>{key.toUpperCase()}<b>{s[key]}</b></div>)}</div>
   <div className="measure-row">{Object.entries(trackNames).map(([k,n])=><span key={k}>{n}　<b>{s[k].value} / {s[k].max}</b></span>)}</div>
+  <div className="app-list derived-review">{Object.entries(measures).map(([key,label])=><span key={key}>{label} <b>{derived[key]}</b></span>)}</div>
   <h4>II. Training &amp; qualifications</h4>
   <div className="app-list">{Object.entries(s.skills).filter(([k,v])=>v!==catalog[k].base).map(([k,v])=><span key={k}>{catalog[k].name} <b>{v}%</b></span>)}</div>
   {t&&<p><b>{t.name}.</b> {t.description}</p>}
   <h4>III. Equipment issued</h4>
   <div className="app-list"><span>{s.weapon} <b>{s.ammo}/{s.capacity}</b></span>{c.items.map((it,i)=><span key={i}>{it.name} <b>× {it.system.quantity??1}</b></span>)}</div>
-  {['assignment','background','motivation','people','fears','experience'].map(k=>s.bio[k]&&<p key={k}><b>{({assignment:'Entry into service',background:'History',motivation:'Motivation',people:'Contacts',fears:'Fears',experience:'Encounter'})[k]}.</b> {s.bio[k]}</p>)}
+  <h4>IV. Service history &amp; authorization</h4>
+  {Object.entries({assignment:'Entry into service',...history}).map(([k,label])=>s.bio[k]&&<p key={k}><b>{label}.</b> {s.bio[k]}</p>)}
+  <p>Filed with {b?.city} · {s.bio.department}. {c.items.some(it=>it.system.approvalId)?'Custom equipment cleared by administration. ':''}Operational clearance requires branch authorization.</p>
   <div className="signature"><span>{s.group}</span><strong>{c.name}</strong></div>
  </article>
 }
 
 // The selected file lifts from its position in the register. Both sides
 // share one hinge, while the portrait on the paper beneath stays in color.
-export function Cover({c,origin,version}){
+export function Cover({c,origin,version,closing,onClosed}){
  const ref=useRef(null)
  useLayoutEffect(()=>{
   const stage=ref.current,desk=stage.parentElement
   const rect=desk.getBoundingClientRect(),face=stage.querySelector('.folder-hinge')
-  const board=desk.querySelector('.file-board')
-  const height=board.getBoundingClientRect().bottom-rect.top+14
+  const height=desk.querySelector('.file-board').getBoundingClientRect().bottom-rect.top+14
   const width=rect.width
-  if(!width||!stage.animate){stage.hidden=true;return}
+  const finish=()=>{stage.hidden=true;if(closing)onClosed()}
+  if(!width||!stage.animate||document.documentElement.dataset.motion==='quiet'){finish();return}
+  stage.hidden=false
   const scale=origin?.width?origin.width/width:.96
   const dx=origin?origin.left-rect.left:0,dy=origin?origin.top-rect.top:22
-  const duration=origin?1250:940,open=origin?.width ? .35 : .16
-  const play=(el,frames)=>el.animate(frames,{duration,easing:'linear',fill:'both'})
-  // Start with the exact shelf footprint. Only the manila stock grows
-  // taller. Printing, stamp and photograph always have a uniform scale.
+  const timing={duration:closing?790:960,direction:closing?'reverse':'normal',fill:'both'}
+  const play=(el,frames)=>el.animate(frames,timing)
+  // The two phases meet at 90 degrees. Swap faces exactly edge-on, even
+  // when a composited parent flattens its descendants during the lift.
   const lift=play(stage,[
    {height:(origin?.height/scale||height)+'px',transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')',easing:'cubic-bezier(.21,.65,.26,1)'},
-   {height:height+'px',transform:'translate(0,-3px) scale(1.005)',offset:open,easing:'ease-out'},
-   {height:height+'px',transform:'none',offset:open+.12},
+   {height:height+'px',transform:'none',offset:.29},
    {height:height+'px',transform:'none'}
   ])
   const swing=play(face,[
-   {transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(0deg)',opacity:1,offset:open-.03,easing:'cubic-bezier(.42,.04,.34,1)'},
-   {transform:'rotateY(-174deg)',offset:.93,opacity:1},{transform:'rotateY(-178deg)',opacity:0}
+   {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:.24,easing:'cubic-bezier(.4,0,.8,.6)'},
+   {transform:'rotateY(-90deg)',offset:.53,easing:'cubic-bezier(.16,.5,.33,1)'},
+   {transform:'rotateY(-178deg)'}
   ])
+  const side=(selector,a,b)=>play(stage.querySelector(selector),[
+   {visibility:a},{visibility:a,offset:.53},{visibility:b,offset:.53},{visibility:b}
+  ])
+  const front=side('.folder-cover','visible','hidden'),back=side('.cover-lining','hidden','visible')
   const shadow=play(stage.querySelector('.hinge-shadow'),[
-   {opacity:0},{opacity:0,offset:open},{opacity:.55,offset:open+.15},{opacity:0,offset:.85},{opacity:0}
+   {opacity:0},{opacity:0,offset:.25},{opacity:.48,offset:.44},{opacity:0,offset:.7},{opacity:0}
   ])
   const reveal=play(desk.querySelector('.inside-file'),[
-   {opacity:0},{opacity:0,offset:open-.07},{opacity:1,offset:open},{opacity:1}
+   {opacity:0},{opacity:0,offset:.18},{opacity:1,offset:.25},{opacity:1}
   ])
-  const clear=()=>{stage.hidden=true;for(const anim of [lift,swing,shadow,reveal])anim.cancel()}
-  lift.onfinish=clear
-  // Never make a fast reader wait for an animation to use the controls.
-  desk.addEventListener('pointerdown',clear,{once:true})
-  desk.addEventListener('keydown',clear,{once:true})
-  window.addEventListener('resize',clear,{once:true})
-  return ()=>{desk.removeEventListener('pointerdown',clear);desk.removeEventListener('keydown',clear);window.removeEventListener('resize',clear);clear()}
- },[])
+  const fade=play(stage,[{opacity:1},{opacity:1,offset:.85},{opacity:0}])
+  const clear=()=>{lift.onfinish=null;for(const anim of [lift,swing,shadow,front,back,reveal,fade])anim.cancel();stage.hidden=true}
+  const done=()=>{clear();finish()}
+  lift.onfinish=done
+  if(!closing)desk.addEventListener('pointerdown',clear,{once:true})
+  window.addEventListener('resize',done,{once:true})
+  return ()=>{desk.removeEventListener('pointerdown',clear);window.removeEventListener('resize',done);clear()}
+ },[closing])
  return <div ref={ref} className="folder-motion" aria-hidden="true">
   <div className="hinge-shadow"/>
   <div className="folder-hinge">
@@ -113,7 +121,7 @@ export function Cover({c,origin,version}){
     <div className="cover-sign"><b>Personnel　/　Private</b><Seal c={c}/></div>
     <div className="cover-rule">Revision {version||1}　 ·　 {serial(c)}</div>
    </div>
-   <div className="cover-lining"><i/><i/></div>
+   <div className="cover-lining"/>
   </div>
  </div>
 }

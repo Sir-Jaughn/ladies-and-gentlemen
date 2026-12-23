@@ -246,6 +246,13 @@ const desks=[
  ['Witness liaison','persuade','A bellhop saw the last visitor but refuses to write down a name.','Offer to carry a sealed statement to another branch.']
 ]
 const special={
+ IS:['Geothermal watch','listen','A Norwegian trawler called the outer listening buoy using the name of a wreck. The crew is sheltering in the steam house.','Compare the sound of the ship’s bell with last winter’s rescue recording.'],
+ GL:['Ice reconnaissance','science','Seismographs at Godthåb record a repeating series of thirty-nine footfalls under the ice.','Ask the surveyor why his chart shows a landing at the thirty-ninth step.'],
+ MG:['Quarantine gardens','research','A ship from the mainland reports that its cargo flowered in darkness. A duplicate specimen ledger is safe on the island.','Compare the captain’s manifest to the seed exchange records before receiving the ship.'],
+ BM:['Lost shipping','navigate','The pilot boat carries a lifebuoy from the next mail steamer. She has not left New York yet.','Plot the last three wireless fixes. Each one puts the boat farther back in time.'],
+ RU:['Railway disappearances','electro','A deserted exchange outside the cordon keeps ringing Moscow. Nobody has serviced the wire for six years.','Disconnect each siding in turn and write down which station still answers.'],
+ AQ:['Polar containment','science','A borehole on Ross Island returns two temperatures. One matches the night air inside the hut.','Compare the barograph with the signal from Station Zero before opening the lower hatch.'],
+ MN:['Salt-road inquiries','track','A camel train returned from the dunes with two riders missing and three extra saddles.','Photograph the backwards trail before the wind covers the tracks.'],
  LV:['Sanctuary records','research','A family has reached Riga in search of a Fae friend who fled the same danger.','Compare the travelers’ descriptions with the arrivals register.'],
  NP:['Sanctuary reception','listen','Two travelers reach Kathmandu with different accounts of the same encounter beyond the border.','Listen to each account separately. Find the detail both witnesses remember.'],
  PH:['Maritime disappearances','listen','At low tide, a ferry bell rings beneath the floorboards of the Cebu office. Nine passengers are still missing from the crossing.','Listen through the capiz screens. One passenger is tapping out a cabin number.'],
@@ -285,7 +292,7 @@ export function profile(b){
  const year=1889+(i*13)%42
  const director=['A','E','I','M','N','O','S','T'][i%8]+'. '+['Hale','Reed','Bell','Vale','Ward','Marin','Sato','Cruz','Liu','Singh','Kim','Malik','Mensah','López','Novak','Silva','Bauer','Chan','Santos','Khan','Díaz','Ng','Park','Diallo','Reyes','Mori','Costa','Roy','Fox'][Math.floor(i/8)%29]
  const event=['a passenger stepped off a train with two different shadows','the night staff heard a second roll call from an empty hall','the clockwork in every safe ran backwards','an unsigned confession arrived a week before the crime','a spirit named the next person to enter the office','three telegrams arrived in an unwritten alphabet','a case photograph showed a staircase where a wall stood'][i%7]
- return {alias:alias+(id==='RU'?' Directorate':' Division'),focus,role,tier,hq,year,director,period:periodLabel(b),city:cityNames[id]||b.city,status:id==='PH'?1:i%37===3?6:i%31===2?5:i%29===7?4:i%11===5?3:i%7===4?2:i%3===0?1:0,
+ return {alias:alias+(id==='RU'?' Directorate':' Division'),focus,role,tier,hq,year,director,period:periodLabel(b),city:cityNames[id]||b.city,status:safe?0:id==='PH'||id==='GL'||id==='BM'?1:i%37===3?6:i%31===2?5:i%29===7?4:i%11===5?3:i%7===4?2:i%3===0?1:0,
  partner:byCode[id===main?(id==='GB'?'FR':'GB'):main],contact:'Field liaison '+id+'–'+(10+i),incident:safe?'The office keeps accounts of incidents reported by arrivals from outside the sanctuary.':'In '+(year+1)+', '+event+'.',
  founding:['a missing courier’s last delivery','a witness appeal in the local paper','a series of unexplained calls','a private donation of sealed letters','a lost expedition’s return'][i%5],
  rumor:safe?'The first guest to ask for shelter was a Fae traveler.':['The night clerk never casts a reflection.','A guest who whistles at midnight is answered by a dead friend.','A blank envelope at the desk means a visitor has been forgotten.','The locked cupboard opens only during a storm.','Leave a coin by the door to hear the last guest’s footsteps.','Every seventh arrival signs the register twice.'][i%6],
