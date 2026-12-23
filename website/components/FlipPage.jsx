@@ -8,14 +8,15 @@ import {curl,printLeaf,quiet} from './binder-turn.mjs'
 const interactive='a[href],button,summary,input,select,textarea,[tabindex]'
 const gap=32
 const number=v=>String(v).padStart(2,'0')
-export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,shortcuts,reference,filter,children,cover,serial,phase},api){
+export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,shortcuts,reference,filter,children,cover,serial,phase,close},api){
  const paper=useRef(null),flow=useRef(null),slot=useRef(null),touch=useRef(null)
- const swiped=useRef(false)
+ const swiped=useRef(false),peek=useRef(null)
  const request=useRef(null),cancel=useRef(null)
  const [{index,count},setPage]=useState({index:0,count:1})
  const current=useRef({index:0,count:1})
  const [turned,stack]=useState([])
  const section=tabs.indexOf(tab),left=useRef(null)
+ const canBack=section>0||index>0,canNext=section<tabs.length-1||index<count-1
  const facing=index?{tab,index:index-1}:turned.at(-1)
  const previous=()=>facing?[facing.tab,facing.index]:[tabs[section-1],Infinity]
 
@@ -39,13 +40,15 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   touch.current=null
   cancel.current?.()
   request.current=null
-  if(!quiet()&&left.current?.firstElementChild){
+  const hasPages=!!left.current?.firstElementChild
+  if(!quiet()&&hasPages){
    const page=paper.current
    const fold=curl(slot.current,{reverse:true,collect:true,before:[left.current.firstElementChild,page],after:[null,page]})
    cancel.current=fold.close
    fold.release()
   }
   stack([])
+  return hasPages
  }
  useImperativeHandle(api,()=>({go,gather}))
  // A delayed frame must never leave the gathering sheet above the cover.
@@ -132,10 +135,10 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   const dest=paper.current
   const fold=quiet()?null:curl(slot.current,{
    before:[oldLeft||null,source.print],after:[left.current?.firstElementChild||null,reverse?dest:null],
-   reverse,held:!!grab,corner:grab?.corner
+   reverse,held:!!grab&&!grab.tap,corner:grab?.corner
   })
   cancel.current=fold?.close
-  if(grab){
+  if(grab&&!grab.tap){
    grab.fold=fold
    fold?.peel(grab.distance)
    grab.undo=()=>{
@@ -145,6 +148,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
    }
   }else{
    window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
+   if(grab?.distance)fold?.peel(grab.distance)
    fold?.release()
   }
  },[turned,index,count])
@@ -162,33 +166,64 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   document.addEventListener('keydown',keys)
   return ()=>document.removeEventListener('keydown',keys)
  })
+ // The preview bends a print only. Turning the real page measures the new
+ // content first and continues from the same corner and distance.
+ function preview(e,back,corner){
+  if(phase!=='open'||quiet()||e.pointerType!=='mouse'||e.buttons||touch.current||slot.current.firstChild)return
+  const sheet=paper.current,prior=left.current?.firstElementChild
+  if(back&&!prior)return
+  const fold=curl(slot.current,{before:[prior,sheet],after:[null,back?prior:sheet],reverse:back,held:true,corner})
+  const distance=Math.min(56,sheet.clientWidth*.14)
+  peek.current={fold,distance,back,corner}
+  cancel.current=()=>{peek.current=null;fold.close()}
+  fold.peel(distance,true)
+ }
+ function withdraw(){
+  const preview=peek.current
+  if(!preview||touch.current)return
+  peek.current=null
+  preview.fold.release(false)
+ }
+ function corners(back){
+  if(phase!=='open'||!(back?canBack:canNext))return null
+  const label=back?'Previous page':'Next page'
+  return ['t','b'].map(corner=><button key={corner} type="button"
+   aria-label={label+' from '+(corner==='t'?'top':'bottom')+' corner'}
+   title={label+' · Click or drag'}
+   className={'page-grip grip-'+corner+(back?'l':'r')}
+   onPointerMove={e=>preview(e,back,corner)} onPointerLeave={withdraw}
+   onClick={()=>move(back?-1:1,{tap:true,corner,distance:peek.current?.distance})}/>)
+ }
  function start(e){
   swiped.current=false
   if(phase!=='open'||e.button!==0||!e.isPrimary||e.target.closest('input,textarea,select,label,svg,[contenteditable]'))return
-  const across=!!e.target.closest('.previous-leaf')
-  if(!across&&e.target.closest('button,a')&&(e.pointerType==='mouse'||!paper.current.contains(e.target)))return
+  const across=!!e.target.closest('.inside-cover')
+  const edge=!!e.target.closest('.page-grip')
+  const cover=!!e.target.closest('.swing-shut')
+  if(!across&&!edge&&e.target.closest('button,a')&&(e.pointerType==='mouse'||!paper.current.contains(e.target)))return
   const bounds=paper.current.getBoundingClientRect()
-  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,across,corner:e.clientY<bounds.top+bounds.height/2?'t':'b'}
+  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,across,cover,edge,lift:peek.current?.distance||0,corner:e.clientY<bounds.top+bounds.height/2?'t':'b'}
  }
  function drag(e){
   const point=touch.current
   if(!point||point.id!==e.pointerId)return
   const dx=e.clientX-point.x,dy=e.clientY-point.y
   if(!point.started){
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){touch.current=null;return}
-   if(point.across&&dx<0||Math.abs(dx)<10||Math.abs(dx)<1.5*Math.abs(dy))return
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){touch.current=null;withdraw();return}
+   if(point.across&&dx<0||point.edge&&!point.across&&dx>0||Math.abs(dx)<10||Math.abs(dx)<1.5*Math.abs(dy))return
    const {index,count}=current.current
-   if(dx>0?!index&&!section:index===count-1&&section===tabs.length-1)return
+   if(dx<0&&index===count-1&&section===tabs.length-1)return
+   if(dx>0&&!index&&!section)point.cover=true
    e.currentTarget.setPointerCapture(e.pointerId)
    point.started=true
-   point.distance=Math.abs(dx)
-   if(point.across&&facing)go(facing.tab,facing.index,point)
-   else move(dx<0?1:-1,point)
+   point.distance=Math.abs(dx)+point.lift
+   if(!point.cover)move(dx<0?1:-1,point)
   }
   swiped.current=true
+  if(point.cover)return
   const selection=window.getSelection()
   if(selection?.anchorNode&&slot.current.parentElement.contains(selection.anchorNode))selection.removeAllRanges()
-  point.distance=Math.max(2,dx*(point.reverse?1:-1))
+  point.distance=Math.max(2,point.lift+dx*(point.reverse?1:-1))
   point.fold?.peel(point.distance)
  }
  function stop(e){
@@ -199,22 +234,27 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   const commit=e.type==='pointerup'&&Math.abs(dx)>Math.min(52,paper.current.clientWidth*.14)&&
    Math.abs(dx)>1.35*Math.abs(e.clientY-point.y)
   if(!point.started){
-   if(commit&&(!point.across||dx>0)){swiped.current=true;move(dx<0?1:-1)}
+   if(commit&&(!point.across||dx>0)){
+    swiped.current=true
+    if(point.cover||dx>0&&!canBack)close()
+    else move(dx<0?1:-1)
+   }else if(e.type!=='pointerup'||!e.target.closest('.page-grip'))withdraw()
    return
   }
+  if(point.cover){if(commit&&dx>0)close();return}
   const finish=commit&&point.reverse===(dx>0)
   if(finish)window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
   else point.undo?.()
   point.fold?.release(finish)
  }
  const gestures={
-  onPointerDownCapture:()=>cancel.current?.(),onPointerDown:start,onPointerMove:drag,onPointerUp:stop,onPointerCancel:stop,
+  onPointerDownCapture:()=>{if(!peek.current)cancel.current?.()},onPointerDown:start,onPointerMove:drag,onPointerUp:stop,onPointerCancel:stop,
   onLostPointerCapture:e=>{if(e.target===e.currentTarget)stop(e)},
   onClickCapture:e=>{if(swiped.current&&e.detail){e.preventDefault();e.stopPropagation();swiped.current=false}}
  }
  const controls=<nav className="leaf-controls" aria-label="Dossier pages">
   {shortcuts}
-  <button disabled={!section&&!index} onClick={()=>move(-1)}>‹ Previous</button>
+  <button disabled={!canBack} onClick={()=>move(-1)}>‹ Previous</button>
   <span className="leaf-number" aria-live="polite">
    <b>{tab}</b>
    {count>1?<label className="page-picker">
@@ -224,7 +264,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
     </select>
    </label>:<span>01 / 01</span>}
   </span>
-  <button disabled={section===tabs.length-1&&index===count-1} onClick={()=>move(1)}>Next page ›</button>
+  <button disabled={!canNext} onClick={()=>move(1)}>Next page ›</button>
   {reference}
  </nav>
  return <>
@@ -240,14 +280,16 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
      </div>
      <div className="paper-foot"><span>Personnel　/　Private</span><span>◆　<span className="sheet-folio">{number(index+1)}</span>　◆</span></div>
     </div>
+    {corners(false)}
    </div>
-   <aside className="inside-cover" aria-label="Turned pages" {...gestures}>
+   <aside className={'inside-cover'+(facing?' has-pages':'')} aria-label="Inside cover and turned pages" {...gestures}>
     <div className="file-pocket" aria-hidden="true"/>
     {phase==='open'&&<div className="file-print" ref={left} aria-hidden="true" inert=""/>}
-    {phase==='open'&&facing&&<>
-     <button className="previous-leaf" aria-label="Turn back from the rings"
-      title={'Return to '+facing.tab+' · '+number(facing.index+1)} onClick={()=>go(facing.tab,facing.index)}>‹</button>
-    </>}
+    {phase==='open'&&facing&&<button className="previous-leaf" aria-label="Turn back from the rings"
+      title={'Return to '+facing.tab+' · '+number(facing.index+1)} onClick={()=>move(-1)}>‹</button>}
+    {phase==='open'&&<button type="button" className="swing-shut" title="Click or drag right to close the folder"
+     aria-label="Close from the inside cover" onClick={close}><span>Close file　›</span></button>}
+    {corners(true)}
    </aside>
    <div className="turn-layer" aria-hidden="true" ref={slot} inert=""/>
    {cover}

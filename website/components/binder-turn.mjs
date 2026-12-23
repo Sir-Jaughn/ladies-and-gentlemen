@@ -52,7 +52,7 @@ export function curl(slot,{before,after,reverse,held=false,collect=false,corner=
   slot.classList.remove('crossing')
   book.remove()
  }
- function peel(distance){
+ function peel(distance,animate=false){
   if(disposed)return
   position=Math.min(half*2-1,Math.max(1,distance))
   // Lift the outer corner first. As the crease travels towards the rings,
@@ -63,7 +63,7 @@ export function curl(slot,{before,after,reverse,held=false,collect=false,corner=
   const lift=Math.min(position*.68,height*.17,half*.21)*(1-bend*bend*(3-2*bend))+
    Math.min(position*.14,Math.min(29,half*.042))*(1-position/(2*half))
   slot.classList.toggle('crossing',position>half*.84&&position<half*1.97)
-  leaf.flip('peel',edge,reverse?position:half-position,corner==='b'?height-lift:lift,false)
+  leaf.flip('peel',edge,reverse?position:half-position,corner==='b'?height-lift:lift,animate)
  }
  function release(commit=true){
   if(disposed||pending)return

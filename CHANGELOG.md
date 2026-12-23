@@ -1,5 +1,12 @@
 # Version history
 
+## Website 0.20.0 · My Dossiers · 23 December 2026
+
+- Saved dossiers stand upright on the shelf. Selecting one places the closed folder on the desk. Click the cover to open it.
+- A compact strip above the binder holds the portrait, file details, actions, vitals and tabs. Folded corners support a preview, a click or tap, and a drag in either direction.
+- Click the exposed inside cover, use its Close file tab or swipe right from the first page to close the folder and return to the same search. Unsaved changes still require confirmation.
+- New and imported drafts open for review. The Foundry system and download remain at 0.19.0.
+
 ## 0.19.0 · At the table · 23 December 2026
 
 - The Field Manual keeps its 90 numbered pages. Worked examples now share the page with the rule they illustrate. Chapter 03 follows a witness interview into a locked room.

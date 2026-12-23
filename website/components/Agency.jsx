@@ -2,7 +2,7 @@ import {DraftLink,ImportButton} from './Intake.jsx'
 import {branches,fold} from '../../foundry-system/branches.mjs'
 import {Seal} from './Papers.jsx'
 import {serial} from './Service.jsx'
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ListeningRoom} from './ListeningRoom.jsx'
 import {Mark} from './Mark.jsx'
 import {roles} from '../../foundry-system/rules.mjs'
@@ -72,8 +72,20 @@ export function Masthead({page,uid,nav,menu,toggle,search}){
 }
 
 const offices=new Map(branches.map(b=>[b.code,b.city+' '+b.country]))
-export function Register({roster,uid,run,open,refresh,exportFile}){
-  const [query,setQuery]=useState('')
+export function Register({roster,uid,run,open,refresh,exportFile,shelfPosition}){
+  const [query,setQuery]=useState(()=>shelfPosition.current&&shelfPosition.current.uid===uid?shelfPosition.current.query:'')
+  const shelf=useRef(null)
+  useLayoutEffect(()=>{
+    const last=shelfPosition.current
+    shelfPosition.current=null
+    if(!last||last.uid!==uid)return
+    const file=Array.from(shelf.current?.querySelectorAll('.file-cover')||[]).find(b=>b.dataset.file===String(last.id))
+    if(file){
+      file.focus({preventScroll:true})
+      window.scrollTo({top:last.y,behavior:'instant'})
+      file.scrollIntoView({block:'nearest',behavior:'instant'})
+    }
+  },[])
   const term=fold(query.trim())
   const matches=roster.filter(({sheet:{name,system:s,type}})=>!term||fold([name,s.calling,roles[type],s.group,s.bio?.location,s.bio?.branch,offices.get(s.bio?.branch)].join(' ')).includes(term))
   return <section className="register" aria-label="Dossiers">
@@ -93,16 +105,20 @@ export function Register({roster,uid,run,open,refresh,exportFile}){
     {roster.length>0?<>
       <label className="filter-shelf"><Mark name="lens"/><input type="search" aria-label="Find a dossier" placeholder="Find by name, class or branch" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       {matches.length===0&&<p role="status">No matching dossiers. <button onClick={()=>setQuery('')}>Clear search</button></p>}
-      <div className="register-shelf">
+      <div className="register-shelf" ref={shelf}>
         {matches.map(x=>{
           const {sheet:c}=x
           return <article key={x.id} className="agent-file">
-            <div className="folder-tab">File {serial(c)}</div>
-            <button className="file-cover" onClick={()=>run(()=>open(x))}>
+            <button className="file-cover" data-file={x.id} aria-label={'Select dossier for '+c.name} onClick={()=>run(()=>{
+              shelfPosition.current={uid,query,id:x.id,y:window.scrollY}
+              open(x)
+            })}>
+              <span className="folder-tab">File {serial(c)}</span>
+              <span className="shelf-brand">Ladies &amp; Gentlemen</span>
               <img src={image(c.img)||artFile(0)} alt=""/>
-              <span><small>{roles[c.type]||c.type}{c.type==='agent'?' · '+c.system.calling:''}</small>
+              <span className="shelf-identity"><small>{roles[c.type]||c.type}{c.type==='agent'?' · '+c.system.calling:''}</small>
               <strong>{c.name}</strong><span>{c.system.bio?.location&&c.system.bio.location+' · '}{c.system.group||c.system.occupation||'Unassigned'}</span></span>
-              <Seal c={c}/>
+              <span className="shelf-stamp"><b>Personnel / Private</b><Seal c={c}/></span>
             </button>
             <div className="file-foot"><span>Revision {x.version}</span>
               <button aria-label={'Export '+c.name+' as JSON'} onClick={()=>run(()=>exportFile(c))}><Mark name="export"/>Export JSON</button>

@@ -37,7 +37,7 @@ const initial={roster:[],records:[],campaigns:[],role:'guest',people:[],logs:[],
 function App(){
  const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
  const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
- const closingFile=useRef(false)
+ const closingFile=useRef(false),shelfPosition=useRef(null)
  const closeFile=()=>{closingFile.current=true;location.hash='characters'}
  const [finding,Find]=useState(false)
  useEffect(()=>{
@@ -83,6 +83,7 @@ function App(){
  useEffect(()=>{
  const move=event=>{
  if(page==='sheet'&&dirty&&!closingFile.current&&route()!=='sheet'&&!confirm('Leave without saving your changes?')){location.hash='sheet';return}
+ if(!['sheet','characters'].includes(route()))shelfPosition.current=null
  if(route()!=='sheet'){closingFile.current=false;F(null);V([]);G(false)}
  const turning=page===route()&&['map','create','sheet'].includes(page)||page==='rules'&&route()==='rules'&&![event.oldURL,event.newURL].some(url=>url.includes('#rules/guide'))
  P(route());H(false);N('');if(!turning)window.scrollTo(0,0)
@@ -147,7 +148,7 @@ function App(){
  const link=peer&&<section className="panel"><h2>Foundry transfer</h2><p>Continue only if you just opened this window from your trusted table at <strong>{peer}</strong>. Return to Foundry to confirm the transfer. The link expires after five minutes.</p>
  {!uid?<a href="#login">Sign in to continue</a>:<><button onClick={()=>{Connected(true);window.opener.postMessage({cmd:'push',nonce},peer)}}>{connected?'Confirm in Foundry':'Review Foundry copy here'}</button>
  {roster.filter(x=>x.owner===uid).map(x=><div className="bar" key={x.id}><button onClick={()=>{if(confirm('Send the entire saved sheet for '+x.sheet.name+' including notes and artwork to '+peer+'?')){window.opener.postMessage({cmd:'pull',nonce,sheet:character(x.sheet)},peer);Peer('');N('Return to your table to review the import.')}}}>Send {x.sheet.name} to Foundry</button></div>)}</>}</section>
- const desk=<>{link}<Register {...{roster,uid,run,open,refresh,exportFile}}/></>
+ const desk=<>{link}<Register {...{roster,uid,run,open,refresh,exportFile,shelfPosition}}/></>
  const auth=<Account {...{user,roster,open,recover,run,notify:N,role,refresh}}/>
  const campaignPicker=campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>
  const portal=()=>{

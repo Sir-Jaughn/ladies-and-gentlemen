@@ -228,25 +228,27 @@ const equipment={weapon:{skill:'firearms',damage:'1d8',capacity:6,reserve:18,amm
 export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,campaigns,campaignPicker,duplicate,manager}){
  const queue=useRequests(user?.id)
  const [editing,setEdit]=useState(false),[card,showCard]=useState(false)
- const [phase,setPhase]=useState('opening')
+ // A saved file stays shut on the desk. Arriving with an unsaved creation,
+ // import or equipment change goes straight to the record for review.
+ const [phase,setPhase]=useState(dirty?'opening':'closed')
  const upload=useRef(null)
  useEffect(()=>{
-  if(phase==='closed'){closeFile();return}
   if(phase==='gathering'){
    const id=setTimeout(()=>setPhase('closing'),quiet()?0:325)
    return ()=>clearTimeout(id)
   }
-  if(phase==='closing')window.dispatchEvent(new CustomEvent('lng-sound',{detail:'folder'}))
+  if(phase==='opening'||phase==='closing')window.dispatchEvent(new CustomEvent('lng-sound',{detail:'folder'}))
  },[phase])
  function close(){
-  if(phase!=='open'||document.querySelector('dialog[open]'))return
+  if(document.querySelector('dialog[open]'))return
+  if(phase==='closed'){closeFile();return}
+  if(phase!=='open')return
   if((dirty||noteDraft)&&!confirm('Close this folder and discard unsaved changes, including unfinished notes?'))return
   document.activeElement?.blur()
   document.querySelectorAll('.file-desk details[open]').forEach(d=>{d.open=false})
   setEdit(false)
   writeNote(null)
-  book.current.gather()
-  setPhase('gathering')
+  setPhase(book.current.gather()?'gathering':'closing')
  }
  useEffect(()=>{
   const escape=e=>{
@@ -298,7 +300,8 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  <Summary c={c} all/>
   {practice!==null&&<PracticeDialog c={c} start={practice} close={()=>train(null)}/>}
  {card&&<IDCard c={c} close={()=>showCard(false)} run={run}/>}
- <div className="inside-file" inert={phase==='open'?undefined:''}>
+ {phase==='closed'&&<button type="button" className="closed-return" onClick={close}>‹ My Dossiers</button>}
+ <div className="inside-file" inert={phase==='open'||phase==='closed'?undefined:''}>
  <div className="bar identity-band lg-frame" aria-label="Character information"><img className="avatar" src={image(c.img)||image(art(0))} alt="Portrait"/>
  <div className="file-name"><small>{[roles[c.type],s.calling,s.bio.specialty].filter(Boolean).join(' · ')}</small><h2 title={c.name}>{c.name}</h2><small>{serial(c)} · {s.group||'Unassigned'}</small></div><Seal c={c}/>
  <div className="bar file-actions">
@@ -314,8 +317,8 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  {restore&&<button onClick={action(restore)}>Revisions</button>}
  {campaignPicker&&<label>Active campaign{campaignPicker}</label>}
  </div></details></div></div>
- <FlipPage ref={book} serial={serial(c)} phase={phase}
-  cover={phase!=='open'&&phase!=='gathering'&&<Cover c={c} version={row.version} phase={phase} finish={()=>setPhase(phase==='opening'?'open':'closed')}/>}
+ <FlipPage ref={book} serial={serial(c)} phase={phase} close={close}
+  cover={phase!=='open'&&phase!=='gathering'&&<Cover c={c} version={row.version} phase={phase} open={()=>setPhase('opening')} finish={()=>phase==='opening'?setPhase('open'):closeFile()}/>}
   tab={tab} tabs={tabs} turn={turn} filter={JSON.stringify([search,cat,noteDraft?.id,pack,kind])}
   head={<>
    <div className="file-vitals">

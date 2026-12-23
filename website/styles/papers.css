@@ -4,16 +4,42 @@
 .record-photo,.register .file-cover>img,.file-desk .identity-band img.avatar{padding:5px;background:#fff7dc;outline:1px solid #553a2590;box-shadow:1px 4px 8px #49320e4a;transform:rotate(-3deg)}
 .folder-cover .record-photo img,.register .file-cover>img{filter:grayscale(1) contrast(1.09)}
 .record-photo img{width:100%;display:block;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%}
-.register .register-shelf{grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:58px 24px}
-.register .agent-file{border-radius:2px 12px 6px 6px;box-shadow:0 -4px 0 -1px #ede6d3,0 -7px 0 -2px #9d8054,0 -10px 0 -3px #dbc89c,0 15px 21px #0006;transition:transform .25s}
-.register .agent-file,.folder-cover{background:linear-gradient(104deg,#63432133,transparent 14%,#fff3cf33 60%,#86521622),repeating-linear-gradient(18deg,#8a4a1906 0 1px,transparent 1px 4px),#e7ca8e}
-.register .folder-tab{top:-30px;background:#e7ca8e;color:#432719;letter-spacing:.08em}
-.register .agent-file:hover{transform:translateY(-5px) rotate(-.45deg)}
-.register .file-cover{position:relative;min-height:205px;align-items:center;grid-template-columns:82px 1fr;gap:18px;padding:24px 22px 62px}
-.register .file-cover>img{width:82px;height:104px;padding:2px}
-.register .file-cover .office-seal{position:absolute;bottom:6px;right:21px;width:72px}
-.register .file-cover:after{content:"PERSONNEL   /   PRIVATE";position:absolute;bottom:20px;left:24px;border:2px solid currentColor;transform:rotate(-2deg);padding:4px 9px;letter-spacing:.1em;font:bold 12px 'Courier New',monospace;color:#873022bf}
-.register .agent-file .file-foot{border-top:1px solid #79522a66;background:#4c200713}
+/* Portrait personnel folders rest on the shelf in front of their paper stack. */
+.register .register-shelf{grid-template-columns:repeat(auto-fill,minmax(min(258px,100%),1fr));gap:54px 25px;align-items:start}
+.register .agent-file{
+ display:grid;grid-template-rows:minmax(0,1fr) auto;container-type:inline-size;
+ width:min(100%,334px);aspect-ratio:.76;border-radius:2px 11px 7px 3px;
+ box-shadow:0 -3px 0 -1px #fff7e3,0 -6px 0 -2px #967545,0 -9px 0 -3px #eed6a4,0 14px 24px #0007
+}
+.register .agent-file,.folder-cover{background:linear-gradient(90deg,#94552055,transparent 2%,#81461930 3%,#fff1c579 3.5%,transparent 5%),linear-gradient(104deg,#63432124,transparent 24%,#fff3cf38 60%,#86521622),repeating-linear-gradient(18deg,#8a4a1906 0 1px,transparent 1px 4px),#e7ca8e}
+.register .folder-tab{top:-29px;background:#e7ca8e;color:#432719;letter-spacing:.07em;padding-inline:14px 27px}
+@media(prefers-reduced-motion:no-preference){
+ .register .agent-file{transition:transform .24s}
+ .register .agent-file:has(.file-cover:is(:hover,:focus-visible)){transform:translateY(-5px) rotate(-.55deg)}
+}
+.register .agent-file .file-cover{
+ position:relative;display:flex;flex-direction:column;justify-content:space-between;
+ min-height:0;align-items:center;gap:6px;padding:6.5cqi 6.5cqi 3.5cqi 8cqi;text-align:center
+}
+.register .shelf-brand,.cover-monogram{
+ font:small-caps 6cqi/1.15 var(--lg-roman);letter-spacing:.05em;color:#58331b;text-align:center;
+ width:100%;border-bottom:3px double #80572488;padding-bottom:2cqi
+}
+.register .file-cover>img{width:30cqi;height:37.5cqi;padding:1px}
+.register .shelf-identity{max-width:100%;display:grid;justify-items:center}
+.register .shelf-identity strong,.register .shelf-identity span,.cover-index :is(strong,span){
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:anywhere
+}
+.register .shelf-identity strong{font:clamp(20px,8.8cqi,30px)/1.1 var(--lg-serif);margin:4px 0}
+.register .shelf-identity small{color:#783123;line-height:1.2}
+.register .shelf-identity span{font:clamp(12px,4.45cqi,14px)/1.3 var(--lg-sans)}
+.register .file-cover .shelf-stamp{display:flex;align-items:center;justify-content:space-between;width:100%}
+.register .shelf-stamp b{border:2px solid currentColor;transform:rotate(-3deg);padding:1.1cqi 2cqi;letter-spacing:.08em;font:bold 3.55cqi 'Courier New',monospace;text-transform:uppercase;color:#873022bf}
+.register .shelf-stamp .office-seal{width:20cqi;height:auto}
+.register .agent-file .file-foot{border-top:1px solid #79522a66;background:#4c200710;padding:0 5% 4px 8%;min-height:42px}
+.register .agent-file .file-foot button{padding-inline:5px}
+.register .file-foot .mark{width:16px}
+@media(max-width:600px){.register .agent-file{justify-self:center}}
 .stationery .choice-line,.stat-note,.kit-pages,.measure-row,.leaf-controls,.request-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .stationery .choice-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .stationery .choice-line button{min-width:0;font:17px var(--lg-roman);padding-inline:5px}
@@ -268,7 +294,6 @@
  .marks-row div:nth-child(3n){border:none}
  .stationery .trait-card{padding:8px}
  .kit-card{grid-template-columns:63px minmax(0,1fr);padding:12px}
- .register .file-cover{padding-inline:16px;gap:13px}
  .stat-note{grid-template-columns:1fr;gap:5px}
  .stat-edit{gap:3px}
  .stationery .stat-edit button{min-width:30px}
@@ -279,7 +304,6 @@
  .live-file .file-strip{gap:7px}
  .stationery .choice-line button{font-size:15px}
  .stationery .stat-edit input{font-size:21px}
- .register .file-cover .office-seal{width:58px}
 }
 @media(max-width:385px){.applicant dl{grid-template-columns:1fr}.score-cards{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1120px){

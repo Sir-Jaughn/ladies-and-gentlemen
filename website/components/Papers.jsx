@@ -64,14 +64,14 @@ export function Resume({c,derived}){
 
 // All moving parts use the same frame as the two boards. The fold is
 // orthographic at either end so the closed edge and the lining land flush.
-export function Cover({c,version,phase,finish}){
+export function Cover({c,version,phase,open,finish}){
  const ref=useRef(null)
  useLayoutEffect(()=>{
   if(phase!=='opening'&&phase!=='closing')return
   const stage=ref.current,board=stage.parentElement,desk=board.parentElement
   const closing=phase==='closing'
   if(quiet()||!stage.animate){finish();return}
-  const timing={duration:closing?940:1080,direction:closing?'reverse':'normal',fill:'both'}
+  const timing={duration:closing?805:940,direction:closing?'reverse':'normal',fill:'both'}
   const animations=[]
   function play(node,frames){
    const effect=node.animate(frames,timing)
@@ -86,27 +86,27 @@ export function Cover({c,version,phase,finish}){
   reveal(board.querySelector('.rings'),.5)
   reveal(board.querySelector('.inside-cover'),.995)
   for(const panel of desk.querySelectorAll('.identity-band,.binder-tools,.lng-transfer')){
-   play(panel,[{opacity:0},{opacity:0,offset:.79},{opacity:1}])
+   play(panel,[{opacity:0},{opacity:0,offset:.64},{opacity:1}])
   }
   play(stage.querySelector('.hinge-shadow'),[
    {opacity:0},{opacity:0,offset:.17},{opacity:.58,offset:.4},{opacity:0,offset:.7},{opacity:0}
   ])
   play(board,[
    {transform:'var(--closed-position)'},
-   {transform:'var(--closed-position)',offset:.15,easing:'cubic-bezier(.37,0,.24,1)'},
+   {transform:'var(--closed-position)',offset:.075,easing:'cubic-bezier(.37,0,.24,1)'},
    {transform:'translateX(0)',offset:.89},{transform:'translateX(0)'}
   ])
   const hinge=play(stage.querySelector('.folder-hinge'),[
-   {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:.18,easing:'cubic-bezier(.4,0,.8,.56)'},
-   {transform:'rotateY(-90deg) scaleY(1.017)',offset:.53,easing:'cubic-bezier(.18,.52,.28,1)'},
+   {transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:.165,easing:'cubic-bezier(.34,0,.69,.45)'},
+   {transform:'rotateY(-90deg)',offset:.535,easing:'cubic-bezier(.24,.59,.32,1)'},
    {transform:'rotateY(-180deg) scaleY(1)'}
   ])
   hinge.onfinish=finish
   return ()=>{hinge.onfinish=null;animations.forEach(a=>a.cancel())}
  },[phase])
- return <div ref={ref} className="folder-motion" aria-hidden="true">
+ return <div ref={ref} className="folder-motion">
   <div className="hinge-shadow"/>
-  <div className="folder-hinge">
+  <div className="folder-hinge" aria-hidden="true">
    <div className="folder-cover">
     <div className="folder-tab">File {serial(c)}</div>
     <div className="cover-monogram"><b>L<span>&amp;</span>G</b>　Ladies &amp; Gentlemen</div>
@@ -117,9 +117,10 @@ export function Cover({c,version,phase,finish}){
      </div>
     </div>
     <div className="cover-sign"><b>Personnel　/　Private</b><Seal c={c}/></div>
-    <div className="cover-rule">Revision {version||1}　 ·　 {serial(c)}</div>
+    <div className="cover-rule"><span>Revision {version||1}</span><span>Open folder　›</span></div>
    </div>
    <div className="cover-lining"><div className="file-pocket"/></div>
   </div>
+  {phase==='closed'&&<button type="button" className="unseal-folder" aria-label={'Open folder for '+c.name} onClick={open}/>}
  </div>
 }
