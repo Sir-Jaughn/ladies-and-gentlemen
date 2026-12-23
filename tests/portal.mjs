@@ -371,6 +371,47 @@ function exercise(){
     check(q('.paper-turn.held'),'Can grab the identification photograph')
     document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',cancelable:true,bubbles:true}))
     await wait(()=>ready()&&current()==='01'&&q('.dossier[data-phase=open]'),'Escape puts the page back and leaves the folder open')
+    // Even with motion reduced the physical paper follows a deliberate
+    // drag. Verify the printed reverse actually intersects the viewport.
+    async function visibleFold(page){
+     const ink=q('.paper-turn.held [data-page="'+page+'"] > .leaf-paper')
+     check(ink?.checkVisibility({opacityProperty:true,visibilityProperty:true}),'Reverse face '+page+' is displayed during the drag')
+     let region
+     const observer=new IntersectionObserver(([entry])=>{region=entry.intersectionRect})
+     observer.observe(ink)
+     try{await wait(()=>region,'Measure exposed print '+page)}finally{observer.disconnect()}
+     check(region.width>5&&region.height>5,'Reverse face '+page+' is inside the visible fold')
+     return ink.getBoundingClientRect()
+    }
+    reduced=true
+    const grip=q('.grip-br')
+    const dragCorner=(type,x,y)=>pointer(grip,type,rect.right-x,rect.bottom-y)
+    dragCorner('pointerdown',14,14)
+    dragCorner('pointermove',rect.width*.5,80)
+    const curling=q('.paper-turn.held'),early=await visibleFold(2)
+    dragCorner('pointermove',rect.width*.86,143)
+    const later=await visibleFold(2)
+    check(curling===q('.paper-turn.held')&&Math.abs(early.x-later.x)>8&&current()==='01','Pointer controls the visible back while the selection stays put')
+    dragCorner('pointerup',rect.width*1.75,143)
+    await wait(()=>q('.paper-turn:not(.held)')===curling&&current()==='01','Finish from the held sheet under reduced motion')
+    const dropped=pages()
+    await wait(()=>!ready()&&pages()!==dropped,'Released paper moves over multiple frames')
+    await wait(()=>settled()&&current()==='02','Release reaches the first reverse')
+    reduced=false
+    const preference=q('.quiet-switch input')
+    preference.click()
+    await wait(()=>document.documentElement.dataset.motion==='quiet','Site motion preference')
+    back('pointerdown',19)
+    back('pointermove',rect.width*.66)
+    await visibleFold(1)
+    back('pointercancel',rect.width*.66)
+    await wait(()=>settled()&&current()==='02','Cancel a quiet touch drag')
+    back('pointerdown',19)
+    back('pointerup',rect.width*1.7)
+    await wait(()=>q('.paper-turn[data-direction=previous]')&&current()==='02','A fast flick still shows the returning paper')
+    await wait(()=>settled()&&current()==='01','Flick settles on page one')
+    preference.click()
+    await wait(()=>document.documentElement.dataset.motion==='full','Restore site motion preference')
     check(Math.abs(scrollY-y)<2&&sameSize(),'Grabbing a page keeps the binder fixed')
    }
    const corner=q('.grip-br')
@@ -798,7 +839,7 @@ async function run(width){
   browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
-  console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, curls and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
+  console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, visible drags in both motion modes, flicks and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
   clearTimeout(stalled)

@@ -7,6 +7,10 @@ const interactive='a[href],button,summary,input,select,textarea,[tabindex]'
 const blocked='button,input,textarea,select,option,label,a,summary,.sketch,[contenteditable],[role="button"]'
 const number=v=>String(v).padStart(2,'0')
 const narrow=()=>matchMedia('(max-width:1010px)').matches
+// A held sheet tracks the pointer in either motion mode. Reduced motion
+// still suppresses automatic navigation and shortens the drop after a drag.
+const skipTurn=grab=>!grab?.started&&quiet()
+const dropDuration=()=>quiet()?330:600
 
 // Keep a single editable form for each section. When two adjacent columns
 // share a spread the left window spans both pages across the empty gutter.
@@ -64,6 +68,8 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
     if(waiting.current!==job||!paper.current)return
     waiting.current=null
     measure()
+    const point=touch.current
+    if(point?.position&&!point.fold)peel(point)
     seek(next=>next&&{...next})
    })
   }
@@ -96,8 +102,8 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   if(!grab&&!target){drop();discard()}
   peek.current=null
   const steps=pathTo(book,focus,face,compact)
-  if(!target&&(quiet()||!steps.length)){discard();select(face);return}
-  const duration=steps.length<=1?600:Math.max(75,Math.min(240,1000/steps.length))
+  if(!target&&(skipTurn(grab)||!steps.length)){discard();select(face);return}
+  const duration=steps.length<=1?dropDuration():Math.max(75,Math.min(240,1000/steps.length))
   seek({face,grab,duration})
  }
  // Keep the selected tab, counter and editable spread together until the
@@ -106,7 +112,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   if(!target||phase!=='open'||active.current&&active.current!==target.grab?.fold)return
   const to=locate(book,target.face)
   const [step]=pathTo(book,focus,to,compact)
-  if(!step||quiet()){
+  if(!step||skipTurn(target.grab)){
    discard()
    if(focus.number!==to.number)select(to)
    seek(null)
@@ -115,6 +121,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   if(!target.grab?.fold&&!ready(step))return
   const {grab,duration}=target
   const fold=grab?.fold??lift(step,{corner:grab?.corner,duration})
+  if(!grab?.fold&&grab?.position)fold.peel(grab.position)
   active.current=fold
   window.dispatchEvent(new CustomEvent('lng-sound',{detail:'turn'}))
   fold.release(true,()=>{
@@ -226,13 +233,12 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   return {back,rect,width,corner:cornerAt(e,back,rect)}
  }
  function catchLeaf(back,corner){
-  if(quiet())return null
   const next=neighbor(book,focus,back?-1:1,compact)
   if(!next)return null
   const [step]=pathTo(book,focus,next,compact)
   if(!ready(step))return null
   discard()
-  const fold=lift(step,{held:true,corner})
+  const fold=lift(step,{held:true,corner,duration:dropDuration()})
   active.current=fold
   return fold
  }
@@ -285,11 +291,12 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   const fold=edge&&peek.current?.back===back&&peek.current.corner===corner?peek.current.fold:null
   if(!fold)discard()
   const holder=e.currentTarget
-  // Capture on the board for a text/photo pull. Leave buttons alone until
-  // the pointer actually moves, so an ordinary click still works.
-  if(e.isTrusted&&!e.target.closest('button'))holder.setPointerCapture(e.pointerId)
+  // Capture the original grip immediately, even when the pointer leaves
+  // the paper before the first move. A stationary tap still clicks it.
+  const capture=e.target.closest('button')??holder
+  if(e.isTrusted)capture.setPointerCapture(e.pointerId)
   holder.classList.add('paper-held')
-  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,holder,
+  touch.current={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,holder,capture,
    rect,width:side?.width??rect.width/2,back,cover,edge,fold,held:fold?.hold(),
    corner:corner||(e.clientY<rect.top+rect.height/2?'t':'b')}
  }
@@ -297,9 +304,13 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
   const point=touch.current
   touch.current=null
   if(!point)return
-  const {holder,id}=point
+  const {holder,capture,id}=point
   holder.classList.remove('paper-held')
-  if(holder.hasPointerCapture(id))holder.releasePointerCapture(id)
+  if(capture.hasPointerCapture(id))capture.releasePointerCapture(id)
+ }
+ function peel(point){
+  point.fold??=catchLeaf(point.reverse,point.corner)
+  point.fold?.peel(point.position)
  }
  function drag(e){
   const point=touch.current
@@ -312,16 +323,16 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
    point.reverse=point.edge?point.back:dx>0
    if(!point.reverse&&(point.cover||!canNext)){drop();withdraw();return}
    if(point.reverse&&!canBack)point.cover=true
-   if(e.isTrusted&&e.type==='pointermove')point.holder.setPointerCapture(e.pointerId)
    swiped.current=true
    point.started=true
    if(point.cover)return
    peek.current=null
   }
-  if(point.cover)return
-  point.fold??=catchLeaf(point.reverse,point.corner)
+  // A quick flick can deliver its whole distance in pointerup. Use that
+  // distance to decide the outcome, but animate from the last visible fold.
+  if(point.cover||e.type==='pointerup')return
   point.position=paperPoint(point,e.clientX,e.clientY)
-  point.fold?.peel(point.position)
+  peel(point)
  }
  function stop(e){
   const point=touch.current
@@ -347,7 +358,7 @@ export const FlipPage=forwardRef(function FlipPage({tab,tabs,turn,head,tools,sho
  const gestures={
   onPointerDown:start,onPointerMove:drag,onPointerUp:stop,onPointerCancel:stop,onPointerLeave:withdraw,
   onDragStart:e=>{if(touch.current)e.preventDefault()},
-  onLostPointerCapture:e=>{if(e.target===e.currentTarget)stop(e)},
+  onLostPointerCapture:e=>{if(e.target===touch.current?.capture)stop(e)},
   onClickCapture:e=>{if(swiped.current&&e.detail){e.preventDefault();e.stopPropagation();swiped.current=false}}
  }
  function sheet(name,face,side,frame=false){
