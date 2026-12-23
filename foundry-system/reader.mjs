@@ -3,7 +3,8 @@ import {designations,zonesOf,zones,elba} from './zones.mjs'
 import {reading,tables} from './book.mjs'
 import {catalog,groups} from './ledger.mjs'
 import {branches,fold} from './branches.mjs'
-import {groupsOfBooks,bookGroups,index,career} from './library.mjs'
+import {certified,ammoFamilies} from './armory.mjs'
+import {groupsOfBooks,bookGroups,index,career,gear} from './library.mjs'
 import {esc,powers,resolve} from './rules.mjs'
 import {relicMark} from './relic-marks.mjs'
 import {emblem} from './insignia.mjs'
@@ -18,7 +19,7 @@ function getPref(k,v){try{return JSON.parse(localStorage.getItem('lng4-'+k))??v}
 function put(k,v){try{localStorage.setItem('lng4-'+k,JSON.stringify(v))}catch{}}
 function toggle(a,n){if(a.includes(n))a.splice(a.indexOf(n),1);else a.push(n)}
 const facts=e=>'<dl>'+Object.entries(e.facts||{}).filter(([,v])=>v!=null).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
-const fields=['Range','Focus','Collection','Rarity','Availability','Price','Damage','Skill','Calling','Characteristics','Region','Threat','Classification','Clearance']
+const fields=['Type','Family','Slot','Protection','Range','Focus','Collection','Rarity','Availability','Price','Damage','Skill','Calling','Characteristics','Region','Threat','Classification','Clearance']
 function values(e,k){
  if(k==='Region')return e.branch?.region
  if(k==='Calling')return e.group==='Callings'?e.name:e.power?'Medium':e.facts?.Class||e.facts?.Callings
@@ -26,13 +27,10 @@ function values(e,k){
  return e.facts?.[k]
 }
 const callInfo=e=>e.group==='Callings'
-const plates=['Weapons','Ammunition','Armor','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals']
 function visual(e,art){
- if(e.relic)return relicMark(e.key,e.relic.order)
- if(e.facts?.Collection==='Midnight issue')return relicMark(e.key,'midnight')
+ if(e.item||e.group==='Weapons')return relicMark(e.key,e.relic?.order||(e.facts?.Collection===certified?'certified':e.facts?.Collection==='Midnight issue'?'midnight':'field'))
+ if(e.group==='Rituals')return '<span aria-hidden="true" class="catalog-plate" style="background-image:url('+art+'catalog.png);background-position:100% 100%"></span>'
  if(e.zoneKind)return emblem(e.zoneKind==='safe'?'Sanctuary':'Warning')
- const n=plates.indexOf(e.group)
- if(n>=0)return '<span aria-hidden="true" class="catalog-plate" style="background-image:url('+art+'catalog.png);background-position:'+((n%3)*50)+'% '+(Math.floor(n/3)*50)+'%"></span>'
  return e.portrait===undefined?emblem(e.group):'<img src="'+art+'portrait-'+e.portrait+'.png" alt="">'
 }
 const related=e=>index.filter(i=>i!==e&&i.item&&i.skills.some(k=>e.skills?.includes(k)||e.group==='Skills'&&e.key===k)).slice(0,4).map(x=>'<a class="taglet" href="'+url(x)+'">'+esc(x.name)+'</a>').join('')
@@ -46,8 +44,24 @@ function connections(e){
   (abilities.length?'<h4>Talents and gifts</h4><div class="links">'+links(abilities)+'</div>':'')+
   (e.group==='Skills'&&abilities.some(t=>t.power)?'<p>Use Channeling to activate a gift and pay its Focus cost. A normal skill check does not activate it.</p>':'')
 }
-const orders=[['','All weapons'],['holy','Holy Weapons'],['unholy','Unholy Weapons'],['midnight','Midnight issue']]
-const inOrder=(entry,value)=>!value||(value==='midnight'?entry.facts?.Collection==='Midnight issue':entry.relic?.order.toLowerCase()===value)
+const orders={
+ Weapons:[['','All weapons'],['certified',certified],['holy','Holy Weapons'],['unholy','Unholy Weapons'],['midnight','Midnight issue']],
+ Ammunition:[['','All ammunition'],...ammoFamilies.map((name,i)=>[['weapon','tank','artillery','rockets'][i],name])]
+}
+function inOrder(e,value){
+ if(!value)return true
+ if(value==='certified')return e.facts?.Collection===certified
+ if(value==='midnight')return e.facts?.Collection==='Midnight issue'
+ if(e.group==='Ammunition')return e.facts?.Family===orders.Ammunition.find(([k])=>k===value)?.[1]
+ return e.relic?.order.toLowerCase()===value
+}
+function compatible(e){
+ if(!e.item)return ''
+ const packets=gear[e.key]?.supply?.matches
+ const links=packets?packets.map(k=>bookGroups.Weapons.find(row=>row.key===k)):bookGroups.Ammunition.filter(row=>gear[row.key].supply?.matches.includes(e.key))
+ if(!links.length)return ''
+ return '<h4>'+(packets?'Fits these weapons':'Compatible ammunition')+'</h4><div class="links">'+links.map(row=>'<a class="taglet" href="'+url(row)+'">'+esc(row.name)+'</a>').join('')+'</div>'
+}
 function relicDetails(e){
  const r=e.relic
  if(!r)return facts(e)
@@ -58,14 +72,14 @@ function relicDetails(e){
 export function compendium(el,route,{web=false,art='assets/',pick,reports={},editThreat}={}){
  let group=groupsOfBooks.find(g=>g===route[1])||(route[0]==='bestiary'?'Monsters':'Callings')
  let current=bookGroups[group].find(e=>e.key===route[2])
- let order=group==='Weapons'&&orders.some(([key])=>key===route[2])?route[2]:''
+ let order=orders[group]?.some(([key])=>key===route[2])?route[2]:''
  const page=route[0]==='bestiary',choices=page?['Monsters','Creatures','Spirits','Entities','Eldritch gods']:groupsOfBooks
  el.innerHTML=`<div class="ref-heading"><div><span class="kicker">The agency collection</span><h2>${page?'Bestiary':'Compendium'}</h2></div>
  <input type="search" aria-label="Search the compendium" placeholder="Search all entries, skills, cities…"></div>
  <div class="bookshelf"><div class="genres">${choices.map(g=>'<button data-genre="'+g+'">'+emblem(g)+labels(g)+'<small>'+bookGroups[g].length+'</small></button>').join('')}</div>
  <div class="volume"><select class="narrow-genre" aria-label="Category">${choices.map(g=>'<option value="'+g+'">'+labels(g)+' ('+bookGroups[g].length+')</option>').join('')}</select>
  <div class="sect-head"><h3></h3><select aria-label="Skill category"><option value="">All skills</option>${Object.keys(groups).map(g=>'<option>'+g+'</option>').join('')}</select></div>
- <div class="vault-tabs" role="group" aria-label="Weapon collections" hidden>${orders.map(([key,label])=>'<button type="button" data-order="'+key+'">'+label+' <small>'+bookGroups.Weapons.filter(e=>inOrder(e,key)).length+'</small></button>').join('')}</div>
+ <div class="vault-tabs" role="group" hidden></div>
  <div class="links controlbar"><select aria-label="Layout" data-view><option>Cards</option><option>Compact</option><option>List</option></select><select aria-label="Collection" data-set><option>Browse</option><option>Bookmarks</option><option>Recent</option><option>Compare</option></select><select data-by aria-label="Filter by"><option value="">Filter by…</option>${fields.map(k=>'<option>'+k+'</option>').join('')}</select><select data-what hidden aria-label="Filter value"></select></div>
  <div class="lng-refine">
  <label>Look in<select data-scope aria-label="Search scope"><option value="all">All collections</option><option value="here">This collection</option></select></label>
@@ -112,13 +126,13 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  put('recent',[url(e),...getPref('recent',[]).filter(k=>k!==url(e))].slice(0,24))
  const kit=callInfo(e)?career(e.name):null,p=e.power?powers[e.key]:null
  section.innerHTML=`<div class="item-art">${visual(e,art)}</div><span class="kicker">${esc(e.group)}　/　${esc(e.tag)}</span><h2>${esc(e.name)}</h2>
- <p>${esc(e.description)}</p><div class="hint">${e.relic?'<b>At the table</b> · ':''}${esc(e.zoneKind?designations[e.zoneKind].detail:e.detail)}</div>
- ${e.relic?pick?'<div class="links"><button data-pick>Add to an Agent</button></div>':'<p>On an Agent’s sheet, open Inventory → Add from catalog.</p>':''}
+ <p>${esc(e.description)}</p><div class="hint">${e.relic||e.facts?.Collection===certified?'<b>At the table</b> · ':''}${esc(e.zoneKind?designations[e.zoneKind].detail:e.detail)}</div>
+ ${e.item?pick?'<div class="links"><button data-pick>Add to an Agent</button></div>':'<p>On an Agent’s sheet, open Inventory → Add from catalog.</p>':''}
  ${places.length?'<h4>'+(e.zoneKind?'Known locations':'Related zone')+'</h4><div class="links">'+places.map(z=>'<a class="taglet" href="#map/'+z.key+'">'+esc(z.name)+(e.zoneKind?'':' · '+designations[z.kind].label)+' ↗</a>').join('')+'</div>'+(e.zoneKind==='safe'?'<p>'+esc(elba.note)+'</p>':''):''}
  ${e.skills?'<h4>'+(kit?'Suggested starting skills':'Related skills')+'</h4><div class="links">'+e.skills.map(k=>skill(k,kit?.ratings[k])).join('')+'</div>':''}
  ${kit?'<h4>Starter equipment</h4><div class="links">'+e.kit.map(k=>{const item=index.find(x=>x.key===k&&x.item);return '<a class="taglet" href="'+url(item)+'">'+esc(item.name)+'</a>'}).join('')+'</div><p>Optional career training adds 20 points to the first two skills and 10 to the next three, up to 99.</p>':''}
  ${p?'<h4>Channeling · Regular</h4><p>'+esc([p.failure,p.critical,p.backlash].join(' '))+'</p>':''}
- ${relicDetails(e)}
+ ${compatible(e)}${relicDetails(e)}
  ${!sheet(source)&&!kit&&related(e)?'<h4>Related equipment</h4><div class="links">'+related(e)+'</div>':''}
  ${sheet(source)?'':connections(e)}
  ${e.group==='Skills'?'<a href="#rules/8/'+e.key+'">Practice this check →</a>':''}
@@ -128,7 +142,6 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  <div class="links"><button data-star></button><button data-compare></button>${editThreat&&source.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
   <div class="links endlinks">${e.zoneKind?'<a class="primary-link" href="#map/'+e.zoneKind+'">Show on the atlas →</a>':''}${e.branch?'<a class="primary-link" href="#map/'+e.key+'">Locate on Earth →</a>':''}
  ${kit&&web?'<a class="primary-link" href="#create/'+e.name+'">Create '+(e.name==='Enforcer'||e.name==='Investigator'?'an ':'a ')+e.name+' →</a>':''}
- ${e.item&&pick&&!e.relic?'<button data-pick>Add to an Agent</button>':''}
  <a href="#rules/'+(e.chapter??(kit?6:p?16:e.group==='Skills'?7:e.item?12:e.branch?20:e.group==='Conditions'?18:e.group==='Rituals'?17:e.group==='Abilities'?6:21))+'">Read related rules →</a></div>`
  const discovery=get('[data-discovery]')
  if(discovery)discovery.onchange=()=>{clues[source.key]=discovery.value;put('sightings',clues);draw();open(source)}
@@ -141,22 +154,27 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  const collection={Recent:getPref('recent',[]),Bookmarks:starred,Compare:compare}[set.value]
  const tabs=get('.vault-tabs')
  const confined=scope.value==='here'
- tabs.hidden=(!confined&&(!!term||!!what.value))||!!collection||group!=='Weapons'
+ tabs.hidden=(!confined&&(!!term||!!what.value))||!!collection||!orders[group]
+ if(tabs.dataset.group!==group){
+  tabs.dataset.group=group
+  tabs.setAttribute('aria-label',group==='Weapons'?'Weapon collections':'Ammunition families')
+  tabs.innerHTML=(orders[group]||[]).map(([key,label])=>'<button type="button" data-order="'+key+'">'+esc(label)+' <small>'+bookGroups[group].filter(e=>inOrder(e,key)).length+'</small></button>').join('')
+ }
  for(const b of tabs.children)b.setAttribute('aria-pressed',String(order===b.dataset.order))
  const results=(collection?collection.map(path=>index.find(e=>url(e)===path)).filter(Boolean):term||what.value?index:bookGroups[group].filter(e=>inOrder(e,order))).filter(e=>choices.includes(e.group)&&(!confined||e.group===group&&inOrder(e,order)&&(group!=='Skills'||!sub.value||e.category===sub.value))&&(!what.value||String(values(e,by.value)).split(', ').includes(what.value))).map(e=>({source:e,shown:disclosed(e)})).filter(({shown:e})=>term?choices.includes(e.group)&&fold([e.group,e.key,e.name,e.description,e.tag,e.relic?e.relic.order+' Weapons '+(e.relic.cartridge||'').replaceAll('×','x'):'',e.detail,...Object.values(e.facts||{})].join(' ')).includes(term):collection||what.value||group!=='Skills'||!sub.value||e.category===sub.value).map(({source})=>source)
  if(sortBy.value)results.sort((a,b)=>disclosed(a).name.localeCompare(disclosed(b).name)*(sortBy.value==='za'?-1:1))
  else if(term)results.sort((a,b)=>+fold(disclosed(b).name).startsWith(term)- +fold(disclosed(a).name).startsWith(term))
  get('.volume-grid').className='volume-grid '+(set.value==='Compare'?'Compare':view.value)
  which.value=group;sub.hidden=(!confined&&(!!term||!!what.value))||!!collection||group!=='Skills'
- scope.options[1].textContent=order?orders.find(([key])=>key===order)[1]:labels(group)
+ scope.options[1].textContent=order==='certified'?'Certified':order?orders[group].find(([key])=>key===order)[1]:labels(group)
  q.placeholder=confined?'Search '+scope.options[1].textContent+'…':'Search all entries, skills, cities…'
  el.querySelectorAll('[data-genre]').forEach(b=>b.setAttribute('aria-pressed',String((!term||confined)&&b.dataset.genre===group)))
- get('h3').textContent=(collection?set.value:(term||what.value)&&!confined?'Search results':order?orders.find(([k])=>k===order)[1]:labels(group))+' · '+results.length
+ get('h3').textContent=(collection?set.value:(term||what.value)&&!confined?'Search results':order==='certified'?'Certified weapons':order?orders[group].find(([k])=>k===order)[1]:labels(group))+' · '+results.length
  const status=get('.collection-status')
  status.innerHTML=set.value==='Field notes'?'<p>Discover subjects as you play. Your marks stay on this device. Campaign reports take priority. Browse shows the published reference.</p>':compare.length?'<button data-compare-now>Compare entries · '+compare.length+'</button>':''
  if(set.value==='Compare'&&results.length){status.innerHTML='<button data-browse>← Browse catalogue</button>';get('.volume-grid').innerHTML=comparison(results);return}
  const limit=group==='Weapons'&&!term&&!what.value&&!collection?results.length:size
- get('.volume-grid').innerHTML=(group==='Branches'&&!term&&!collection&&!what.value?'<a href="#map" class="map-link">'+emblem('Branches')+' Explore the world map →</a>':'')+results.slice(0,limit).map(source=>{const e=disclosed(source);return `<button class="folio" data-entry="${index.indexOf(source)}"><div class="cover-art">${visual(e,art)}</div><div><span class="kicker">${esc(e.relic?e.tag:term||what.value?e.group:e.tag)}</span><strong>${esc(e.name)}</strong><span class="blurb">${esc(e.description)}</span>${e.relic?'<span class="rarity" data-level="'+e.relic.order+'">'+esc(e.relic.rites?'Reusable · Six rites':(e.relic.damage||Object.values(e.relic.forms)[0].damage)+' · '+e.facts.Skill)+'</span>':e.facts?.Rarity?'<span class="rarity" data-level="'+esc(e.facts.Rarity)+'">'+esc(e.facts.Rarity)+' · '+esc(e.facts.Price)+'</span>':''}${page?'<span class="rarity">'+esc(stage(source))+'</span>':''}</div><i>↗</i></button>`}).join('')+(results.length>limit?'<button data-more>Show more · '+(results.length-limit)+' remaining</button>':'')+(!results.length?'<p>No entries here. Open an entry to bookmark or compare it, or clear your search.</p>':'')
+ get('.volume-grid').innerHTML=(group==='Branches'&&!term&&!collection&&!what.value?'<a href="#map" class="map-link">'+emblem('Branches')+' Explore the world map →</a>':'')+results.slice(0,limit).map(source=>{const e=disclosed(source);return `<button class="folio" data-entry="${index.indexOf(source)}"><div class="cover-art">${visual(e,art)}</div><div><span class="kicker">${esc(e.relic?e.tag:term||what.value?e.group:e.tag)}</span><strong>${esc(e.name)}</strong><span class="blurb">${esc(e.description)}</span>${e.relic?'<span class="rarity" data-level="'+e.relic.order+'">'+esc(e.relic.rites?'Reusable · Six rites':(e.relic.damage||Object.values(e.relic.forms)[0].damage)+' · '+e.facts.Skill)+'</span>':e.facts?.Rarity?'<span class="rarity" data-level="'+esc(e.facts.Rarity)+'">'+(e.facts.Rarity==='Certified'?esc(certified):esc(e.facts.Rarity)+' · '+esc(e.facts.Price))+'</span>':''}${page?'<span class="rarity">'+esc(stage(source))+'</span>':''}</div><i>↗</i></button>`}).join('')+(results.length>limit?'<button data-more>Show more · '+(results.length-limit)+' remaining</button>':'')+(!results.length?'<p>No entries here. Open an entry to bookmark or compare it, or clear your search.</p>':'')
  }
  function genre(g,filter=''){group=g;order=filter;if(order)scope.value='here';size=24;by.value='';filters();if(set.value!=='Field notes')set.value='Browse';q.value='';sub.value='';remember();draw()}
  q.oninput=sub.onchange=()=>{size=24;draw()}
@@ -171,7 +189,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  if('browse' in d){set.value='Browse';genre(group)}
  if('drop' in d){toggle(compare,url(index[d.drop]));put('compare',compare);if(!compare.length)set.value='Browse';draw()}
  if(d.genre)genre(d.genre)
- if('order' in d)genre('Weapons',d.order)
+ if('order' in d)genre(group,d.order)
  if(d.entry!==undefined)open(index[d.entry])
  if('more' in d){size+=36;draw()}
  if('pick' in d&&pick){dialog.close();pick(current.key)}

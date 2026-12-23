@@ -1,9 +1,24 @@
 import {catalog} from './ledger.mjs'
-import {gear,talentFor} from './library.mjs'
+import {gear,talentFor,keyFor,reserveTransfer} from './library.mjs'
 import {effect} from './operations.mjs'
 import {attack,invokeTestament} from './combat.mjs'
 import {ID,skills,powers,gifted,powerStatus,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
-const busy=new Set()
+const busy=new Set(),transfers=new Set()
+async function supply(a,packet){
+ if(transfers.has(a.uuid))return
+ transfers.add(a.uuid)
+ try{
+  if(!packet.system.quantity)return warn('No packets remaining.')
+  const matches=Array.from(a.items).filter(w=>reserveTransfer(packet,w))
+  if(!matches.length)return warn('Add a compatible weapon to Inventory first. For a signature weapon, edit spare rounds and packet quantity manually.')
+  const data=await input('Assign one packet','<p>'+esc(packet.name)+' · '+esc(packet.system.desc)+'</p><label>Weapon in Inventory<select name="weapon">'+options(matches.map(w=>[w.id,w.name+' · '+w.system.reserve+' spare']),matches[0].id)+'</select></label>','Add to reserve')
+  if(!data?.weapon||!a.isOwner)return
+  const current=a.items.get(packet.id),weapon=a.items.get(data.weapon)
+  const delta=reserveTransfer(current,weapon)
+  if(!delta)return warn('Check the packet and reserve again.')
+  await a.updateEmbeddedDocuments('Item',[{_id:packet.id,'system.quantity':delta.quantity},{_id:weapon.id,'system.reserve':delta.reserve}])
+ }finally{transfers.delete(a.uuid)}
+}
 export class LngPercentile extends foundry.dice.Roll{
  get outcomes(){return faces(this.dice[0].results.map(r=>r.result))}
  _evaluateTotal(){const list=this.outcomes;return list.length?(this.options.penalty?Math.max(...list):Math.min(...list)):0}
@@ -43,7 +58,7 @@ export async function roll(a,key,params={}){
  if(power.healing&&!damageOK(power.healing))return warn('Invalid healing dice.')
  if(power.sanityCost>s.sanity.value)return warn('Insufficient Sanity.')
  }
- const [name,rating]=statsFor(a)[key],title=talent?.name||power?.name||name
+ const [name,rating]=statsFor(a)[key],title=talent?.name||power?.name||item?.name||name
  if(damage&&!damageOK(damage))return warn('Use a damage formula such as 1d6+2.')
  if(cost>s.focus.value)return warn('Not enough Focus for this power.')
  const target=Array.from(game.user.targets||[])[0]
@@ -82,6 +97,7 @@ export async function roll(a,key,params={}){
  ${target?'<p>Target · '+esc(target.name)+'</p>':''}${cost?'<p>−'+cost+' Focus</p>':''}
  ${power?'<p>'+esc([!r.success?power.failure:'',r.n===100?power.backlash:r.n===1&&r.success?power.critical:'',power.sanityCost?'Sanity cost '+power.sanityCost:''].filter(Boolean).join(' · '))+'</p>':''}
  ${talent?'<p>'+esc(r.success?talent.description:'The opportunity is spent.')+'</p>':''}
+ ${item?.type==='gear'&&r.success?'<p>'+esc(item.system.desc)+'</p>':''}
  ${power&&r.success?'<p>'+esc(power.desc)+'</p>':''}
  ${r.success&&damage?'<p>Damage follows. Resolve defenses before applying it.</p>':''}</div>`
  await roll.toMessage({speaker,content:card,flags:{[ID]:{check:{...r,key,values,...(talent?{talent:talent.key}:{})}}}},{messageMode:mode})
@@ -109,7 +125,19 @@ export async function useItem(a,id){
  if(!item||!a.isOwner)return
  if(item.system.relic==='testament')return invokeTestament(a,id)
  if(item.type==='gear'){
+ const entry=gear[keyFor(item)]
+ if(entry?.supply)return supply(a,item)
+ if(entry?.category==='Armor')return warn('Equip armor in Inventory to apply its Protection.')
  if(item.system.quantity<1)return warn('No uses remaining.')
+ const reusable=entry?.category==='Artifacts'||entry?.category==='Weapons'
+ if((reusable||entry?.category==='Throwables'||entry?.category==='Explosives')&&catalog[item.system.skill]){
+  const note=reusable?'Keep this item. Track any use limit with your GM.':'Spend one use on a completed check, even on failure.'
+  if(!await dialogs().confirm({window:{title:item.name},content:'<p>'+esc(item.system.desc)+'</p><p>'+note+'</p>',rejectClose:false}))return
+  if(!a.items.get(id)?.system.quantity)return warn('No uses remaining.')
+  const result=await roll(a,item.system.skill,{item:id})
+  if(result&&!reusable)await item.update({'system.quantity':Math.max(0,item.system.quantity-1)})
+  return result
+ }
  if(await dialogs().confirm({window:{title:item.name},content:'<p>'+esc(item.system.desc)+'</p><p>Spend one use?</p>',rejectClose:false}))await item.update({'system.quantity':item.system.quantity-1})
  }else return roll(a,item.system.skill,{item:id,attack:item.type==='weapon'})
 }

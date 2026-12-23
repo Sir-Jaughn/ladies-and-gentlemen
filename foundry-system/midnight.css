@@ -61,3 +61,30 @@
  .dossier .lng-strip :is(a,button){padding:7px;min-height:38px}
 }
 @media print{.lng-strip,.lng-transfer,.lng-guide nav,.lng-pack-filter{display:none!important}.reader .lng-guide{display:block}.reader .lng-guide article,.reader .lng-guide article *{color:#161616!important;background:white;box-shadow:none}}
+
+/* The armory, shared between the standalone volumes and the portal. */
+.reader .vault-tabs button[data-order=certified]{border-color:#d5ae62}
+.reader .vault-tabs button[data-order=certified]::before{content:"✦"}
+.reader svg.relic-mark:is(.field,.certified),.inventory-plate svg.relic-mark{color:#ffda91;background:radial-gradient(ellipse,#204438,#112d26 64%,#0a1d19)}
+.reader svg.relic-mark.certified{box-shadow:inset 0 0 0 1px #dbb76c}
+.reader .rarity[data-level="Certified"]{color:#ffda91;letter-spacing:.07em}
+.reader .folio:has(.relic-mark)>div:nth-child(2){min-width:0;overflow-wrap:anywhere}
+.reader .Cards .folio:has(.relic-mark)>div:nth-child(2){display:flex;flex:1;flex-direction:column;width:100%}
+.reader .Cards .folio:has(.relic-mark) .blurb{margin-bottom:14px}
+.reader .Cards .folio:has(.relic-mark) .rarity{margin-top:auto}
+.reader .Compact .cover-art:has(.relic-mark){display:none}
+.dossier .inventory-plate{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:14px 0}
+.dossier .inventory-plate>span{width:min(230px,100%)}
+.dossier .inventory-plate svg.relic-mark{display:block;width:100%;border:1px solid #b99d63}
+.inventory-plate .relic-glyph{fill:#0b211d}
+.dossier .inventory-plate svg.unholy{color:#ffc089;background:#361c17}
+.dossier .inventory-plate p{margin:4px 0}
+.dossier .packet-options{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:550px){
+ .reader .vault-tabs:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reader .vault-tabs:not([hidden]) button{min-width:0;line-height:1.2;white-space:normal}
+ .reader .vault-tabs:has([data-order=certified]) button:first-child{grid-column:span 1}
+ .reader .vault-tabs [data-order=certified]{grid-column:1/-1;grid-row:1}
+ .reader .vault-tabs button[data-order=certified]::before{display:none}
+ .dossier .lng-pack-filter select{min-width:0;max-width:100%}
+}

@@ -1,5 +1,12 @@
 # Version history
 
+## 0.11.0 · The branch armory · Website and Foundry system · 23 December 2026
+
+- Added twelve Ladies & Gentlemen Certified weapons, tomes and gadgets, three crew weapons, eight armor pieces, sixteen ammunition entries, eight throwables, five explosives and eight artifacts.
+- Illustrated every equipment entry. The inventory recognizes earlier items by name and remembers new catalog selections after renaming.
+- Linked packets and weapons. Assign packets to compatible inventory reserves in either editor, then reload separately. Signature weapons and special effects remain under manual control.
+- Grouped the kit menus and added filters for weapon, tank, artillery and rocket ammunition. Reusable gear stays in the pack. The GM oversees activation limits and story effects.
+
 ## Website · Account roles · 23 December 2026
 
 - Kept new registrations at Player and restricted the portal to one administrator. The administrator can assign Player, GM or Suspended to other members.

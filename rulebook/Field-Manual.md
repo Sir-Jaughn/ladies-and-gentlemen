@@ -1,6 +1,6 @@
 # Ladies & Gentlemen
 
-Field manual · 0.8.0
+Field manual · 0.11.0
 
 ## 0. Start Here · Your first ten minutes
 
@@ -136,13 +136,17 @@ House · For variable movement use 35 ft if DEX exceeds SIZ, otherwise 25 if STR
 
 ## 12. Equipment and Inventory
 
-In Compendium → Weapons, choose Holy or Unholy to inspect a relic. Open its entry to add it to an Agent. The GM decides which relics appear in a case.
+Ladies & Gentlemen Certified · Choose Weapons, then Certified. Agree on the primary or alternate use with the GM before rolling. Use Check for tomes and gadgets. Track limits and alternate effects by hand.
+
+Field kit · Equip one armor piece per slot. Check reusable artifacts without spending them. Use Attack for damaging throws and Use for other throwables and explosives. Resolve crew weapons only in GM-approved scenes.
+
+Choose Holy or Unholy to inspect a relic. The GM decides which relics appear in a case.
 
 In Foundry, use Change form in Inventory before the attack. A failed control save stops the attempt. A Sanity check or the Constitution roll after firing Retribution accompanies the attack. The GM chooses the consequence of a failure.
 
 The Harkon Vanquisher and Horned One’s Bane require a new offering or kill for each reload. Resolve it with the GM. The Regulators keep separate ammunition counts. The Son draws one round from each pistol and must be separated before reloading. Invoking Testament leaves the book in your inventory.
 
-Give each weapon its own ammunition. Gear tracks uses. Confirm Use to spend one. Carry a light, a means of recording evidence and one personal object before entering a scene. Record borrowed items and bulky equipment in inventory notes.
+Ammunition · Open a packet to see matching weapons. In Inventory choose To reserve in Foundry or edit a packet on the website. Spend one packet per transfer, then reload. Track signature weapon transfers and special effects by hand.
 
 House · Above twice STR in pounds, take one penalty die on physical checks. Dropping a heavy bag frees both hands. A dry flashbulb camera can document a manifestation with Photography. A spent bulb must be replaced.
 

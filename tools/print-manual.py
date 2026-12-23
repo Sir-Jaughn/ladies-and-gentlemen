@@ -14,9 +14,11 @@ out=base/'foundry-system'/'Field-Manual.pdf'
 data=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {reading,tables} from './foundry-system/book.mjs'
 import {lessons} from './foundry-system/guide.mjs'
-import {midnightArms} from './foundry-system/library.mjs'
+import {certified} from './foundry-system/armory.mjs'
+import {engravings} from './foundry-system/engravings.mjs'
+import {gear,midnightArms} from './foundry-system/library.mjs'
 import {catalog} from './foundry-system/ledger.mjs'
-console.log(JSON.stringify({reading,tables,lessons,arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
+console.log(JSON.stringify({reading,tables,lessons,issued:Object.entries(gear).filter(([,g])=>g.facts.Collection===certified).map(([k,g])=>[engravings[k],g.name,g.facts.Skill,g.facts.Damage||'Check',g.brief]),arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
 """],cwd=base))
 reading,lessons,tables=data['reading'],data['lessons'],data['tables']
 version=json.loads((out.parent/'system.json').read_text())['version']
@@ -146,7 +148,7 @@ first=3+len(groups)
 for i,l in enumerate(lessons):
     entry(346,677-i*24,207,l[1],first+next(j for j,g in enumerate(gsets) if i in g))
 label('REFERENCE',346,447,'caps',11,wine)
-for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue']):
+for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue','Certified armory']):
     entry(346,420-i*24,207,t,first+len(gsets)+i)
 dial(448,199,79)
 c.showPage()
@@ -176,6 +178,33 @@ grid([['Weapon','Skill','Damage','Range','Load']]+[r[:5] for r in data['arms']],
 label('NOTES FOR THE TABLE',42,356,'caps',11,wine)
 for i,row in enumerate(data['arms']):
     label(row[0]+'   /   '+row[5],42,331-i*22,'text',11.3,ink,width=510)
+c.showPage()
+start('Ladies & Gentlemen Certified','QUARTERMASTER')
+heading('Ladies & Gentlemen Certified')
+label('GM approval required. See the weapon entry for alternate uses and limits.',43,709,'italic',13,wine)
+for j,(path,name,skill,damage,brief) in enumerate(data['issued']):
+    x,y=42+261*(j%2),687-102*(j//2)
+    rect(x,y-41,79,41,green)
+    c.saveState()
+    c.translate(x+39.5,y-20.5)
+    c.scale(.092,-.092)
+    c.setFillColor(HexColor('#ffdb92'))
+    shape=c.beginPath()
+    for loop in path.strip('Z').split('Z'):
+        coords=iter(map(int,loop[1:].split()))
+        shape.moveTo(next(coords),next(coords))
+        for px,py in zip(coords,coords):
+            shape.lineTo(px,py)
+        shape.close()
+    c.drawPath(shape,stroke=0,fill=1,fillMode=0)
+    c.restoreState()
+    label(name,x+89,y-16,'title',14,green,width=159)
+    label(skill+'   /   '+damage,x+89,y-33,'caps',10.5,wine,width=159)
+    desc=Paragraph(escape(brief),ParagraphStyle('brief',fontName='text',fontSize=10.7,leading=12.9,textColor=HexColor(ink)))
+    _,height=desc.wrap(245,100)
+    assert height<40,(name,height)
+    desc.drawOn(c,x,y-48-height)
+    line(x,y-93,x+248,y-93,'#c7b895',.55)
 c.showPage()
 c.save()
 print(out.name, 'pages',c.getPageNumber()-1)

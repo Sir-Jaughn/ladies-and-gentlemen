@@ -1,3 +1,4 @@
+import {issue,certified} from './armory.mjs'
 import {relics,relicItem} from './relics.mjs'
 import {designations,zonesOf,elba} from './zones.mjs'
 import {catalog,thresholds,conditions} from './ledger.mjs'
@@ -83,10 +84,6 @@ const firearms=[
 ]
 export const gear=Object.fromEntries(firearms.map(([k,name,skill,damage,range,capacity,reserve,desc])=>[k,{name,type:'weapon',category:'Weapons',system:{skill,damage,range:range||30,reach:5,capacity:capacity||1,ammo:capacity,reserve,equipped:true,attacks:capacity===1?1:2,desc}}]))
 for(const [category,rows] of Object.entries({
- Ammunition:[
- ['round','Revolver cartridges','firearms','Add six to the matching reserve and cross off one packet.',2],
- ['shell','Box of shells','shotgun','A packet adds four shotgun rounds to the reserve.',2],
- ['silver','Witness rounds','occult','Fictional. Mark a manifested spirit for one scene on a hit. No extra damage.',2]],
  Consumables:[['rations','Travel biscuits','survive','Feed one traveler for one leg of a rail journey.',4],['coffee','Coffee flask','endurance','Stay awake for one extra watch. Mark fatigue afterward.',2]],
  Artifacts:[['mirror','Mirror of rain','echo','A fictional silver plate. Spend 1 Focus to see the last rainfall here for a minute.',1],['bell','Mercy bell','ritual','Fictional relic. After a safe night, a ritual restores 1 Focus to a listener once per case.',1]],
  Tools:[
@@ -151,10 +148,29 @@ for(const [key,g] of Object.entries(gear)){
  }
 }
 for(const [key,r] of Object.entries(relics))gear[key]=relicItem(key,catalog[r.skill].name)
+issue(gear,catalog)
+const knownNames=new Map(Object.entries(gear).map(([k,g])=>[g.name,k]))
+export function keyFor(item){
+ const key=item?.system?.catalogKey||knownNames.get(item?.name)
+ return typeof key==='string'&&Object.hasOwn(gear,key)&&gear[key].type===item?.type?key:null
+}
+export const shelfFor=g=>g.facts.Collection===certified?certified:g.facts.Order?g.facts.Order+' Weapons':g.category
+export const equipmentShelves=Object.entries(gear).reduce((groups,[key,g])=>{
+ if(key!=='unarmed')(groups[shelfFor(g)]??=[]).push(key)
+ return groups
+},{})
+// A packet can only go to a matching ordinary weapon. Keep the two edits together.
+export function reserveTransfer(packet,weapon){
+ const data=gear[keyFor(packet)]?.supply
+ if(!data||!data.matches.includes(keyFor(weapon))||weapon.system.relic)return null
+ const qty=packet.system.quantity,spare=weapon.system.reserve
+ if(!Number.isInteger(qty)||qty<=0||!Number.isInteger(spare)||spare<0||spare+data.rounds>9999)return null
+ return {quantity:qty-1,reserve:spare+data.rounds,added:data.rounds}
+}
 export function itemFor(k){
  const g=Object.hasOwn(gear,k)?gear[k]:null
  if(!g||k==='unarmed')return null
- return {name:g.name,type:g.type,img:'',system:{...g.system}}
+ return {name:g.name,type:g.type,img:'',system:{...g.system,catalogKey:k}}
 }
 export function career(calling){
  const [,,,skills,kit]=paths[calling]
@@ -178,7 +194,7 @@ export const threats=[
  ['Entities','angel','Cruxi Fix','An angel who intends to release the Saint.','A feather rests on the inside of a sealed case.','Ask whose hand placed it there and which vow is still unbroken.','ritual'],
  ['Entities','mr','Mr...','A smiling man has watched the agency across generations. He waits.','One extra face appears in the oldest group photographs.','Compare the original negatives. His position changes when a new Agent joins.','photo']
 ]
-export const groupsOfBooks=['Callings','Skills','Abilities','Weapons','Ammunition','Armor','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals','Conditions','Monsters','Creatures','Spirits','Entities','Eldritch gods','Organizations','Branches','Locations','Lore']
+export const groupsOfBooks=['Callings','Skills','Abilities','Weapons','Ammunition','Throwables','Explosives','Armor','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals','Conditions','Monsters','Creatures','Spirits','Entities','Eldritch gods','Organizations','Branches','Locations','Lore']
 export const index=[]
 function add(group,key,name,tag,description,detail,options={}){index.push({group,key,name,tag,description,detail,...options})}
 for(const [name,[tag,description,detail,skills,kit,portrait]] of Object.entries(paths)){
@@ -193,6 +209,14 @@ for(const [key,{name,category,system:s}] of Object.entries(gear)){
  if(s.relic){
   const r=relics[key]
   add(category,key,name,r.order+' · '+r.kind,r.lore,r.rule,{relic:r,skills:[s.skill],item:true,facts:gear[key].facts,chapter:12})
+  continue
+ }
+ const entry=gear[key]
+ if(entry.brief){
+  const f=entry.facts
+  const tag=entry.supply?f.Family+' · '+f['Per packet']:s.damage?s.damage+' · '+(s.ammo?s.range+' ft':s.reach+' ft reach'):
+   s.protection?f.Slot+' · '+s.protection+' Protection':f.Type+' · '+(f.Uses?f.Uses+' uses':f.Skill)
+  add(category,key,name,tag,entry.brief,entry.rule,{facts:f,skills:[s.skill],item:true,chapter:12})
   continue
  }
  const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.protection?s.protection+' Protection':s.quantity>1?s.quantity+' uses':'Field kit'

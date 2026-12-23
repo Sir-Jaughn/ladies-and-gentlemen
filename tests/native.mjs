@@ -117,7 +117,7 @@ if(process.argv[4]){
  assert.equal(round.items.length,c.items.length)
  for(const item of c.items){
   const other=round.items.find(i=>i.name===item.name)
-  for(const k of ['damage','ammo','relicMode','partnerAmmo','reserve'])if(item.system[k]!=null)assert.equal(other.system[k],item.system[k])
+  for(const k of ['damage','ammo','relicMode','partnerAmmo','reserve','catalogKey','quantity','protection'])if(item.system[k]!=null)assert.equal(other.system[k],item.system[k])
  }
  if(process.argv[5])writeFileSync(process.argv[5],JSON.stringify(round))
  console.log('Exported dossier passed native actor, token, inventory and return-file checks.')
@@ -509,5 +509,36 @@ assert.equal(state('testament').quantity,1)
 assert.equal(rollFaces.length,0)
 console.log('Ten relics passed on Foundry models, including saves, alternate forms, paired ammunition, rearming, rollback and rites.')
 
-
-
+// Catalog data must survive the actual v14 Item schema, including after a rename.
+const {gear,keyFor}=await systemImport('library.mjs')
+const armory={}
+for(const key of Object.keys(gear).filter(key=>key!=='unarmed')){
+ const {name,type,system}=itemFor(key)
+ const doc=new Item({_id:id(),name,type,system},{strict:true})
+ assert.equal(doc.system.catalogKey,key)
+ assert.equal(keyFor({name:'Alias',type,system:doc.system}),key)
+ const item={id:doc.id,name,type,system:doc.system,async update(data){for(const [k,v] of Object.entries(data))foundry.utils.setProperty(this,k,v)}}
+ armory[key]=item
+ custodian.items.push(item)
+}
+custodian.updateEmbeddedDocuments=async (type,changes)=>{
+ assert.equal(type,'Item')
+ assert.equal(changes.length,2)
+ for(const {_id,...data} of changes)await custodian.items.get(_id).update(data)
+}
+input=null
+await usePackItem(custodian,armory.bastion.id)
+assert.equal(armory.bastion.system.quantity,1)
+input={weapon:armory.valiant.id}
+await usePackItem(custodian,armory.bastion.id)
+assert.equal(armory.bastion.system.quantity,0)
+assert.equal(armory.valiant.system.reserve,1)
+assert.equal(armory.valiant.system.ammo,1)
+input={diff:1,mod:0}
+for(const [key,remaining] of [['lunarbook',1],['gramophone',1],['secondhand',1],['breach',0],['hush',1]]){
+ rollFaces.push(4)
+ await usePackItem(custodian,armory[key].id)
+ assert.equal(rollFaces.length,0,key)
+ assert.equal(armory[key].system.quantity,remaining,key)
+}
+console.log('Armory passed on v14 Item models, including transfer, cancel, reusable checks and consumables.')

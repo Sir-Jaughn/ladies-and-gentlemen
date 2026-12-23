@@ -111,8 +111,29 @@ function exercise(){
    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(note,'Keep the brass key.')
    note.dispatchEvent(new Event('input',{bubbles:true}))
    await wait(()=>note.value==='Keep the brass key.','journal update')
+   button('Inventory').click()
+   const choose=()=>all('.dossier select').find(s=>s.querySelector('option[value="pistolbox"]'))
+   await wait(()=>choose(),'catalog equipment')
+   for(const key of ['polestar','tux','pistolbox']){
+    const select=choose(),count=all('.inventory-plate').length
+    select.value=key
+    select.dispatchEvent(new Event('change',{bubbles:true}))
+    await wait(()=>all('.inventory-plate').length===count+1,'inventory plate '+key)
+   }
+   const send=()=>q('.packet-options button')
+   await wait(()=>send(),'transfer ammunition')
+   const ask=window.confirm
+   window.confirm=()=>false
+   send().closest('details').open=true
+   send().click()
+   check(send()?.textContent.includes('14 + 7'),'cancel packet')
+   fits('Ammunition transfer')
+   window.confirm=()=>true
+   send().click()
+   window.confirm=ask
+   await wait(()=>q('.packet-options')?.textContent.includes('No packets left'),'spend exactly one packet')
    button('View sheet').click()
-   await wait(()=>q('.dossier.view-mode'),'view journal')
+   await wait(()=>q('.dossier.view-mode'),'view inventory')
    button('Save sheet').click()
    await wait(()=>!button('Save sheet')&&read('lng-v3-local')?.length===1,'save guest copy')
    check(!read('lng-draft-guest'),'draft cleared on save')
@@ -120,6 +141,8 @@ function exercise(){
    await wait(()=>capture.son,'exported document')
    const sheet=await (await original(capture.son)).json()
    check(sheet.format==='lng-agent'&&sheet.schema===1&&sheet.system.calling==='Medium'&&sheet.system.bio.branch==='PH','Foundry JSON contract')
+   const received=k=>sheet.items.find(i=>i.system.catalogKey===k)?.system
+   check(received('polestar')?.reserve===21&&received('polestar').ammo===7&&received('pistolbox')?.quantity===0&&received('tux')?.protection===1,'Export new equipment and packet transfer')
    check(sheet.system.trained.channel&&sheet.system.bio.advancement==='Keep the brass key.','Export review fields')
    q('.file-more summary').click()
    button('Service card').click()
@@ -190,7 +213,7 @@ function exercise(){
    const updated=await (await original(capture.son)).json()
    const pistols=updated.items.at(-1).system
    check(pistols.relicMode==='mother'&&pistols.partnerAmmo===7&&pistols.ammo===7,'Export loaded Regulators')
-   await route('compendium/Weapons','.catalog-plate')
+   await route('compendium/Weapons','.volume-grid .relic-mark.field')
    for(let i=0;i<2;i++){
     all('.volume-grid .folio')[i].click()
     q('[data-compare]').click()
@@ -218,6 +241,19 @@ function exercise(){
    fits('Midnight collection')
    q('[data-reset]').click()
    check(all('.volume-grid .folio').length>30,'Reset weapon filters')
+   q('[data-order=certified]').click()
+   check(all('.volume-grid .relic-mark.certified').length===12,'Certified weapons and gadgets')
+   fits('Certified cards')
+   q('.volume-grid .folio').click()
+   check(q('.page-leaf a[href="#compendium/Ammunition/pistolbox"]'),'Ammunition linked to pistol')
+   q('.page-leaf a[href="#compendium/Ammunition/pistolbox"]').click()
+   await wait(()=>q('.page-leaf[open] a[href="#compendium/Weapons/polestar"]'),'Matching weapons')
+   q('.page-leaf .shut').click()
+   for(const [key,count] of [['weapon',10],['tank',3],['artillery',3],['rockets',3]]){
+    q('[data-order='+key+']').click()
+    check(all('.volume-grid .relic-mark').length===count,'Ammunition family '+key)
+    fits('Ammunition '+key)
+   }
    await route('bestiary','[data-set] option[value="Field notes"]')
    q('[data-set]').value='Field notes'
    q('[data-set]').dispatchEvent(new Event('change',{bubbles:true}))

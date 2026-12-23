@@ -3,13 +3,44 @@ import {Training} from './Training.jsx'
 import React,{useState,useEffect} from 'react'
 import {character,defaults,fmt,catalog,identity,history,groups,traits,start,thresholds,derive,measures,trackNames} from '../../foundry-system/ledger.mjs'
 import {ROOT,roles,powers,statsFor,gifted,powerStatus} from '../../foundry-system/rules.mjs'
-import {calls,paths,gear,itemFor,professions,trainingPlan,talentFor,recommendations} from '../../foundry-system/library.mjs'
+import {relicMark} from '../../foundry-system/relic-marks.mjs'
+import {certified} from '../../foundry-system/armory.mjs'
+import {calls,paths,gear,itemFor,keyFor,equipmentShelves,shelfFor,reserveTransfer,professions,trainingPlan,talentFor,recommendations} from '../../foundry-system/library.mjs'
 import {byCode,profile} from '../../foundry-system/branches.mjs'
 import {id,artwork,image} from '../services/database.js'
 import {draftFor,draftKey,steps} from '../services/desk.mjs'
 import {Branch} from './Branch.jsx'
 import {formOf,loaded,relicOf,relicRule} from '../../foundry-system/relics.mjs'
 import {PracticeDialog} from './Practice.jsx'
+function EquipmentOptions({exclude=[]}){
+ return Object.entries(equipmentShelves).map(([shelf,keys])=>{
+  const options=keys.filter(key=>!exclude.includes(key))
+  return options.length?<optgroup key={shelf} label={shelf}>{options.map(key=><option key={key} value={key}>{gear[key].name}</option>)}</optgroup>:null
+ })
+}
+function InventoryPlate({item,items,editing,changed}){
+ const key=keyFor(item),entry=gear[key]
+ if(!entry)return null
+ const mark=entry.facts.Order||(shelfFor(entry)===certified?'certified':'field')
+ const compatible=entry.supply?items.filter(w=>reserveTransfer(item,w)):[]
+ function send(w){
+  const delta=reserveTransfer(item,w)
+  if(!delta||!editing||!confirm('Spend one packet to add '+delta.added+' to the reserve of '+w.name+'?'))return
+  item.system.quantity=delta.quantity
+  w.system.reserve=delta.reserve
+  changed()
+ }
+ return <div className="inventory-plate">
+  {(!item.img||item.img.startsWith('icons/svg/'))&&<span dangerouslySetInnerHTML={{__html:relicMark(key,mark)}}/>}
+  <div><small>{shelfFor(entry)}</small>
+   <p>{[entry.facts.Type,entry.facts.Family,entry.facts.Skill,item.system.protection?item.system.protection+' Protection':null].filter(Boolean).join(' · ')}</p>
+   <a target="_blank" rel="noopener" href={'#compendium/'+encodeURIComponent(entry.category)+'/'+key}>View entry ↗</a>
+  </div>
+  {editing&&entry.supply&&<div className="packet-options">
+   {!item.system.quantity?'No packets left.':compatible.length?compatible.map(w=><button type="button" key={items.indexOf(w)} onClick={()=>send(w)}>{w.name} · Reserve {w.system.reserve} + {entry.supply.rounds}</button>):'Add a matching weapon to Inventory first. Adjust signature weapon reserves manually.'}
+  </div>}
+ </div>
+}
 const portrait=n=>paths[n][5]
 const art=(index,k='portrait')=>ROOT+'assets/'+k+'-'+index+'.png'
 const fields={background:'Personal history',motivation:'Motivation',fears:'Fears',people:'Relationships',experience:'Encounter with the Veil'}
@@ -111,7 +142,7 @@ export function Builder({manager,user,run,open}){
  {i===2&&<><p>Keep the standard scores or trade up to 15 points, one for one. Transferred {spent}/15 · Balance {0-net} (must be 0)</p><div className="fields">{Object.entries(traits).map(([k,v])=><label key={k}>{v} · base {start[k]}<input type="number" value={scores[k]} onChange={e=>patch({scores:{...scores,[k]:+e.target.value}})}/></label>)}</div><button onClick={()=>patch({scores:{...start}})}>Restore defaults</button><p>{Object.entries(measures).map(([k,v])=>v+' '+derived[k]).join(' · ')}</p><label><input type="checkbox" checked={!!d.apply} onChange={e=>patch({apply:e.target.checked})}/> Use projected HP and Focus with GM approval</label></>}
  {i===3&&(agent?<Training {...{plan,train,job,patch}} pin={d.pin!==false}/>:<p>Use the Skills tab to edit this subject’s ratings.</p>)}
  {i===3&&<details className="intake-fold"><summary>Class talent and abilities</summary><Gifts s={s} type={d.type}/>{!agent&&!gifted(c)&&<p>Assign custom talents in the completed dossier.</p>}</details>}
- {i===4&&<><p>Signature weapon · {s.weapon}. Additional items require GM approval.</p>{kit.map(k=><div key={k} className="line"><button onClick={()=>patch({kit:kit.filter(v=>v!==k)})}>Remove {gear[k].name}</button><p>{gear[k].system.desc}</p></div>)}<label>Add to kit<select value="" onChange={e=>patch({kit:[...kit,e.target.value]})}><option value="" disabled>Choose equipment</option>{Object.entries(gear).filter(([k])=>!kit.includes(k)&&k!=='unarmed').map(([k,g])=><option key={k} value={k}>{g.name} · {relicOf(g.system)?.order||g.category}</option>)}</select></label></>}
+ {i===4&&<><p>Signature weapon · {s.weapon}. Additional items require GM approval.</p>{kit.map(k=><div key={k} className="line"><button onClick={()=>patch({kit:kit.filter(v=>v!==k)})}>Remove {gear[k].name}</button><p>{gear[k].system.desc}</p></div>)}<label>Add to kit<select value="" onChange={e=>patch({kit:[...kit,e.target.value]})}><option value="" disabled>Choose equipment</option><EquipmentOptions exclude={kit}/></select></label></>}
  {i===4&&<details className="intake-fold"><summary>Personal history &amp; relationships</summary><div className="fields">{Object.entries(fields).map(([k,n])=><label key={k}>{n}<textarea rows="3" value={d.bio[k]||''} onChange={e=>bio(k,e.target.value)}/></label>)}</div></details>}
  {i===5&&<><Summary c={c}/><p>Review your entries above. Open the dossier to save, print or export for Foundry.</p></>}
  </div><Preview c={c} train={train}/></div>
@@ -151,7 +182,11 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  const [editing,setEdit]=useState(false),[card,showCard]=useState(false)
  const [practice,train]=useState(null)
  const [pack,find]=useState(''),[kind,setKind]=useState('')
- const matchItem=i=>(!kind||kind===i.type||kind==='favorite'&&i.system.favorite)&&[i.name,i.system.skill,i.system.desc].join(' ').toLowerCase().includes(pack.trim().toLowerCase())
+ const matchItem=i=>{
+  const entry=gear[keyFor(i)],shelf=entry?shelfFor(entry):''
+  return (!kind||kind===i.type||kind===shelf||kind==='weapon'&&entry?.category==='Weapons'||kind==='favorite'&&i.system.favorite)
+   &&[i.name,i.system.skill,i.system.desc,shelf,entry?.facts.Family].join(' ').toLowerCase().includes(pack.trim().toLowerCase())
+ }
  const [tab,T]=useState(row.addedIndex==null?'Overview':'Inventory'),[search,Q]=useState(''),[cat,C]=useState('All')
  const c=row.sheet,s=c.system
  const changed=()=>update({...row,sheet:{...c}})
@@ -216,11 +251,12 @@ export function Sheet({row,dirty,update,save,backup,restore,user,run,campaigns,d
  {thresholds(v).slice(1).map((t,j)=><span key={j}>{t}%</span>)}
  {['favorites','trained'].map((g,j)=><button key={g} className="skill-toggle" aria-label={(j?'Mark ':'Favorite ')+n} title={j?'Mark for advancement':'Pin to favorites'} aria-pressed={!!s[g][k]} onClick={()=>edit(s[g],k,!s[g][k])}>{j?'✓':'★'}</button>)}</div>)}
  <p>Pin a skill for quick access. Mark it for review after a case.</p></>}
-  {tab==='Inventory'&&<><details><summary>Signature weapon</summary><div className="fields">{field(s,'weapon','Name')}{field(s,'attack','Skill',Object.keys(catalog))}{Object.entries(equipment.weapon).filter(([k])=>!['equipped','skill'].includes(k)).map(([k,v])=>field(s,k,k,v))}</div></details>{editing&&<><label>Add from the compendium<select value="" onChange={e=>{find('');setKind('');c.items.push(itemFor(e.target.value));changed()}}><option disabled value="">Choose equipment</option>{Object.entries(gear).filter(([k])=>k!=='unarmed').map(([k,g])=><option key={k} value={k}>{g.name}{g.system.relic?' · '+relicOf(g.system).order:''}</option>)}</select></label><div className="bar">{['gear','weapon','power'].map(type=><button key={type} onClick={()=>{find('');setKind('');c.items.push({name:'New '+type,type,img:'',system:{...equipment[type]}});changed()}}>Add {type}</button>)}</div></>}{!c.items.length&&<p>Your pack is empty. Choose Edit sheet to add equipment.</p>}{c.items.length>0&&<div className="lng-pack-filter"><input type="search" value={pack} aria-label="Search inventory" placeholder="Search your inventory" onChange={e=>find(e.target.value)}/><select aria-label="Filter inventory" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All items</option><option value="weapon">Weapons</option><option value="gear">Gear</option><option value="power">Powers</option><option value="favorite">Favorites</option></select><button type="button" onClick={()=>{find('');setKind('')}}>Clear</button></div>}
+  {tab==='Inventory'&&<><details><summary>Signature weapon</summary><div className="fields">{field(s,'weapon','Name')}{field(s,'attack','Skill',Object.keys(catalog))}{Object.entries(equipment.weapon).filter(([k])=>!['equipped','skill'].includes(k)).map(([k,v])=>field(s,k,k,v))}</div></details>{editing&&<><label>Add from the compendium<select value="" onChange={e=>{find('');setKind('');c.items.push(itemFor(e.target.value));changed()}}><option disabled value="">Choose equipment</option><EquipmentOptions/></select></label><div className="bar">{['gear','weapon','power'].map(type=><button key={type} onClick={()=>{find('');setKind('');c.items.push({name:'New '+type,type,img:'',system:{...equipment[type]}});changed()}}>Add {type}</button>)}</div></>}{!c.items.length&&<p>Your pack is empty. Choose Edit sheet to add equipment.</p>}{c.items.length>0&&<div className="lng-pack-filter"><input type="search" value={pack} aria-label="Search inventory" placeholder="Search your inventory" onChange={e=>find(e.target.value)}/><select aria-label="Filter inventory" value={kind} onChange={e=>setKind(e.target.value)}><option value="">All items</option><option value="weapon">Weapons</option><option value="gear">Gear</option><option value="power">Powers</option><option value="favorite">Favorites</option>{Object.keys(equipmentShelves).filter(g=>g!=='Weapons').map(g=><option key={g} value={g}>{g}</option>)}</select><button type="button" onClick={()=>{find('');setKind('')}}>Clear</button></div>}
  {c.items.length>0&&!c.items.some(matchItem)&&<p role="status">No matching items. Clear the filter to see your full pack.</p>}
- {c.items.map(({type,system:d},i)=>matchItem(c.items[i])&&<details key={i} open={row.addedIndex===i||undefined}><summary title={d.desc}>{c.items[i].name} · {relicOf(d)?relicOf(d).order+' Weapon':type}</summary>
+ {c.items.map(({type,system:d},i)=>matchItem(c.items[i])&&<details key={i} open={row.addedIndex===i||undefined}><summary title={d.desc}>{c.items[i].name} · {gear[keyFor(c.items[i])]?shelfFor(gear[keyFor(c.items[i])]):type}</summary>
+ <InventoryPlate item={c.items[i]} items={c.items} editing={editing} changed={changed}/>
  {relicOf(d)&&<RelicNotes {...{c,d,train}}/>}
- {editing?<><div className="fields">{field(c.items[i],'name','Name')}{field(c.items[i],'img','Item image path')}{Object.entries(equipment[type]).filter(([k])=>!(d.relic==='regulators'&&k==='capacity')).map(([k,v])=>field(d,k,d.relic==='regulators'&&k==='ammo'?'Mother · loaded':k,k==='skill'?Object.keys(catalog):k==='difficulty'?[1,2,5]:v,d.relic==='regulators'&&k==='ammo'?7:999))}
+ {editing?<><div className="fields">{field(c.items[i],'name','Name')}{field(c.items[i],'img','Item image path')}{Object.entries(equipment[type]).filter(([k])=>!(d.relic==='regulators'&&k==='capacity')).map(([k,v])=>field(d,k,d.relic==='regulators'&&k==='ammo'?'Mother · loaded':k,k==='skill'?Object.keys(catalog):k==='difficulty'?[1,2,5]:v,d.relic==='regulators'&&k==='ammo'?7:k==='reserve'?9999:999))}
  {d.relic==='regulators'&&field(d,'partnerAmmo','Father · loaded',7,7)}
  {(type==='weapon'?['damageType','special','category']:type==='power'?['distance','duration','target','failure','critical','backlash']:[]).map(k=>field(d,k,k))}{field(d,'weight','Weight (lb)',0,9999)}{field(d,'favorite','Favorite',false)}{field(d,'desc','Description',null)}</div><div className="bar"><button onClick={()=>{if(confirm('Remove item?')){c.items.splice(i,1);changed()}}}>Remove</button></div></>:<div className="inventory-copy"><p>{relicOf(d)&&d.desc===gear[d.relic].system.desc?relicOf(d).lore:d.desc||'No description recorded.'}</p><p>{[d.quantity!=null?'Quantity '+d.quantity:null,d.damage,type==='weapon'&&catalog[d.skill]?.category==='Melee'?d.reach+' ft reach':d.range?d.range+' ft':null,d.capacity&&catalog[d.skill]?.category==='Ranged'?loaded(d)+'/'+d.capacity+' loaded':null,type==='power'&&d.cost?d.cost+' Focus':null,d.equipped?'Equipped':null,d.weight?d.weight+' lb':null].filter(Boolean).join(' · ')}</p></div>}</details>)}{field(s,'pack','Inventory notes',null)}</>}
  {tab==='Abilities'&&<><Gifts s={s} type={c.type}/>{c.items.filter(i=>i.type==='power').map((v,j)=><p key={j}>{v.name} · {v.system.desc}</p>)}<p>Use Foundry to activate abilities at the table.</p></>}

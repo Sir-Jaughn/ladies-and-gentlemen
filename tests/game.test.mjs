@@ -150,6 +150,52 @@ test('Relic saves use inclusive thresholds, the chosen form and the correct trig
   assert.deepEqual(keys('testament',{calling,int:20,edu:20}),['con'])
  }
 })
+
+import {certified,ammoFamilies} from '../foundry-system/armory.mjs'
+import {equipmentShelves,keyFor,reserveTransfer} from '../foundry-system/library.mjs'
+import {relicMark} from '../foundry-system/relic-marks.mjs'
+test('each catalog item has its own plate and one inventory shelf',()=>{
+ const marks=new Set(),shelves=Object.values(equipmentShelves).flat()
+ for(const [key,g] of Object.entries(gear)){
+  const plate=relicMark(key)
+  assert.match(plate,/class="relic-glyph"/,key)
+  assert(!marks.has(plate),key)
+  marks.add(plate)
+  if(key==='unarmed')continue
+  assert.equal(shelves.filter(k=>k===key).length,1)
+  assert.equal(keyFor({type:g.type,name:g.name}),key)
+  assert.equal(keyFor({...itemFor(key),name:'Secret designation'}),key)
+ }
+ assert.equal(relicMark('__proto__'),'')
+ assert.equal(keyFor({name:'Polestar No. 7',type:'gear'}),null)
+ assert.equal(equipmentShelves[certified].length,12)
+ assert.equal(bookGroups.Weapons.filter(e=>e.facts.Collection===certified).length,12)
+ assert(bookGroups.Armor.length>=10&&bookGroups.Artifacts.length>=10)
+ assert(bookGroups.Explosives.length>=5&&bookGroups.Throwables.length>=8)
+ const vest=itemFor('cuirass')
+ assert.equal(derive(defaults(),[vest]).armor,0)
+ vest.system.equipped=true
+ assert.equal(derive(defaults(),[vest]).armor,3)
+})
+test('a packet adds reserve only to matching inventory weapons and never to a relic',()=>{
+ assert.deepEqual(new Set(bookGroups.Ammunition.map(e=>e.facts.Family)),new Set(ammoFamilies))
+ for(const e of bookGroups.Ammunition){
+  const packet=itemFor(e.key),data=gear[e.key].supply
+  for(const w of bookGroups.Weapons.filter(w=>w.item)){
+   const weapon=itemFor(w.key),delta=reserveTransfer(packet,weapon)
+   if(!data.matches.includes(w.key)){assert.equal(delta,null);continue}
+   assert.equal(delta.reserve,weapon.system.reserve+data.rounds)
+   assert.equal(delta.quantity,packet.system.quantity-1)
+   assert(w.facts.Ammunition.includes(e.name))
+   assert(!weapon.system.relic)
+   weapon.system.reserve=9999
+   assert.equal(reserveTransfer(packet,weapon),null)
+  }
+  packet.system.quantity=0
+  assert.equal(reserveTransfer(packet,itemFor(data.matches[0])),null)
+ }
+ assert.equal(reserveTransfer(undefined,undefined),null)
+})
 test('Combined pistols preserve both magazines through JSON and reject invalid counts or forms',()=>{
  const i=itemFor('regulators'),s=i.system
  s.ammo=5
