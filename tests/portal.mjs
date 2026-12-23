@@ -821,7 +821,7 @@ async function run(width){
    response.writeHead(200,{'Content-Type':'text/javascript'})
    return response.end(readFileSync(new URL('./table-browser.mjs',import.meta.url)))
   }
-  const modulePath=/^\/systems\/ladies-and-gentlemen\/((?:assets\/|maps\/)?[\w.-]+\.(?:mjs|css|svg|json|png|woff2))$/.exec(path)
+  const modulePath=/^\/systems\/ladies-and-gentlemen\/((?:assets\/|maps\/|vendor\/)?[\w.-]+\.(?:mjs|css|svg|json|png|woff2))$/.exec(path)
   if(modulePath&&existsSync(join(system,modulePath[1]))){
    response.writeHead(200,{'Content-Type':types[extname(path)]})
    return response.end(readFileSync(join(system,modulePath[1])))

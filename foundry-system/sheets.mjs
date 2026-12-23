@@ -1,3 +1,4 @@
+import {bindDossier,binderMarkup,fileHeading,pager} from './binder.mjs'
 import {readNotes,inks,strokePath} from './notebook.mjs'
 import {loadsFor,loadName,pools,defenses,poolName,gearPool,tierName} from './defense.mjs'
 import {relicMark} from './relic-marks.mjs'
@@ -43,9 +44,9 @@ function filedNotes(s){
 }
 function bio(a){
  const s=a.system,[org,job,,,feature]=meta[a.type],d=derive(s,a.items)
- return '<h3 class="lg-rule">Attributes</h3><div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99,n)+'</div>').join('')+'</div>'+
- '<div class="lng-stat">'+Object.entries(measures).map(([k,n])=>'<div>'+n+'<strong>'+d[k]+'</strong></div>').join('')+'</div>'+
- '<h3 class="lg-rule">'+(a.type==='agent'?'Service record':'Identification')+'</h3><div class="lng-two">'+(a.type==='agent'?'<label>Branch<select data-office>'+options([['',s.group||'Choose a branch'],...branches.map(x=>[x.code,x.country+' · '+x.city])],s.bio.branch)+'</select></label>'+field('bio.department',s.bio.department,'Department')+field('bio.specialty',s.bio.specialty,'Specialty'):'')+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
+ return fileHeading(a)+'<h3 class="lg-rule">'+(a.type==='agent'?'Personal details':'Identification')+'</h3><div class="lng-two">'+(a.type==='agent'?'<label>Branch<select data-office>'+options([['',s.group||'Choose a branch'],...branches.map(x=>[x.code,x.country+' · '+x.city])],s.bio.branch)+'</select></label>'+field('bio.department',s.bio.department,'Department')+field('bio.specialty',s.bio.specialty,'Specialty'):'')+field('group',s.group,org)+field('occupation',s.occupation,job)+field('feature',s.feature,feature)+field('condition',s.condition,'Condition')+Object.entries(identity).map(([k,n])=>field('bio.'+k,s.bio?.[k],n)).join('')+'</div>'+
+ '<h3 class="lg-rule">Characteristics</h3><div class="lng-attrs">'+Object.entries(traits).map(([k,n])=>'<div title="'+n+' · '+thresholds(s[k]).join(' / ')+'">'+b('check',k.toUpperCase(),'dice-d20',k)+num(k,s[k],1,99,n)+'</div>').join('')+'</div>'+
+ '<h3 class="lg-rule">Calculated values</h3>'+'<div class="lng-stat">'+Object.entries(measures).map(([k,n])=>'<div>'+n+'<strong>'+d[k]+'</strong></div>').join('')+'</div>'+
  '<div class="lng-row lng-file-tools">'+b('book','Rulebook','book')+b('library','Compendium','book-open')+(a.type==='agent'?b('kit','Starter package','suitcase'):'')+b('bridge','Cloud transfer','cloud')+(game.user.isGM?b('stats','GM overrides','sliders')+b('adopt','Apply derived limits'):'')+'</div>'
 }
 function skillsTab(a){
@@ -133,30 +134,39 @@ function serviceLog(a){
  '<div class="lng-two">'+prose(a.system,{advancement:'Experience and skill changes',talentLog:'Talents earned'})+'</div>'
 }
 export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2){
- static DEFAULT_OPTIONS=setup
+ static DEFAULT_OPTIONS={...setup,position:{width:960,height:810}}
  static PARTS=parts
  page='bio'
  editing=false
+ file={open:false,focus:{tab:'bio'}}
+ async _onClose(options){
+  this.binding?.destroy()
+  this.binding=null
+  this.file={open:false,focus:{tab:'bio'}}
+  this.page='bio'
+  this.editing=false
+  await super._onClose(options)
+ }
  async _prepareContext(opts){
  const ctx=await super._prepareContext(opts),a=this.actor,s=a.system,guard=defenses(s,a.items)
- const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Notes',()=>filedNotes(s)+area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
+ const tabs={bio:['Overview',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Notes',()=>filedNotes(s)+area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
- ctx.body=`<section class="lng-frame ${a.type}" data-mode="${this.editing?'edit':'play'}"><div class="lng-id">${this.editing?portrait(a):'<img class="lng-photo" src="'+esc(a.img)+'" alt="'+esc(a.name)+'">'} 
+ ctx.body=`<section class="lng-frame lng-bound ${a.type}" data-mode="${this.editing?'edit':'play'}"><div class="lng-id">${this.editing?portrait(a):'<img class="lng-photo" src="'+esc(a.img)+'" alt="'+esc(a.name)+'">'}
  <div class="lng-profile"><small>Ladies &amp; Gentlemen &nbsp; ◆ &nbsp; ${roles[a.type]}</small>${title(a)}
  <div class="lng-post">${call}${s.group?'<span title="'+esc(s.group)+'">'+esc(s.group)+'</span>':''}${s.condition?b('conditions',s.condition,'heart-pulse'):''}</div></div>
  <div class="lng-credentials"><div class="lng-luck"><i class="lg-clock" aria-hidden="true"></i><span>Luck <strong>${s.luck}</strong></span></div>
- <div>${this.isEditable&&a.isOwner?b('mode',this.editing?'Done':'Edit',this.editing?'check':'pen','','lng-mode'):''}${b('tab','Token settings','image','token','icon-only')}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
+ <div>${this.isEditable&&a.isOwner?b('mode',this.editing?'Done':'Edit sheet',this.editing?'check':'pen','','lng-mode'):''}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
  <div class="lng-attrs">${track(a,'health','Hit points')}${track(a,'sanity',a.type==='entity'?'Stability':'Sanity')}${track(a,'focus','Focus')}</div>
  <div class="lg-guard-line"><b>Armor Rating ${guard.armor.tier}</b><span>Armor ${guard.armor.left} / ${guard.armor.max}</span><span>Shield ${guard.shield.left} / ${guard.shield.max}</span></div>
- <div class="lng-tabs">${Object.entries(tabs).filter(([k])=>k!=='token').map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
- <div class="lng-scroll" data-section="${this.page}"><div class="lng-strip">
+ <div class="lng-tabs">${Object.entries(tabs).map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
+ <div class="lng-strip">${pager}
  <span>${this.editing?'Editing':'Play view'}</span>
- ${this.page==='bio'&&a.isOwner&&!a.isToken?b('export','Export JSON','download')+b('import','Import JSON','upload'):''}
- ${this.page==='bio'&&a.isToken?'<small>Open the world Actor to transfer a dossier.</small>':''}
+ ${a.isOwner&&!a.isToken?b('export','Export JSON','download')+b('import','Import JSON','upload'):''}
+ ${a.isToken?'<small>Open the world Actor to transfer a dossier.</small>':''}
  ${game.modules?.get?.('lng-salon')?.api?b('salon','Effects','wand-magic-sparkles'):''}
- ${b('guide',({bio:'Play guide',skills:'Skill checks',inventory:'Combat guide',powers:'Spell guide',journal:'Leveling',token:'Token effects'})[this.page],'book-open',({bio:'roleplay',skills:'checks',inventory:'combat',powers:'spells',journal:'leveling',token:'salon'})[this.page])}</div>
- ${tabs[this.page][1](a)}</div></section>`
+ ${b('guide','Play guide','book-open','roleplay')}</div>
+ ${binderMarkup(a,tabs)}</section>`
  return ctx
  }
  async _processSubmitData(e,form,data,opts){
@@ -168,6 +178,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  return super._processSubmitData(e,form,data,opts)
  }
  async _onRender(ctx,opts){
+ this.binding?.destroy()
  await super._onRender(ctx,opts)
  const el=this.element.querySelector('.lng-sheet')
  if(!this.editing){
@@ -180,7 +191,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
    el.querySelectorAll('[data-lng="'+cmd+'"]').forEach(t=>t.hidden=true)
   }
  }
- el.querySelectorAll('[data-lng=tab]').forEach(t=>t.disabled=false)
+ el.querySelectorAll('[data-lng=tab],[data-binding],[data-folio],[data-edge],[data-find],[data-group],[data-pack],[data-sort],[data-lng=guide]').forEach(t=>t.disabled=false)
  el.querySelectorAll('[data-prop]').forEach(t=>t.onchange=e=>{e.stopPropagation();safe(()=>prop(this.actor,t))})
  const q=el.querySelector('[data-find]'),g=el.querySelector('[data-group]')
  if(q){
@@ -199,7 +210,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  const finder=el.querySelector('[data-pack]'),order=el.querySelector('[data-sort]')
  if(finder){
  finder.value=this.findKit||'';order.value=this.kitSort||''
- const rows=Array.from(el.querySelectorAll('[data-cargo]'))
+ const rows=Array.from(el.querySelectorAll('[data-chapter=inventory] [data-cargo]'))
  const filter=()=>{this.findKit=finder.value;this.kitSort=order.value
  for(const row of rows)row.hidden=!(row.textContent+' '+row.dataset.shelf).toLowerCase().includes(finder.value.toLowerCase())||!!order.value&&order.value!==row.dataset.type&&order.value!==row.dataset.shelf&&row.dataset[order.value]!=='true'}
  finder.oninput=order.onchange=filter;filter()
@@ -212,11 +223,16 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  this.dragged=null;if(idx<0||idx===end)return
  list.splice(end,0,...list.splice(idx,1));safe(()=>this.actor.updateEmbeddedDocuments('Item',list.map((_id,i)=>({_id,sort:(i+1)*10000}))))}
  }}
+ if(this.file.focus.tab!==this.page)this.file={open:true,focus:{tab:this.page}}
+ if(this.editing)this.file.open=true
+ const turning=await import('./binder-turn.mjs')
+ if(!el.isConnected)return
+ this.binding=bindDossier(el,this.file,tab=>this.page=tab,turning)
  el.onclick=e=>{const key=e.target.closest('[data-lng]')?.dataset;if(key)safe(()=>this.doAction(key.lng,key.arg))}
  }
  async doAction(cmd,k){
  const a=this.actor
- if(cmd==='tab'){this.page=k;return this.render()}
+ if(cmd==='tab')return this.binding.go(k)
  if(cmd==='guide')return window.open(ROOT+'rulebook.html#rules/guide/'+encodeURIComponent(k),'_blank','noopener')
  if(cmd==='salon')return game.modules?.get?.('lng-salon')?.api?.run('effects')
  if(cmd==='open')return a.items.get(k).sheet.render({force:true})
