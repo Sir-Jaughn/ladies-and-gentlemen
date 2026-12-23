@@ -9,9 +9,9 @@ import {roles} from '../../foundry-system/rules.mjs'
 import {image} from '../services/database.js'
 import {artFile,pages} from '../pages/Library.jsx'
 
-const primary=['home','dashboard','characters','rules','compendium','map','journal']
+const primary=['home','dashboard','characters','rules','compendium','map']
 const sections=[
-  ['Agent desk',['dashboard','characters','create','notebook','journal']],
+  ['Agent desk',['dashboard','characters','create','notebook']],
   ['Field library',['rules','compendium','map','archive']],
   ['Cases',['case','evidence','gm','admin']],
   ['At the table',['downloads','bulletin','news']]

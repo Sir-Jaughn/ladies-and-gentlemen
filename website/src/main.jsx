@@ -29,7 +29,6 @@ import '../styles/gilt.css'
 import '../styles/binder.css'
 import '../styles/chart.css'
 import {Notebook} from '../components/Notebook.jsx'
-import {Journal} from '../components/Journal.jsx'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -38,8 +37,7 @@ const initial={roster:[],records:[],campaigns:[],role:'guest',people:[],logs:[],
 function App(){
  const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
  const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
- const closingFile=useRef(false),journalDirty=useRef(false)
- const leaveJournal=()=>!journalDirty.current||confirm('Leave without saving your journal changes?')
+ const closingFile=useRef(false)
  const closeFile=()=>{closingFile.current=true;location.hash='characters'}
  const [finding,Find]=useState(false)
  useEffect(()=>{
@@ -84,13 +82,12 @@ function App(){
  },[uid,ready])
  useEffect(()=>{
  const move=event=>{
- if(page==='journal'&&route()!=='journal'&&!leaveJournal()){location.hash='journal';return}
  if(page==='sheet'&&dirty&&!closingFile.current&&route()!=='sheet'&&!confirm('Leave without saving your changes?')){location.hash='sheet';return}
  if(route()!=='sheet'){closingFile.current=false;F(null);V([]);G(false)}
  const turning=page===route()&&['map','create','sheet'].includes(page)||page==='rules'&&route()==='rules'&&![event.oldURL,event.newURL].some(url=>url.includes('#rules/guide'))
  P(route());H(false);N('');if(!turning)window.scrollTo(0,0)
  }
- const warn=e=>{if(dirty||journalDirty.current){e.preventDefault();e.returnValue=''}}
+ const warn=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
  window.addEventListener('hashchange',move);window.addEventListener('beforeunload',warn)
  return ()=>{window.removeEventListener('hashchange',move);window.removeEventListener('beforeunload',warn)}
  },[page,dirty])
@@ -152,13 +149,12 @@ function App(){
  {roster.filter(x=>x.owner===uid).map(x=><div className="bar" key={x.id}><button onClick={()=>{if(confirm('Send the entire saved sheet for '+x.sheet.name+' including notes and artwork to '+peer+'?')){window.opener.postMessage({cmd:'pull',nonce,sheet:character(x.sheet)},peer);Peer('');N('Return to your table to review the import.')}}}>Send {x.sheet.name} to Foundry</button></div>)}</>}</section>
  const desk=<>{link}<Register {...{roster,uid,run,open,refresh,exportFile}}/></>
  const auth=<Account {...{user,roster,open,recover,run,notify:N,role,refresh}}/>
- const campaignPicker=campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{if(!leaveJournal())return;const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>
+ const campaignPicker=campaigns.length>0&&<select aria-label="Campaign" value={cid||''} onChange={e=>{const campaign=e.target.value;S(campaign);run(()=>request(db.from('preferences').update({settings:{...data.settings,campaign}}).eq('id',uid)))}}>{campaigns.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select>
  const portal=()=>{
  if(page==='login'||recover)return auth
  if(role==='suspended')return <p>Account access is suspended.</p>
  if(page==='dashboard')return <>{link}<FieldDesk key={uid||'guest'} {...{roster,open,user,run,exportFile}}/>{record('announcement')}{record('settings')}</>
  if(page==='characters')return desk
- if(page==='journal')return <Journal key={(uid||'guest')+'/'+cid} changed={journalDirty} {...{uid,cid,records,refresh,roster,open,run}}/>
  if(page==='notebook')return <Notebook key={uid||'guest'} {...{uid,roster,open,run}}/>
  if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>

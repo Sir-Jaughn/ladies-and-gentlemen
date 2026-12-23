@@ -7,10 +7,10 @@ export const lessons=[
    ['Keep everyone comfortable','Before play, agree on horror themes to leave out or handle off screen. Pause if anyone asks. A player can change a scene without explaining why.']
  ],'Skills'],
  ['checks','Skill checks','Read the percentile dice',8,[
-   ['Set the stakes','Roll when success is uncertain and failure matters. Ask the GM which skill applies and how hard the task is. A rating of 65 gives targets of 65, 32 and 13. Round down.'],
-   ['Compare once','Roll 1d100. At or below the target succeeds. At 65 a 27 earns a Hard success, but fails an Extreme check. A successful 01 is critical. A 100 is a fumble.'],
+   ['Set the stakes','Agree on the goal and the cost of failure. Roll only if the outcome is uncertain and the cost matters. Use the full rating for Regular, half for Hard and one fifth for Extreme. Round down. At 65 the targets are 65, 32 and 13.'],
+   ['Compare once','Roll 1d100. At or below the target succeeds. Check the required target first. A 27 against 65 earns a Hard success on a Regular or Hard task and fails an Extreme task. A successful 01 is critical. A 100 is a fumble.'],
    ['Read extra dice','For a bonus or penalty, keep the same units die and roll the extra tens. Choose the lowest total for a bonus or the highest for a penalty. Double zero counts as 100.'],
-   ['After failure','Ask the GM whether a riskier approach justifies one push. Name its consequence first. Never push an attack, reaction, power, Sanity roll or fumble.']
+   ['After failure','If the table allows a push, describe a riskier approach and agree on the cost of a second failure. Try once. Never combine a push with Luck or push a fumble, attack, reaction, power or Sanity roll.']
  ],'Skills'],
  ['talents','Skills & abilities','Use your calling',6,[
    ['Build a specialty','Choose a calling. Apply +20, +20, +10, +10 and +10 to five distinct skills. The recommended set is a starting point. A star in training identifies a recommended choice.'],
@@ -27,18 +27,18 @@ export const lessons=[
    ['Choose a legal target','Mediums and Entities use Abilities. Check range, Focus, duration and cooldown. Casting a standard gift spends the listed Focus on the attempt. Rolling Channeling on its own spends nothing.'],
    ['Resolve the spell','A Medium with 4 Focus attempts Veil Ward. Spend 2 and test Channeling. Success reduces the next hit by 3 before the next turn. A normal failure leaves 2 Focus and no ward.'],
    ['Check the aftermath','With the house rules, a successful critical refunds 1 Focus and a fumble costs 1 Sanity. The GM confirms movement, resistance and healing. Use the effect palette for the visual cue.'],
-   ['Stage a ritual','For a longer rite, agree on the required evidence, who leads, the cost and what goes wrong. Describe the inscription and the offering before rolling. Record any lasting debt in Journal.']
+   ['Stage a ritual','For a longer rite, agree on the required evidence, who leads, the cost and what goes wrong. Describe the inscription and the offering before rolling. Record any lasting debt in Notes.']
  ],'Abilities'],
  ['leveling','Leveling','Debrief a case',19,[
    ['Agree on advancement','This house rule improves skills individually. No universal XP total is required. Mark a skill once after its first meaningful success during the case.'],
    ['Roll for each mark','At the debrief, roll 1d100. A result strictly above the current rating earns 1d6 improvement, up to 99. Clear the mark either way. Confirm changes with the GM and edit the skill on the sheet.'],
    ['Attribute training','Optional with GM approval. Record one credit for a completed debrief and one for meeting the objective. With four credits and a week of training, raise a single characteristic by 5, up to 90. Recalculate limits without refilling resources. Chapter 19 lists the full costs.'],
-   ['Record what changed','Research 55 with a roll of 72 and an improvement die of 4 becomes 59. A roll of 55 leaves it unchanged. Write a lesson in Journal and export the updated dossier.']
+   ['Record what changed','Research 55 with a roll of 72 and an improvement die of 4 becomes 59. A roll of 55 leaves it unchanged. Write a lesson in Notes and export the updated dossier.']
  ],'Skills'],
  ['transfer','Character transfer','Move a dossier both ways',23,[
    ['Website to Foundry','Save your sheet in My Dossiers, then use Export JSON. Open an owned world Actor of the same type in Foundry and choose Import JSON on Dossier. Review the change before applying it. Export the old Actor first if you need a backup.'],
    ['Foundry to website','On the world Actor, use Export JSON from the LnG sheet. Open My Dossiers on the website and choose Import JSON. Review the matched record or make a copy, then save. Use the LnG export command for both directions.'],
-   ['Check the transfer','Compare current and maximum tracks, skills, the journal, ammunition and item forms. Actor notes travel in the file. Keep it private. Local Foundry artwork paths require access to those same files. Transfers are manual snapshots.']
+   ['Check the transfer','Compare current and maximum tracks, skills, notes, ammunition and item forms. Actor notes travel in the file. Keep it private. Local Foundry artwork paths require access to those same files. Transfers are manual snapshots.']
  ],'Equipment'],
  ['salon','Midnight Salon','Run the optional module',23,[
    ['Open the doors','The GM installs the Midnight Salon under Add-on Modules and enables it in the world. Use Shift + G or ♠ Salon. In Macros & rules, install the folders once. Players can drag their shortcuts to a hotbar.'],

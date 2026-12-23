@@ -1,7 +1,8 @@
 import {ledgerBook,leaveBook} from './folio.mjs'
 import {guide} from './guide.mjs'
 import {designations,zonesOf,zones,elba} from './zones.mjs'
-import {catalog,groups} from './ledger.mjs'
+import {catalog,groups,thresholds} from './ledger.mjs'
+import {skillScenes} from './skill-scenes.mjs'
 import {branches,fold} from './branches.mjs'
 import {certified,ammoFamilies} from './armory.mjs'
 import {groupsOfBooks,bookGroups,index,career,gear} from './library.mjs'
@@ -131,7 +132,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  ${compatible(e)}${relicDetails(e)}
  ${!sheet(source)&&!kit&&related(e)?'<h4>Related equipment</h4><div class="links">'+related(e)+'</div>':''}
  ${sheet(source)?'':connections(e)}
- ${e.group==='Skills'?'<a href="#rules/8/'+e.key+'">Practice this check →</a>':''}
+ ${e.group==='Skills'?'<a class="primary-link" href="#rules/8/'+e.key+'">Practice this check →</a>':''}
  ${source.facts?.Threat&&reports[source.key]?'<p class="hint">'+esc(stage(source))+' · '+esc(reports[source.key].note)+'</p>':''}
  ${page&&source.facts?.Threat&&!reports[source.key]?'<div class="links"><label>Discovery on this device <select data-discovery>'+['Undiscovered','Partially discovered','Fully researched'].map(k=>'<option '+(stage(source)===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label></div>':''}
  ${e.power?'<p>Supernatural · Medium or Entity. Spend Focus on the attempt. Improve Channeling during advancement.</p>':''}
@@ -171,7 +172,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  status.innerHTML=set.value==='Field notes'?'<p>Discover subjects as you play. Your marks stay on this device. Campaign reports take priority. Browse shows the published reference.</p>':compare.length?'<button data-compare-now>Compare entries · '+compare.length+'</button>':''
  if(set.value==='Compare'&&results.length){status.innerHTML='<button data-browse>← Browse catalogue</button>';get('.volume-grid').innerHTML=comparison(results);return}
  const limit=group==='Weapons'&&!term&&!what.value&&!collection?results.length:size
- get('.volume-grid').innerHTML=(group==='Branches'&&!term&&!collection&&!what.value?'<a href="#map" class="map-link">'+emblem('Branches')+' Explore the world map →</a>':'')+results.slice(0,limit).map(source=>{const e=disclosed(source);return `<button class="folio" data-entry="${index.indexOf(source)}"><div class="cover-art">${visual(e,art)}</div><div><span class="kicker">${esc(e.relic?e.tag:term||what.value?e.group:e.tag)}</span><strong>${esc(e.name)}</strong><span class="blurb">${esc(e.description)}</span>${e.relic?'<span class="rarity" data-level="'+e.relic.order+'">'+esc(e.relic.rites?'Reusable · Six rites':(e.relic.damage||Object.values(e.relic.forms)[0].damage)+' · '+e.facts.Skill)+'</span>':e.facts?.Rarity?'<span class="rarity" data-level="'+esc(e.facts.Rarity)+'">'+(e.facts.Rarity==='Certified'?esc(certified):esc(e.facts.Rarity)+' · '+esc(e.facts.Price))+'</span>':''}${page?'<span class="rarity">'+esc(stage(source))+'</span>':''}</div><i>↗</i></button>`}).join('')+(results.length>limit?'<button data-more>Show more · '+(results.length-limit)+' remaining</button>':'')+(!results.length?'<p>No entries here. Open an entry to bookmark or compare it, or clear your search.</p>':'')
+ get('.volume-grid').innerHTML=(group==='Branches'&&!term&&!collection&&!what.value?'<a href="#map" class="map-link">'+emblem('Branches')+' Explore the world map →</a>':'')+results.slice(0,limit).map(source=>{const e=disclosed(source);return `<button class="folio" data-entry="${index.indexOf(source)}"><div class="cover-art">${visual(e,art)}</div><div><span class="kicker">${esc(e.relic?e.tag:term||what.value?e.group:e.tag)}</span><strong>${esc(e.name)}</strong><span class="blurb">${esc(e.description)}</span>${e.group==='Skills'?'<span class="skill-bands">'+thresholds(catalog[e.key].base).map((rating,i)=>'<span>'+['Regular','Hard','Extreme'][i]+' <b>'+rating+'</b></span>').join('')+'</span>':''}${e.relic?'<span class="rarity" data-level="'+e.relic.order+'">'+esc(e.relic.rites?'Reusable · Six rites':(e.relic.damage||Object.values(e.relic.forms)[0].damage)+' · '+e.facts.Skill)+'</span>':e.facts?.Rarity?'<span class="rarity" data-level="'+esc(e.facts.Rarity)+'">'+(e.facts.Rarity==='Certified'?esc(certified):esc(e.facts.Rarity)+' · '+esc(e.facts.Price))+'</span>':''}${page?'<span class="rarity">'+esc(stage(source))+'</span>':''}</div><i>↗</i></button>`}).join('')+(results.length>limit?'<button data-more>Show more · '+(results.length-limit)+' remaining</button>':'')+(!results.length?'<p>No entries here. Open an entry to bookmark or compare it, or clear your search.</p>':'')
  }
  function genre(g,filter=''){group=g;order=filter;if(order)scope.value='here';size=24;by.value='';filters();if(set.value!=='Field notes')set.value='Browse';q.value='';sub.value='';remember();draw()}
  q.oninput=sub.onchange=()=>{size=24;draw()}
@@ -214,22 +215,43 @@ function linked(line){
  return out+esc(line.slice(pos))
 }
 function practice(el,key){
- const skill=Object.hasOwn(catalog,key)?catalog[key]:null
- const rating=skill?.base||25
- el.innerHTML=`<legend>Practice a check · ${esc(skill?.name||'Locksmith')}</legend>
+ const id=Object.hasOwn(catalog,key)?key:'locks'
+ const skill=catalog[id],rating=skill.base,choices=[[1,'Regular'],[2,'Hard'],[5,'Extreme']]
+ const panel=el.parentElement.querySelector('.fl-comparison')
+ const [pass,miss]=skillScenes[id]
+ el.innerHTML=`<legend>Practice a check · ${esc(skill.name)}</legend>
  <div><label>Skill rating<input type="number" name="rating" min="1" max="99" required value="${rating}"></label>
- <label>Difficulty<select name="difficulty"><option value="1">Regular</option><option value="2">Hard</option><option value="5">Extreme</option></select></label>
+ <label>Difficulty<select name="difficulty">${choices.map(([d,s])=>'<option value="'+d+'">'+s+'</option>').join('')}</select></label>
  <label>D100 result<input type="number" name="result" min="1" max="100" required value="${Math.max(1,rating-1)}"></label></div>
- <output aria-live="polite"></output><small>Change any number to see what would happen. This example leaves your sheet untouched.</small>`
+ <output aria-live="polite"></output>`
+ panel.innerHTML=`<h4>One roll at three difficulties</h4>
+ <table><thead><tr><th scope="col">Difficulty</th><th scope="col">Target</th><th scope="col">Outcome</th></tr></thead>
+ <tbody>${choices.map(([,label])=>'<tr><th scope="row">'+label+'</th><td></td><td></td></tr>').join('')}</tbody></table>
+ <div class="fl-ruling"><strong></strong> <span></span></div>
+ <p class="fl-hint">Check the chosen target first. If the roll passes, use the full rating to find its grade. A low roll can beat the required difficulty.</p>
+  <small>Practice leaves your sheet unchanged.</small>`
  const [score,difficulty,result]=el.querySelectorAll('input,select'),out=el.querySelector('output')
+ const rows=panel.querySelectorAll('tbody tr'),line=panel.querySelector('.fl-ruling')
  function update(){
-  if(!score.validity.valid||!result.validity.valid){
+  const valid=score.validity.valid&&result.validity.valid
+  const divisor=Number(difficulty.value),rating=score.valueAsNumber,n=result.valueAsNumber
+  choices.forEach(([d],i)=>{
+   const row=rows[i],r=resolve(rating,d,0,[n])
+   row.classList.toggle('selected',divisor===d)
+   row.cells[1].textContent=valid?(r.target||'Impossible'):'—'
+   row.cells[2].textContent=valid?r.label:'—'
+  })
+  line.hidden=!valid
+  if(!valid){
    out.textContent='Use whole numbers from 1 to 99 for the rating and 1 to 100 for the result.'
    return
   }
-  const r=resolve(score.valueAsNumber,+difficulty.value,0,[result.valueAsNumber])
-  const target=+difficulty.value===1?'Target '+r.target:'Target '+r.target+' ('+score.value+' ÷ '+difficulty.value+', rounded down)'
-  out.textContent=target+' · '+r.n+' '+(r.success?'≤':'>')+' '+r.target+' · '+r.label
+  const r=resolve(rating,divisor,0,[n])
+  const target=divisor===1?'Target '+r.target:'Target '+r.target+' ('+rating+' ÷ '+divisor+', rounded down)'
+  out.textContent=target+' · '+n+' '+(r.success?'≤':'>')+' '+r.target+' · '+r.label
+  const extra=n===100&&id==='locks'?' The key snaps in the lock.':n===100?' Add a complication agreed with the GM.':n===1&&r.success?' Ask the GM what the critical result adds.':''
+  line.querySelector('strong').textContent=r.target===0?'Before rolling':'At the table'
+  line.querySelector('span').textContent=r.target===0?'The target rounds down to zero. Even 01 cannot pass. Change the approach or difficulty before attempting this check.':(r.success?pass:miss)+extra
  }
  el.oninput=update
  update()

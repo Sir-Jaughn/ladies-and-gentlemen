@@ -1,5 +1,11 @@
 # Version history
 
+## 0.19.0 · At the table · 23 December 2026
+
+- The Field Manual keeps its 90 numbered pages. Worked examples now share the page with the rule they illustrate. Chapter 03 follows a witness interview into a locked room.
+- In Chapter 08, try a roll against all three difficulties. Each of the 101 skills in the Compendium now gives a concrete outcome for success and failure, also used in practice. The reference tables include all three targets.
+- Find case information, contacts and advancement under Notes. The website Journal and its sheet tab have been removed. Existing journal records are left in storage.
+
 ## 0.18.0 · Personnel records · 23 December 2026
 
 - Turn a paper leaf over the rings or drag it back. The identity, navigation and resource controls stay above the binder. The cover waits for the papers to settle when you close a file.

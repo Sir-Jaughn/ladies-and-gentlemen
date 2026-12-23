@@ -1,4 +1,6 @@
-import {reading,tables,curriculum} from './book.mjs'
+import {reading,curriculum} from './book.mjs'
+import {catalog} from './ledger.mjs'
+import {volume,starts,leafGuides} from './rule-pages.mjs'
 import {bindTurns} from './page-turn.mjs'
 import {esc,powers,resolve} from './rules.mjs'
 import {fold} from './branches.mjs'
@@ -10,102 +12,34 @@ import {plan,checkOutcome,settle} from './exchange.mjs'
 const num=n=>String(n).padStart(2,'0')
 const die=sides=>1+Math.floor(Math.random()*sides)
 const jump=(n,s,page=0)=>'<a href="#rules/'+n+(page?'/p'+(page+1):'')+'">'+s+'</a>'
-const fieldNotes={
- 1:['First interview','Ask who last saw the missing guest. Write down the time before you compare the accounts.'],
- 2:['Chain of custody','Seal the original. Give the local director a copy, then record who carried it.'],
- 3:['Locksmith 40','Regular ≤ 40　·　Hard ≤ 20　·　Extreme ≤ 8'],
- 4:['Training budget','Choose five different skills. Assign +20, +20, +10, +10 and +10. The five bonuses total 70.'],
- 5:['Check the arithmetic','CON 60 + SIZ 50 = 110. Divide by 10 and add 2 for 13 HP. Half of 13 rounded up gives a major wound at 7.'],
- 6:['A useful question','Ask which professional privilege would open a door the team cannot otherwise pass.'],
- 7:['Choose a test','Is the challenge spotting the hidden seal, reading the date or persuading the custodian to hand it over?'],
- 8:['Read the dice','With a target of 55, a roll of 11 reaches Extreme. A 27 is Hard. A 55 is a Regular success.'],
- 9:['Evidence tag 41','Water-stained ticket · collected at the writing desk by A. Crane. Verify train and date with the booking office.'],
- 10:['Interview notes','Keep a witness’s exact words separate from your conclusions. Who else can confirm the time?'],
- 11:['Return signal','Two rings, then silence. If the desk receives three, the courier is asking for an escort.'],
- 12:['Issue register','Record the load in the weapon, the spare rounds and the name of the Agent carrying each supply.'],
- 13:['Reaction window','Check the defender’s reaction before damage. Only a hit that gets through tests the relevant protection.'],
- 14:['Treatment record','Record the wound, remaining HP, medical use and result. Confirm the maximum before applying recovery.'],
- 15:['A private question','Ask the player which detail their Agent cannot forget. Let them describe it in their own time.'],
- 16:['Before channeling','Confirm the target, range, cost, resistance and cooldown. Record spent Focus even if the attempt fails.'],
- 17:['A testable claim','Write one observation that would disprove the theory before risking another crossing.'],
- 18:['Field distinction','A designation tells you how to approach a place. It cannot tell you which creature will answer.'],
- 19:['Optional tuition','Research 55 + 5 = 60. Spend two credits and one week. The new Hard target is 30 and the Extreme target is 12.'],
- 20:['Dispatch form','State your office, destination, team strength and expected return. Repeat any warning back to the operator.'],
- 22:['A useful failure','The station clerk names the train, but a call to the branch reveals that somebody else asked first.'],
- 23:['Transfer check','Compare the portrait, branch, three resource tracks and the first inventory entry before replacing an existing actor.'],
- 24:['Quick route','A D100 tests a rating. The damage or healing dice on the item card determine the amount.']
+const paragraph=(line,render=esc,initial=false)=>{
+ const pieces=line.split(' · ')
+ const label=pieces.length>1&&pieces[0].length<=34?'<strong>'+esc(pieces.shift())+' · </strong>':''
+ return '<p'+(initial&&!label?' class="fl-initial"':'')+'>'+label+render(pieces.join(' · '))+'</p>'
+}
+function fieldGuide(folio){
+ if(!leafGuides[folio])return ''
+ const [title,...lines]=leafGuides[folio]
+ return '<section class="fl-case"><h4>'+esc(title)+'</h4>'+lines.map(line=>paragraph(line)).join('')+'</section>'
+}
+function referenceTable({head,rows}){
+ const skills=head[0]==='Skill'
+ const labels=skills?['Skill','Regular','Hard','Extreme']:head
+ const heading=skills?rows[0][0]+' – '+rows.at(-1)[0]:head[0]
+ const body=rows.map(([name,...rest])=>{
+  if(skills){
+   const rating=rest[1]
+   const record=Object.entries(catalog).find(([,s])=>s.name===name)
+   const link=record?'<a href="#compendium/Skills/'+record[0]+'">'+esc(name)+'</a>':esc(name)
+   return '<tr><th scope="row">'+link+'</th><td>'+rating+'</td><td>'+Math.floor(rating/2)+'</td><td>'+Math.floor(rating/5)+'</td></tr>'
+  }
+  return '<tr><th scope="row">'+esc(name)+'</th>'+rest.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>'
+ }).join('')
+ return '<h3>'+esc(heading)+'</h3><table class="fl-reference'+(skills?' skills-table':'')+'"><thead><tr>'+labels.map(t=>'<th scope="col">'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
 }
 const sections={0:'Getting started',7:'Fieldwork',13:'Survival',16:'Beyond the Veil',19:'The agency',23:'Reference'}
 const captions=['','An invitation','The branch office','Playing a scene','A new dossier','Reading a sheet','Your calling','Training','The percentile die','Following a clue','The interview','On the road','Armor & shields','One exchange','Injuries','The cost of fear','The gifts','A ritual','In play','The debrief','Agency territories','Field medicine','Behind the screen','At the table','Field tables']
-const plates=['','watch','kit','journal','coat','firstkit','kit','journal','coin','camera','gramophone','compass','watchglass','service','dressing','journal','watchglass','candle','kit','journal','compass','watchglass','journal','service','kit']
-const slips={
- 1:['The first lead','What changed in the room when the clock struck thirteen?'],
- 2:['At the desk','Tell the branch what you found, what remains uncertain and what you need next.'],
- 3:['A turn at the table','Name your goal → Agree on the stakes → Roll if needed → Describe the change.'],
- 4:['Before you leave','Pick a calling → Assign scores → Train five skills → Check your kit.'],
- 5:['Track three resources','HP measures injury. Sanity records the cost of horror. Focus fuels gifts.'],
- 7:['A trained eye','A rating of 60 gives targets of 60, 30 and 12 at Regular, Hard and Extreme.'],
- 9:['In the register','A signature appears twice. Photograph the page, then look for the second guest.'],
- 10:['A question for the clerk','“You wound the clock yourself. When did you notice the extra hand?”'],
- 11:['Chart a route','Choose the destination, agree on a travel risk and decide who leads.'],
- 14:['Before the next turn','Record lost HP, check the wound threshold and decide who can help.'],
- 15:['After the sighting','Pause the scene. Check in with the other players before describing a reaction.'],
- 17:['Before the rite','Agree on the price and the risk of an interruption before lighting the first candle.'],
- 18:['Keep a record','Note the cause, the effect and when to clear each condition.'],
- 20:['Branch register','An office in a Critical Zone can still take cases. Check the territory before departure.'],
- 21:['Field note','Record the patient, supply spent and recovery roll. Treat each wound once.'],
- 22:['Prepare a lead','Choose a fact the players need. Give them two different ways to uncover it.'],
- 23:['Before the session','Open your Agent, check the active token and confirm your equipped weapon.']
-}
 const topLinks=[[4,'Create an Agent'],[6,'Classes'],[8,'Checks'],[12,'Armor & ammo'],[13,'Combat'],[16,'Abilities'],[19,'Advancement'],[24,'Tables']]
-const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:5,21:3}
-function paginate([title,...lines],n){
- const spreads=[]
- if(n in firstCounts)spreads.push([lines.splice(0,firstCounts[n]),{lab:n}])
- // Keep each training example beside its rule and retain the same three
- // spreads for existing bookmarks, practice links and page numbers.
- if(n===19){
-  for(const [left,right] of [['Optional training ledger','Attribute'],['New skill','New ability']]){
-   const group=label=>lines.findIndex(line=>line.startsWith(label+' · '))
-   const begin=group(left),split=group(right)
-   const end=left==='New skill'?lines.length:group('New skill')
-   if(begin>=0&&split>begin&&end>split)spreads.push([lines.slice(begin,split),lines.slice(split,end)])
-  }
-  if(spreads.length===3)return spreads
-  spreads.length=1
- }
- // Distribute complete paragraphs across the entire chapter so the last
- // spread gets the same allowance as the first. Reserve space for headings.
- const cost=s=>s.length+46
- let remaining=lines.reduce((sum,s)=>sum+cost(s),0)
- const leaves=Math.max(2,2*Math.ceil(remaining/(n===0?2450:2100)))
- for(let i=0;i<leaves&&lines.length;i+=2){
-  const pair=[]
-  for(let j=0;j<2;j++){
-   const left=leaves-i-j
-   const target=remaining/left+(j?0:-60)
-   const leaf=[]
-   let length=0
-   while(lines.length&&(left===1||!leaf.length||lines.length>=left&&length+cost(lines[0])*.5<=target)){
-    const line=lines.shift()
-    leaf.push(line);length+=cost(line)
-   }
-   remaining-=length
-   pair.push(leaf)
-  }
-  spreads.push(pair)
- }
- if(n===24){
-  const leaves=[]
-  for(const [head,...rows] of tables){
-   for(let i=0;i<rows.length;i+=12)leaves.push({head,rows:rows.slice(i,i+12)})
-  }
-  while(leaves.length)spreads.push(leaves.splice(0,2))
- }
- return spreads
-}
-const volume=reading.map(paginate)
-const starts=volume.map((_,i)=>volume.slice(0,i).reduce((a,p)=>a+p.length,0))
 const tracks=(now,max)=>'<span class="fl-pips" aria-hidden="true">'+Array.from({length:max},(_,i)=>'<i'+(i<now?' class="full"':'')+'></i>').join('')+'</span>'
 const select=(key,label,choices)=>'<label>'+label+'<select name="'+key+'">'+choices.map(([v,n])=>'<option value="'+esc(v)+'">'+esc(n)+'</option>').join('')+'</select></label>'
 const plate=key=>'<div class="fl-plate">'+(relicMark(key)||relicMark('kit'))+'</div>'
@@ -127,7 +61,7 @@ function laboratory(n){
  const lead=(title,summary)=>'<h3>'+title+'</h3><p>'+summary+'</p>'
  switch(n){
  case 0:return '<h3>At the table</h3><div class="fl-index">'+opening.map(([k,t,p])=>jump(k,'<i>'+num(k)+'</i><span>'+t+'</span><b>›</b>',p)).join('')+'</div><div class="fl-more"><a href="#rules/guide">Play guide ↗</a><a href="#map">World Atlas ↗</a></div>'
- case 8:return '<h3>Test a skill</h3><fieldset class="practice"></fieldset><div class="fl-chance" aria-hidden="true"></div>'
+ case 8:return '<h3>Test a skill</h3><fieldset class="practice"></fieldset><div class="fl-chance" aria-hidden="true"></div><section class="fl-case fl-comparison"></section>'
  case 12:return '<h3>Resolve a hit</h3><div class="fl-lab">'+fields(
   select('type','Incoming hit',[['Physical','Physical'],['Energy','Energy']]),
   select('tier','Defense',[[1,'Tier I · 5'],[2,'Tier II · 10'],[0,'None']]),
@@ -143,7 +77,7 @@ function laboratory(n){
   select('improve','Marked skill',[[55,'Research · 55'],[45,'Listen · 45'],[97,'Spot Hidden · 97']])+
   '<div class="fl-ctrl"><button data-roll class="fl-prime">Roll for advancement</button></div>'+
   '<output aria-live="polite">Roll above 55 to improve.</output></div>'+
-  example('Debrief checklist','Clear the mark even if the rating stays the same. Keep the favorite star if you use this skill often. Record the result in Journal before you close the case.')+
+  example('Debrief checklist','Clear the mark even if the rating stays the same. Keep the favorite star if you use this skill often. Record the result in Notes before you close the case.')+
   '<small>Practice rolls leave your dossier unchanged. Each attempt starts a fresh example.</small>'
  }
 }
@@ -155,7 +89,11 @@ function runLab(root,n,skill,practice){
  const out=q('output'),roll=q('[data-roll]'),reset=q('[data-reset]')
  if(n===8){
   practice(q('.practice'),skill)
-  const update=()=>meter(q('.fl-chance'),Math.max(0,Math.min(100,Math.floor(+val('rating')/val('difficulty')))))
+  const update=()=>{
+   const bar=q('.fl-chance')
+   bar.hidden=!q('[name=rating]').validity.valid
+   if(!bar.hidden)meter(bar,Math.floor(+val('rating')/+val('difficulty')))
+  }
   root.oninput=update
   update()
  }
@@ -316,28 +254,15 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   const first=n===0&&page===0,title=reading[n][0],offset=starts[n]+page
   let body=''
   const folio=offset*2+side+1
-  if(!data||!first&&Array.isArray(data)&&!data.length)body=plate('kit')+example('Ready for a case?','Choose a calling, test one skill and check a piece of equipment. Review a mission with the GM before leaving the office.')+jump(0,'Return to the beginning')
-  else if(data.head)body='<h3>'+esc(data.head[0])+'</h3><table><thead><tr>'+data.head.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+data.rows.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+  if(data.closing)body='<h3>End of the watch</h3>'+plate('watch')
+  else if(data.head)body=referenceTable(data)
   else if(data.lab!=null)body=laboratory(n)
   else if(first)body='<div class="fl-title"><div class="fl-kicker">Ladies &amp; Gentlemen</div><h2>Official Agent Field Manual</h2><div class="fl-flourish">◆</div><div class="fl-inn" role="img" aria-label="An engraving of the manor at Blackwood"></div><p>“At midnight, the foyer clock struck thirteen.”</p><div class="fl-kicker">Blackwood　·　1932</div></div>'
   else{
    const head=side?'':page?'<h3>'+esc(n?title:'Your first ten minutes')+'</h3>':'<div class="fl-kicker">Chapter '+num(n)+'</div><h2>'+esc(n===12?'Armor & equipment':title)+'</h2>'
    const topic=n===19&&page?['Training credits','Raising a characteristic','New skills & specialties','Talents in the field'][2*(page-1)+side]:null
-   const copy=data.map((line,i)=>{
-    const pieces=line.split(' · ')
-    const label=pieces.length>1&&pieces[0].length<=34?'<strong>'+esc(pieces.shift())+' · </strong>':''
-    return '<p'+(!i&&!label&&!side&&!page?' class="fl-initial"':'')+'>'+label+linked(pieces.join(' · '))+'</p>'
-   }).join('')
-   body=(topic?'<h3>'+topic+'</h3>':head)+(side&&!page&&slips[n]&&data.join('').length<570?plate(plates[n]):'')+copy
-   if(side&&!page&&slips[n])body+=example(...slips[n])
-   if(!side&&!page&&hasLab&&data.join('').length<490)body+=plate(plates[n])
-   if(!side&&(!page||n===0))body+=callouts(n,web)
-   const sparse=data.join('').length<555
-   if(!side&&sparse&&fieldNotes[n]&&page===(n in firstCounts&&!hasLab?1:0)){
-    if(!hasLab&&data.join('').length<490)body+=plate(plates[n])
-    if(!page||!slips[n]||n===6)body+=example(...fieldNotes[n])
-   }
-   if(side&&page&&sparse&&slips[n])body+=plate(plates[n])+example(...slips[n])
+   const copy=data.map((line,i)=>paragraph(line,linked,!i&&!side&&!page)).join('')
+   body=(topic?'<h3>'+topic+'</h3>':head)+copy
    if(n===19&&page){
     const entries=[
      ['One week at Blackwood','Opening balance 1. Debrief +1. Objective +1. Listen tuition −2. Carry 1 credit into the next case.'],
@@ -347,8 +272,10 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
     ]
     body+=example(...entries[2*(page-1)+side])
    }
-   if(n===24&&side&&!page)body+=example('A single roll','With a rating of 65, a 29 is Hard. A 13 is Extreme. A 66 fails. Use the table on the next spread to check other ratings.')
   }
+  body+=fieldGuide(folio)
+  if(!first&&!side&&(!page||n===0))body+=callouts(n,web)
+  if(data.closing)body+='<div class="fl-more">'+jump(0,'Contents')+jump(19,'Advancement')+jump(8,'Practice checks')+'</div>'
   return '<section class="fl-page '+(side?'fl-right':'fl-left')+'"><div class="fl-running">'+(side?hasLab&&!first?'Practice　/　'+captions[n]:n?captions[n]:'Agent’s handbook':'Ladies &amp; Gentlemen')+'</div><div class="fl-body">'+body+'</div><div class="fl-foot"><span>◆</span>'+num(folio)+'<span>◆</span></div></section>'
  }
  // Render the adjacent spread without changing history, progress or bookmarks.
@@ -397,7 +324,11 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   }).join('')+'<span class="kicker">Complete chapter register</span>'
   toc.innerHTML=syllabus+reading.map(([title,...lines],i)=>{
    if(savedOnly&&!marks.includes(i))return ''
-   const j=volume[i].findIndex(pair=>pair.some(leaf=>Array.isArray(leaf)?leaf.some(line=>fold(line).includes(term)):leaf.rows&&fold([leaf.head,...leaf.rows].flat().join(' ')).includes(term)))
+   const j=volume[i].findIndex((pair,spread)=>pair.some((leaf,side)=>{
+    const core=Array.isArray(leaf)?leaf:leaf.rows?[leaf.head,...leaf.rows].flat():[]
+    const notes=leafGuides[2*(starts[i]+spread)+side+1]||[]
+    return [...core,...notes].some(line=>fold(String(line)).includes(term))
+   }))
    if(term&&j<0&&!fold(title+' '+captions[i]+' '+curriculum.filter(([,index])=>index===i).map(([topic])=>topic).join(' ')).includes(term))return ''
    return (!term&&!savedOnly&&sections[i]?'<span class="kicker">'+sections[i]+'</span>':'')+
     '<a href="#rules/'+i+(j>0?'/p'+(j+1):'')+'" aria-current="'+(n===i?'page':'false')+'"><em>'+num(i)+'</em>'+esc(title)+(marks.includes(i)?' ★':'')+'</a>'

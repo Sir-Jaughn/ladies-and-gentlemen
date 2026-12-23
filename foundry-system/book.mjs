@@ -6,17 +6,17 @@ const original=[
 ['Introduction to Ladies & Gentlemen',
 'One player is the Game Master. Everyone else plays an Agent. The GM describes what has changed, asks what each Agent does and calls for a check only when a failure will change the situation. Say what is at stake before rolling. Take turns leading scenes so every player has a stake in the mystery.',
 'The inn keeps two registers. One lists its guests. The other lists the people who will take their places. Decide whose name you would risk writing in the second book.',
-'This edition preserves the 0.2 table rules. Sections marked House are optional 0.3 additions. Some are enabled in the tools by default. The GM can override a result or adjust a track to use a different agreement.'],
+'Reading the rules · A House rule applies only if your group adopts it. Agree on these options before play and match the Foundry settings to that decision. Examples show one possible ruling. The GM sets the stakes for the actual scene.'],
 ['The World and Setting',
 'Blackwood, October 1932. Telegraph wires sing above a rain-dark road. At the Ladies & Gentlemen Inn, strangers can order a meal, a room or a discreet investigation. A pocket watch stopped at thirteen minutes past twelve identifies an Agent to the night staff.',
 'The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.'],
 ['Character Creation',
-'Choose a name, an occupation and a calling. Describe a person you would come back for, a lie you tell at work and one item you refuse to leave behind. Use the printed scores or a starter Agent. A fresh Agent has 12 HP, 65 Sanity, 10 Focus and a service revolver.',
+'Choose a name, an occupation and a calling. Describe a person you would come back for, a lie you tell at work and one item you refuse to leave behind. The printed Agent starts at 12 HP, 65 Sanity and 10 Focus. Check the kit for your calling before assuming you carry a weapon.',
 'House · In Point buy, distribute 465 points across nine scores from 1 to 99. Manual lets you enter agreed scores. Rolled uses 3d6 × 5 per trait, except Size, Intelligence and Education, which use (2d6 + 6) × 5. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.'],
 ['Characteristics and Derived Statistics',
 'STR measures force, CON endurance, SIZ mass, DEX coordination, APP presence, INT reasoning, POW conviction, EDU training and LUCK fortune. A check against a characteristic works like a skill.',
 'House · HP limit = floor((CON + SIZ) / 10) + 2. Focus limit = floor(POW / 5). Sanity ceiling = 100 minus Forbidden Knowledge. Keep all limits at least 1. Current points remain separate. New projections never refill existing tracks. The GM may apply limits or override individual values.',
-'House · STR + SIZ below 75, 125 or 165 gives Build −1, 0 or +1 respectively. At 165 or above use +2. Add Build to close attack damage. Carry 2 × STR pounds. Base Dodge is half DEX rounded down. Trained Dodge remains independent until the GM adopts the projections. Resistance is the rounded-down average of POW and Willpower. Initiative uses DEX.',
+'House · Add STR and SIZ. Below 75 gives Build −1, 75–124 gives 0 and 125–164 gives +1. At 165 or above use +2. Add Build to close attack damage. Carry 2 × STR pounds. Base Dodge is half DEX rounded down. Trained Dodge remains independent until the GM adopts the projections. Resistance is the rounded-down average of POW and Willpower. Initiative uses DEX.',
 'Example · CON 60 and SIZ 50 give 13 HP. At 13 maximum HP a single loss of 7 is a major wound. POW 65 gives 13 Focus.'],
 ['Occupations and Callings',
 'Your occupation explains access. A reporter might enter a press room while a physician can request a postmortem. A calling describes your approach. Investigators reconstruct, Enforcers protect, Scholars interpret, Physicians treat and Scouts range ahead. Mediums can spend Focus to channel.',
@@ -27,7 +27,7 @@ const original=[
 'Use the narrowest appropriate skill you have agreed on. Spot Hidden notices a scratch. Forensics identifies the tool. Investigation connects its owner to another scene. Fighting and Firearms remain available for existing equipment. A weapon using Handguns tests Handguns even if Firearms is higher.',
 'In the builder, choose Change to search by name or description. Picking an assigned skill swaps the two bonuses. Pin the five to Favorites or choose them individually later. On the sheet, the Calling filter shows the original class recommendations. Star a frequent check. Add a custom specialization with a name and a rating approved by the GM. Default ratings appear in the compendium.'],
 ['Percentile Dice Mechanics',
-'Roll 1d100. At or below the target succeeds. A printed 00 represents 100. A successful 01 is critical. A 100 is a fumble. Describe success in the terms promised before the roll. On a fumble add a complication that follows from the action.',
+'Roll 1d100. At or below the target succeeds. Two zeroes on the percentile dice mean 100. A successful 01 is critical. A 100 is a fumble. Describe success in the terms promised before the roll. On a fumble add a complication that follows from the action.',
 'Example · An Agent with Locksmith 25 rolls 24. The desk opens. At 73 it stays locked and the watchman hears the attempt. At 100 the key also snaps.'],
 ['Difficulty and Success Levels',
 'Regular uses the full rating, Hard half and Extreme one fifth. Drop fractions. Compare against the required target first. Then grade a successful result from the original score. A target of zero is impossible without changing the circumstances.',
@@ -85,24 +85,24 @@ const original=[
 ['Character Advancement',
 'House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.',
 'Worked roll · Ada rolls 72 against Research 55. She rolls 4 on the improvement die and records 59. On a roll of 55 or less she would keep 55. Clear the mark in either case.',
-'On the sheet · Use the check in Skills to mark a success. The star pins a favorite. Open Journal to find the marks at debrief, then edit the ratings in Skills and save the sheet.'],
+'On the sheet · Use the check in Skills to mark a success. The star pins a favorite. Open Notes to find the marks at debrief, then edit the ratings in Skills and save the sheet.'],
 ['Gadgets and Field Medicine',
 'Choose a patient or a device, then meet the requirement on its card. Roll 1d100 at or below the listed skill. Spend one medical use on a completed attempt. A failed check gives no recovery. A canceled check costs nothing.',
 'On success roll the recovery die. The GM restores HP, Sanity or Focus up to the patient’s maximum. Treat a wound or episode once. Use the item’s die instead of adding a second First Aid roll.',
 'Example · A medic rolls 28 against First Aid 35. A field dressing rolls 3 on 1d4. The patient at 8/12 HP returns to 11/12.'],
 ['Game Master Guidelines',
 'Agree on limits, a pause signal and whether to fade out any scene. Keep pressures fictional. Offer at least two routes to the truth. On a failed check change time, exposure or trust. Avoid making one failed test the end of the investigation.',
-'Declare the intended difficulty, wait for reactions and then choose Resolve. Review the recipient on a counterattack. Record exceptional rulings in the journal. The GM controls the passage of time, lasting injuries and the meaning of visions.'],
+'Declare the intended difficulty, wait for reactions and then choose Resolve. Review the recipient on a counterattack. Record exceptional rulings in the GM’s case notes. The GM controls the passage of time, lasting injuries and the meaning of visions.'],
 ['Campaign and Case Management',
 'Prepare a missing person, an impossible fact and three leads. Keep secrets in GM-only entries. Create a team case with its objective. Reveal evidence only when found. Never put a hidden answer in a public attachment or a player-facing title.',
 'House · Use the six-position midnight clock. At two the telephone rings from an empty room. At four a familiar name vanishes from the register. At six the manifestation enters. A meaningful delay advances one segment. Record what remains unresolved when the case closes.'],
 ['Foundry VTT Instructions',
-'Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review the journal before admitting players.',
+'Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review private case material before admitting players.',
 'Shift+L toggles the movable dashboard. Double-click its header to recenter. Star a skill on the sheet or dashboard. Drag pinned buttons to reorder them. The dashboard shows the adjusted target before a check. Use Abilities for talents and gifts. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.',
-'Save your website sheet and choose Export JSON. In Foundry open an owned world Actor of the same type and choose Dossier → Import JSON. Review the comparison. Confirming downloads a backup before replacing the sheet and inventory. Journals stay in the world. Use a trusted file and a spare world for your first transfer.'],
+'Save your website sheet and choose Export JSON. In Foundry open an owned world Actor of the same type and choose Dossier → Import JSON. Review the comparison. Confirming downloads a backup before replacing the sheet and inventory. Private GM records stay in the world. Use a trusted file and a spare world for your first transfer.'],
 ['Website User Guide',
 'Open My Dossiers to start locally or sign in for a cloud roster. Use the builder, inspect projected scores, then save. Unsaved edits stay in the current editor. Export before switching devices. Upload a schema 1 dossier to transfer a character. Matching identifiers require a replacement decision.',
-'Send your account ID to your GM privately. After being added, refresh your campaign list. Assigning a sheet lets that campaign’s GM read and edit it. Personal journals are separate. A cloud change does not update an open Foundry world. Export and import when changing tables.'],
+'Send your account ID to your GM privately. After being added, refresh your campaign list. Assigning a sheet lets that campaign’s GM read and edit it. A cloud change does not update an open Foundry world. Export and import when changing tables.'],
 ['Quick Reference Tables',
 'Roll at or below target. Grade against the original rating. A successful 01 is critical. 100 fumbles. Dodge ties win against noncritical hits. Fight back must beat the attack. Resolve only after defenses.',
 'The tables below give the standard thresholds, distance bands and a fresh Agent’s calculated values.']
@@ -115,18 +115,18 @@ export const tables=[
 ]
 export const introduction=[
  "Start Here · Your first ten minutes",
- "01 · Welcome to Blackwood. You are an Agent in a worldwide organization investigating the impossible. A guest has vanished from the inn. What did the clock sound like?",
- "02 · A tabletop role-playing game is a conversation. You describe an action and the group discovers what happens. No acting experience is required.",
+ "01 · Welcome to Blackwood. Your agency investigates the impossible. A guest vanished when the clock struck thirteen.",
+ "02 · Play is a conversation. Say what your Agent does and discover what happens together. You can speak in your own voice.",
  "03 · Play one Agent. Choose a goal and ask a question. “I look under the clock for a way into the wall.”",
- "04 · The Game Master (GM) plays the other people and describes what your decisions change. Agree which kinds of horror to leave offstage.",
- "05 · Use a hundred-sided die (D100) or two ten-sided dice for tens and units. Two zeroes mean 100. Foundry can roll for you.",
+ "04 · The Game Master (GM) plays everyone else and describes the results. Agree which kinds of horror to leave offstage.",
+ "05 · Roll a D100 in Foundry or use two ten-sided dice for tens and units. Two zeroes mean 100.",
  "06 · Roll at or below your rating. At Spot Hidden 55, a 42 succeeds. A Hard check needs 27 or less. Extreme needs 11 or less.",
- "07 · Open My Dossiers → Create a character. Choose a portrait and office. Choose Point Buy, Manual or Rolled scores and select your equipment. Review your kit and save.",
+ "07 · In My Dossiers, choose Create an Agent. Pick a portrait, office and calling. Assign traits, review your kit and save.",
  "08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.",
  "09 · Follow a lead. Ask the clerk who last wound the clock. Record the answer and compare it to the register. A missed check may cost time.",
  "10 · A Medium can spend 2 Focus to try Telekinesis. Name a loose object within 30 feet, then use Abilities in Foundry to test Channeling.",
  "11 · If a monster answers, move a witness to safety. You may flee, study the signs or seal the doorway. Agree on the risk before rolling.",
- "12 · Export JSON from the saved dossier. In a Ladies & Gentlemen Foundry world open an owned Agent, choose Dossier → Import JSON and review the replacement. Select your token and press Shift+L to begin."
+ "12 · Export JSON from the saved dossier. In Foundry, open an Agent you own. Under Dossier, use Import JSON and review the changes. Select your token and press Shift+L."
 ]
 const sections=[
  [
@@ -141,10 +141,10 @@ const sections=[
  ],
  [
   "Understanding the Game",
-  "Roleplay starts with a choice. State what matters to your Agent, what they try and what they risk. First-person dialogue and third-person description work equally well. Offer another player a chance to change the plan.",
-  "Example · My Agent leaves the witness by the fire and brings warm tea. I want her to trust us enough to describe the voice. The GM offers a free detail, then calls for Charm if the Agent asks for the key.",
-  "Describe an intention and how you act. The GM sets stakes and difficulty. If success is certain, continue the story. Otherwise compare a D100 result with the relevant skill.",
-  "Example · You hold the guest register to the light. You can read the name freely. Spot Hidden might reveal who wrote over it. A failure costs time while the ink fades."
+  "A guest has vanished. The only witness is warming her hands by the fire. Your Agent wants the key she keeps twisting in her fingers. You can speak as your Agent or tell the GM what you do. Both approaches give you the same chance.",
+  "Player · “I bring her tea and ask who was singing in the locked room. If she trusts me, I’ll offer to look inside for her.”",
+  "GM · “She tells you it was her sister, who died last winter. She is afraid you will tell the porter. What can you promise her?”",
+  "Suppose you get the key. It opens the desk. Inside is a plan of the guest room with a sliding latch marked on the inside of the door. From behind that door you hear a gasp."
  ],
  [
   "Character Creation",
@@ -244,8 +244,8 @@ const sections=[
   'Watch list · '+zonesOf('unsafe').map(z=>z.name).join(', ')+'. In Central Russia the outer rail district surrounds the Critical core.',
   ...['monitored','unknown','restricted'].flatMap(k=>[zoneText(k),zonesOf(k).map(z=>z.name+' · '+z.note).join(' ')]),
   zoneText('critical'),
-  "Australia, Antarctica, central Russia, the Amazon, the Bermuda Triangle and the Pacific Ocean are known Critical Zones. An office can remain operational in a Critical Zone. Check the atlas for the location and the branch file for the office’s status.",
-  "Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch."
+  "Critical Zones include Australia, Antarctica, central Russia, the Amazon, the Bermuda Triangle and the Pacific Ocean. An office there may still operate. Check its branch file.",
+  "Example · Open the Philippines and follow a partner office. The GM can send a dispatch changing the local status for this case."
  ],
  [
   "Gadgets and Field Medicine",
@@ -260,9 +260,9 @@ const sections=[
  ],
  [
   "Foundry VTT Instructions",
+  28,
   "The optional Midnight Salon adds three games and animated token effects. Install it under Add-on Modules, enable it in the world and press Shift + G. The GM can install the Players and GM only shortcuts under Ladies & Gentlemen in the Macro Directory.",
   "The dealer takes a seat, chooses a game and waits for bets before dealing. Reset refunds open bets. Effects are visual cues. Restore transformed tokens before turning off the module.",
-  28,
   29
  ],
  [
@@ -289,8 +289,8 @@ const notes={
   'In the field · Local offices can offer shelter, an introduction or a sealed parcel. The director can refuse a request that would expose the house. Offer the clerk something in exchange, such as a witness statement or a copy of the missing page.'
  ],
  3:[
-  'At the bell desk · A guest is trapped behind a wall. Mara holds a mirror under the gap while Ellis listens for breathing. The GM lets them see a shoe without a roll. They have one chance to lift the latch quietly.',
-  'Resolve it · Ellis has Locksmith 40. The GM calls for Hard because the latch is hidden. A 19 beats 20. The door opens unseen. On 21 the noise would alert the porter, and the players would have to choose between hiding and helping the guest.'
+  'What the Agents learn · Mara slips a mirror below the door. The GM describes a shoe and a hidden latch. Ellis can see enough to try Locksmith. The risk is making a noise before the porter passes.',
+  'Set the target · Ellis has Locksmith 40. The GM calls for Hard because Ellis must work by reflection. Divide 40 by 2. Any roll from 01 to 20 opens the door quietly. A 21 misses, even though it would pass a Regular check.'
  ],
  4:[
   'Point buy example · Start with the printed 465 points. Lower Appearance from 50 to 45 and raise Dexterity from 55 to 60. You have spent all five returned points. Initiative becomes 60 and base Dodge becomes 30.',
@@ -331,7 +331,7 @@ const notes={
   'Example · An amber rail district surrounds the Critical area in central Russia. Leave a return signal with the district watch. Reaching the inner boundary calls for a new decision and an escort.'
  ],
  19:[
-  'Optional training ledger · The following proposal is for tables that want attribute and class growth. Agree before the first case. Record credits by hand in Journal. The website and Foundry do not grant or spend them automatically.',
+  'Optional training ledger · The following proposal is for tables that want attribute and class growth. Agree before the first case. Record credits by hand in Notes. The website and Foundry do not grant or spend them automatically.',
   'Earning credits · Take 1 training credit for debriefing a completed case and 1 more if the team fulfilled its agreed objective. Keep unused credits between cases. One week of downtime allows one purchase with a mentor, a study plan or supervised practice.',
   'Skill tuition · For 2 credits add 5 percentage points to a known skill, up to 80 by tuition. Use the marked-skill rule for further gains up to 99. A skill tested for improvement this debrief cannot also receive tuition.',
   'The clerk’s lesson · Ada has already tested Research. She spends two credits on Listen instead. For a week the night clerk helps her distinguish the lift bell from the faint double ring of the service bell. Listen rises from 45 to 50.',
@@ -340,13 +340,13 @@ const notes={
   'Recalculate · Review HP, Focus, resistance, carry, Build, initiative and base Dodge. With permission, apply changed maxima and check overrides. Preserve current pools and independent trained skills. Save and export the revised dossier.',
   'At the limit · If Ada begins at 88, the same course takes her to 90. The unused three points cannot be moved to another score. Confirm the result with the GM before spending credits.',
   'New skill · For 2 credits and a tutor, select an untrained skill and apply tuition to its printed base. A GM-created skill starts at 5 and rises to 10 with that first lesson. Agree on its uses, then enter it once under custom skills.',
-  'First lesson · The GM approves Signal Flags for reading harbor messages. With a tutor and two credits the new entry goes from 5 to 10. In Skills, choose Add skill, enter the agreed name, and set its rating to 10. Enter the lesson in Journal.',
+  'First lesson · The GM approves Signal Flags for reading harbor messages. With a tutor and two credits the new entry goes from 5 to 10. In Skills, choose Add skill, enter the agreed name, and set its rating to 10. Enter the lesson in Notes.',
   'Class progression · After three completed cases and a related skill at 60, spend 3 credits for a specialty. Record it with the calling. Once per case the specialist may ask the GM for a relevant professional contact.',
   'At the quay · After her third case, Ada has Research 60 and three unspent credits. She takes Maritime Archives as her specialty. She asks the GM for a contact at the customs office. The clerk knows where the manifests are stored. Ada still has to earn his trust.',
   'New ability · After five cases, a specialty and a relevant skill at 70, spend 5 credits on one GM-approved talent. Agree on the check, action, effect and use limit. Ordinary training never unlocks Medium gifts.',
   'Record the result · Keep permanent training in the base rating. Record equipment and temporary effects with their expiry in Notes. A situational bonus die does not raise the rating used for improvement.',
   'Example agreement · After her fifth case, Ada has Research 70 and the required specialty. Her GM approves a talent for five credits. Once per case she may spend a scene comparing two manifests and roll Research to identify one altered entry. On a failure the scene is spent.',
-  'Leave a lead · In Journal, note who taught you, the old and new rating, what you spent and the balance. Then add one unanswered question. Why does the missing ship appear on a manifest dated tomorrow?'
+  'Leave a lead · In Notes, record who taught you, the old and new rating, what you spent and the balance. Then add one unanswered question. Why does the missing ship appear on a manifest dated tomorrow?'
  ],
  24:[
   'Reading a card · A requirement tells you what to bring. A check gives the D100 target. Damage or healing dice determine the amount after success. The effect tells you what changes and for how long.',

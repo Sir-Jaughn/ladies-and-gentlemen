@@ -46,7 +46,7 @@
   padding-inline:16px;box-shadow:0 3px 10px #0007
  }
  .file-desk .binder-tools .tabs{
-  grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-self:stretch;margin:0 -16px
+  grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-self:stretch;margin:0 -16px
  }
  .file-desk .binder-tools .tabs button{min-width:0;font-size:16px;min-height:0;padding:2px 3px}
  .binder-tools .leaf-controls{display:contents}
@@ -208,7 +208,7 @@
   .file-desk .file-board .leaf-paper .skill-key{font-size:10px}
   .file-board .leaf-flow .trait-ledger .pair{display:grid;padding:4px;justify-content:center}
   .file-board .leaf-flow .trait-ledger .pair>span{font-size:12px}
-  .file-board .leaf-flow .fields.journal-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .file-board .leaf-flow .fields.case-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
  }
  @media(max-width:1390px){
   .binder-tools .tracks{gap:9px}
@@ -292,9 +292,8 @@
   .binder-tools .tracks output span{font-size:12px}
   .binder-tools .defense-values span{font-size:8px;letter-spacing:0}
   .binder-tools .tracks input[type=number]{font-size:13px}
-  .file-desk .binder-tools .tabs{grid-template-columns:repeat(8,1fr);margin-inline:-6px}
-  .file-desk .binder-tools .tabs button{grid-column:span 2;font-size:14px}
-  .file-desk .binder-tools .tabs button:nth-child(5),.file-desk .binder-tools .tabs button:last-child{grid-column:span 3}
+  .file-desk .binder-tools .tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin-inline:-6px}
+  .file-desk .binder-tools .tabs button{font-size:14px}
   .file-board{--rim:7px;--spine:15px;--hinge:26px}
   .file-board .rings{width:30px}
   .file-board .rings i{height:10px}

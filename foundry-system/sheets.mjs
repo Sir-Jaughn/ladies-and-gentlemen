@@ -115,7 +115,7 @@ function calling(a){
  const talent=t?'<h3>'+esc(t.key)+' · optional class talent</h3>'+
   b('talent',t.name+' · '+catalog[t.skill].name+' '+t.rating+'%','star')+
   '<p>'+esc(t.description)+' '+esc(t.detail)+'</p><p>Passive · '+esc(t.facts.Passive)+'</p>':''
- return talent+(gifted(a)?magic(a):(t?'':'<p>Use Skills to roll this subject’s specializations. Record unusual abilities in Journal.</p>'))
+ return talent+(gifted(a)?magic(a):(t?'':'<p>Use Skills to roll this subject’s specializations. Record unusual abilities in Notes.</p>'))
 }
 function giftButton(a,k,p){
  const state=powerStatus(a,k)
@@ -139,7 +139,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  editing=false
  async _prepareContext(opts){
  const ctx=await super._prepareContext(opts),a=this.actor,s=a.system,guard=defenses(s,a.items)
- const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>filedNotes(s)+area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
+ const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Notes',()=>filedNotes(s)+area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
  ctx.body=`<section class="lng-frame ${a.type}" data-mode="${this.editing?'edit':'play'}"><div class="lng-id">${this.editing?portrait(a):'<img class="lng-photo" src="'+esc(a.img)+'" alt="'+esc(a.name)+'">'} 

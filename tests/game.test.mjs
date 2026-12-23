@@ -4,7 +4,8 @@ import {test} from 'node:test'
 import {officeZones,stampTime,clockZone} from '../foundry-system/clocks.mjs'
 import {timetables,zoneReport} from '../foundry-system/wire.mjs'
 import {unwrap} from '../foundry-system/living.mjs'
-import {curriculum} from '../foundry-system/book.mjs'
+import {curriculum,reading} from '../foundry-system/book.mjs'
+import {volume,starts,leafGuides} from '../foundry-system/rule-pages.mjs'
 import {sunlight,darkness,anomalies,project,crossings,flights} from '../foundry-system/sky.mjs'
 import {towns} from '../foundry-system/maps/towns.mjs'
 import './salon.test.mjs'
@@ -565,4 +566,27 @@ test('The manual distinguishes case marks from optional training credits',()=>{
  assert.match(rules,/exceeds the skill, add 1d6 up to 99/)
  assert.match(rules,/Optional training ledger/)
  assert.match(rules,/Spend 4 credits for \+5/)
+})
+test('Worked examples stay on the existing leaves with every rule in order',()=>{
+ assert.equal(volume.length,reading.length)
+ assert.equal(volume.flat(2).length,90)
+ assert.deepEqual([starts[3],starts[8],starts[19]],[4,10,27])
+ for(const [i,chapter] of volume.entries()){
+  assert.deepEqual(chapter.flat().filter(Array.isArray).flat(),reading[i].slice(1))
+ }
+ assert.equal(leafGuides[9][0],'Decide whether to roll')
+ assert.equal(volume[8][0][1].lab,8)
+ for(const [page,lines] of Object.entries(leafGuides)){
+  assert(Number(page)>2&&Number(page)<=90&&lines.length>=2)
+ }
+})
+
+test('Each Compendium skill has a distinct worked success and failure',()=>{
+ const skills=bookGroups.Skills
+ assert.equal(skills.length,Object.keys(catalog).length)
+ for(const key of ['On success','On failure']){
+  const outcomes=skills.map(s=>s.facts[key])
+  assert(outcomes.every(x=>x?.trim()))
+  assert.equal(new Set(outcomes).size,skills.length)
+ }
 })

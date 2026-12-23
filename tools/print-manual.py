@@ -13,12 +13,14 @@ base=Path(__file__).resolve().parents[1]
 out=base/'foundry-system'/'Field-Manual.pdf'
 data=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
 import {reading,tables} from './foundry-system/book.mjs'
+import {leafGuides,starts,volume} from './foundry-system/rule-pages.mjs'
+const examples=volume.map((chapter,i)=>chapter.flat().map((page,j)=>Array.isArray(page)&&leafGuides[2*starts[i]+j+1]).filter(Boolean))
 import {lessons} from './foundry-system/guide.mjs'
 import {certified} from './foundry-system/armory.mjs'
 import {engravings} from './foundry-system/engravings.mjs'
 import {gear,midnightArms} from './foundry-system/library.mjs'
 import {catalog} from './foundry-system/ledger.mjs'
-console.log(JSON.stringify({reading,tables,lessons,medicine:Object.values(gear).filter(g=>g.recovery).map(g=>[g.name,g.facts.Skill,g.facts.Recovery,g.facts.Uses,g.facts.Time]),devices:Object.values(gear).filter(g=>g.category==='Gadgets').map(g=>[g.name,g.facts.Skill,g.brief]),issued:Object.entries(gear).filter(([,g])=>g.facts.Collection===certified).map(([k,g])=>[engravings[k],g.name,g.facts.Skill,g.facts.Damage||'Check',g.brief]),arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
+console.log(JSON.stringify({reading,tables,lessons,examples,medicine:Object.values(gear).filter(g=>g.recovery).map(g=>[g.name,g.facts.Skill,g.facts.Recovery,g.facts.Uses,g.facts.Time]),devices:Object.values(gear).filter(g=>g.category==='Gadgets').map(g=>[g.name,g.facts.Skill,g.brief]),issued:Object.entries(gear).filter(([,g])=>g.facts.Collection===certified).map(([k,g])=>[engravings[k],g.name,g.facts.Skill,g.facts.Damage||'Check',g.brief]),arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
 """],cwd=base))
 reading,lessons,tables=data['reading'],data['lessons'],data['tables']
 version=json.loads((out.parent/'system.json').read_text())['version']
@@ -102,12 +104,40 @@ def paras(group,sz,render=False,guide=False):
             y-=sz*.61
         y-=22
     return y+25
+# Use the remaining space for complete examples. Keep every page number and
+# the paragraph size selected for the rules, even when no example fits.
+def case_notes(rows,y):
+    for j in rows:
+        if j>=len(data['examples']):continue
+        for title,*body in data['examples'][j]:
+            parts=[]
+            for s in body:
+                lead,sep,detail=s.partition(' · ')
+                a=escape(s)
+                if sep:
+                    a='<font name="caps" color="'+wine+'">'+escape(lead)+'</font>  ·  '+escape(detail)
+                para=Paragraph(a,ParagraphStyle('case',fontName='text',fontSize=12.5,leading=15.5,textColor=HexColor(ink)))
+                _,h=para.wrap(482,1000)
+                parts.append((para,h))
+            height=40+sum(h+6 for _,h in parts)
+            if y-height<61:continue
+            rect(42,y-height,511,height,'#eee5cf')
+            line(42,y,553,y)
+            label(title,56,y-22,'title',15,green,width=482)
+            y-=32
+            for para,h in parts:
+                y-=h
+                para.drawOn(c,56,y)
+                y-=6
+            y-=18
 def paginate(rows,guide=False):
     name=lessons[rows[0]][1] if guide else reading[rows[0]][0]
     start(name,'PLAY GUIDE' if guide else 'FIELD MANUAL')
     size=14
     while paras(rows,size,False,guide)<63 and size>9.5:size-=.2
-    assert paras(rows,size,True,guide)>60,(rows,size)
+    y=paras(rows,size,True,guide)
+    assert y>60,(rows,size)
+    if not guide:case_notes(rows,y-6)
     c.showPage()
 def grid(rows,cols,x,y,row=20,size=11.8):
     for i,cells in enumerate(rows):
@@ -188,7 +218,9 @@ for i in range(2):
     heading('Skill directory   /   '+('I' if i==0 else 'II'))
     for k in range(2):
         offset=i*52+k*26
-        grid([['Skill','Family','Base']]+skills[offset:offset+26],[124,86,38],42+k*262,697,22,11)
+        rows=[[name,family,n,n//2,n//5] for name,family,n in skills[offset:offset+26]]
+        grid([['Skill','Family','Reg','Hard','Ext']]+rows,[97,65,28,31,28],42+k*262,697,22,10)
+    label('Use the skill on your sheet if it differs from the starting rating. Round halves and fifths down.',42,75,'italic',11,green,width=510)
     c.showPage()
 start('Midnight issue','QUARTERMASTER')
 heading('Midnight issue')

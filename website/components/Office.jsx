@@ -31,7 +31,7 @@ export function Account({user,roster,open,recover,run,notify,role,refresh}){
 const empty={title:'',body:'',links:[]}
 export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  const [edit,E]=useState(null),[archive,viewArchive]=useState(false)
- const personal=['journal','roll'].includes(kind),publish=['announcement','settings','bestiary','archive','rule','compendium'].includes(kind)
+ const personal=kind==='roll',publish=['announcement','settings','bestiary','archive','rule','compendium'].includes(kind)
  const options=personal?['personal',...(cid?['team']:[])]:[...(canManage?['gm','team']:[]),...(publish&&admin?['public']:[])]
  const rows=records.filter(x=>!/^@(office|threat)\//.test(x.title)&&x.kind===kind&&(!x.campaign||x.campaign===cid))
  const create=uid&&options.length&&kind!=='roll'
@@ -62,7 +62,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  {rows.filter(y=>x.links.includes(y.id)||y.links.includes(x.id)).map(y=><div key={y.id}>⤷ {y.title}</div>)}
  {(personal?x.owner===uid:x.visibility==='public'?admin:canManage)&&<div className="bar">{cases&&<button onClick={()=>classify(x)}>{closed(x)?'Reopen case':'Close & archive'}</button>}{kind!=='roll'&&<button onClick={()=>E(x)}>Edit</button>}<button onClick={()=>confirm('Delete this entry?')&&run(()=>write(db.from('records').delete().eq('id',x.id)))}>Delete</button></div>}</article>)}</div>
  {cases&&!shown.length&&<p>{archive?'No closed cases in this campaign.':'No campaign briefings on file.'}</p>}
- {!rows.length&&!create&&['journal','evidence','encounter'].includes(kind)&&<p>{!uid?'Sign in to access this collection.':'No visible entries for this campaign.'}</p>}</section>
+ {!rows.length&&!create&&['evidence','encounter'].includes(kind)&&<p>{!uid?'Sign in to access this collection.':'No visible entries for this campaign.'}</p>}</section>
 }
 const memberRoles={player:'Player',gm:'GM',suspended:'Suspended'}
 function Accounts({uid,people,write,run}){

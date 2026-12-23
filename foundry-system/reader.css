@@ -204,3 +204,10 @@ html:has(.command-map),body:has(.command-map){overflow:hidden}
  .reader .atlas .wire-line strong{display:none}
  .reader .atlas .atlas-foot .zoom{gap:4px}
 }
+
+.reader .folio .skill-bands{display:flex;gap:5px;justify-content:space-between;align-items:center;margin:15px 0 0;padding-top:10px;border-top:var(--line);font:12px/1.25 'Segoe UI',sans-serif;color:#d2c5ab}
+.reader .folio .skill-bands b{display:block;color:var(--pale);font:20px/1.3 Georgia,serif}
+.reader .volume-grid:not(.Compact) .folio:has(.skill-bands)>div:nth-child(2){display:flex;flex:1;flex-direction:column;width:100%}
+.reader .volume-grid:not(.Compact) .skill-bands{margin-top:auto}
+.reader .folio:has(.skill-bands) .blurb{padding-bottom:14px}
+.reader .Compact .skill-bands{display:none}
