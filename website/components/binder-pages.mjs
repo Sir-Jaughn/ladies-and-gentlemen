@@ -46,8 +46,10 @@ export function neighbor(book,face,delta,compact){
 
 export function pathTo(book,from,to,compact){
  const position=compact?face=>face.number:spreadOf
- const delta=Math.sign(position(to)-position(from)),steps=[]
- for(let at=from;position(at)!==position(to);){
+ const distance=position(to)-position(from)
+ const delta=Math.sign(distance),steps=[]
+ let at=from
+ for(let i=0;i<Math.abs(distance);i++){
   const next=neighbor(book,at,delta,compact)
   const before=book.spreads[spreadOf(at)],after=book.spreads[spreadOf(next)]
   steps.push({before,after,reverse:delta<0,pan:before===after,focus:next})

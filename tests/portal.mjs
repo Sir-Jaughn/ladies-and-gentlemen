@@ -33,7 +33,7 @@ function exercise(){
  const original=window.fetch.bind(window)
  window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
   Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
- const checkpoint=msg=>parent.postMessage({checkpoint:location.hash+' · '+msg},location.origin)
+ const checkpoint=msg=>original('/__test-progress__',{method:'POST',body:JSON.stringify({checkpoint:location.hash+' · '+msg})}).catch(()=>{})
  const progress=()=>{
   const active=q('.turn-layer .paper-turn')
   if(!q('.binder-tools'))return ''
@@ -180,8 +180,9 @@ function exercise(){
    await wait(()=>settled()&&pageControl().value==='2','First sheet lands on its reverse')
    check(visiblePages()===(compact?'-|2':'2|3'),'First spread has no page one')
    if(compact){
-    checkpoint('First turn complete, ready to move to the right page')
+    checkpoint('First reverse visible')
     await new Promise(resolve=>requestAnimationFrame(resolve))
+    checkpoint('Starting facing page slide')
     button('Next page ›').click()
     await wait(()=>q('.paper-turn.pan'),'Pan from the left face to the facing right page')
     await wait(()=>settled()&&visiblePages()==='-|3','Third page on phone')
@@ -764,13 +765,12 @@ async function run(width){
   const path=new URL(request.url,'http://localhost').pathname
   const html=body=>{response.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});response.end(body)}
   if(path==='/')return html('<script>addEventListener("message",e=>{if(e.origin===location.origin)fetch("/'+id+'",{method:"POST",body:JSON.stringify(e.data)})})</script><iframe width="'+width+'" height="900" style="border:0" src="'+base+'#create/Medium/PH"></iframe>')
-  if(path==='/'+id&&request.method==='POST'){
+  if((path==='/'+id||path==='/__test-progress__')&&request.method==='POST'){
    let result=''
    request.on('data',chunk=>result+=chunk)
    request.on('end',()=>{
     response.end('ok')
-    const point=JSON.parse(result).checkpoint
-    if(point){checkpoint=point;stalled.refresh()}
+    if(path==='/__test-progress__'){checkpoint=JSON.parse(result).checkpoint;stalled.refresh()}
     else receive(result)
    })
    return

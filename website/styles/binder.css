@@ -144,8 +144,10 @@
  .file-board .paper-turn .leaf-paper{inset:0 0 0 var(--inset)}
  .file-board .paper-turn .leaf-verso>.leaf-paper{inset:0 var(--inset) 0 0}
  .file-board .paper-turn :is(.turn-page,.leaf-paper){backface-visibility:hidden}
- .file-board .paper-turn.pan{display:grid;grid-template-columns:1fr 1fr}
- .file-board .paper-turn.pan>div{position:relative}
+ /* Both halves need a definite block size before any paginated text is
+    laid out. An intrinsic grid row can fragment a column at zero height. */
+ .file-board .paper-turn.pan>.leaf-verso{position:absolute;inset:0 50% 0 0}
+ .file-board .paper-turn.pan>.leaf-recto{position:absolute;inset:0 0 0 50%}
  .file-board .paper-turn .leaf-paper{box-shadow:inset 0 0 0 5px #fff5e0,inset 0 0 0 6px #94643c50,inset 0 0 22px #83521f1a}
  /* Turn.js rotates a larger hidden canvas around each corner. Constrain
     that canvas to the board's horizontal footprint, leaving the lift free. */

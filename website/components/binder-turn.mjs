@@ -80,13 +80,12 @@ export function curl(slot,{before,after,reverse,pan,compact,print,held=false,cor
  }
  const source=reverse?4:3,book=$(stage),leaf=pan?null:$(stage.children[source-1])
  const edge=corner+(reverse?'l':'r')
- let timer,frame,slide,disposed=false,pending=false,position={pull:0,lift:0}
+ let timer,frame,disposed=false,pending=false,position={pull:0,lift:0}
  function close(){
   if(disposed)return
   disposed=true
   clearTimeout(timer)
   cancelAnimationFrame(frame)
-  slide?.cancel()
   leaf?.animatef(false)
   slot.classList.remove('crossing')
   book.remove()
@@ -125,10 +124,17 @@ export function curl(slot,{before,after,reverse,pan,compact,print,held=false,cor
    done?.()
   }
   if(pan){
-   slide=track.animate([{transform:track.style.transform},{transform:offset(commit?1:0)}],
-    {duration:Math.min(285,duration),easing:'ease-out',fill:'forwards'})
-   slide.onfinish=finish
-   timer=setTimeout(finish,Math.min(285,duration)+400)
+   const start=performance.now(),time=Math.min(285,duration)
+   const from=clamp(position.pull,0,half),to=commit?half:0
+   function slide(now){
+    if(disposed)return
+    const t=clamp((now-start)/time,0,1)
+    crossing(from+(to-from)*t*t*(3-2*t))
+    if(t<1)frame=requestAnimationFrame(slide)
+    else finish()
+   }
+   frame=requestAnimationFrame(slide)
+   timer=setTimeout(finish,time+400)
    return
   }
   const follow=()=>{
