@@ -22,6 +22,7 @@ import '../styles/field-desk.css'
 import '../../foundry-system/midnight.css'
 import '../styles/accounts.css'
 import '../../foundry-system/folio.css'
+import '../styles/salon-desk.css'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -72,10 +73,11 @@ function App(){
  F(null);G(false);V([]);S('');A(initial);run(()=>refresh(user))
  },[uid,ready])
  useEffect(()=>{
- const move=()=>{
+ const move=event=>{
  if(page==='sheet'&&dirty&&route()!=='sheet'&&!confirm('Leave without saving your changes?')){location.hash='sheet';return}
  if(route()!=='sheet'){F(null);V([]);G(false)}
- P(route());H(false);N('');window.scrollTo(0,0)
+ const turning=page==='rules'&&route()==='rules'&&![event.oldURL,event.newURL].some(url=>url.includes('#rules/guide'))
+ P(route());H(false);N('');if(!turning)window.scrollTo(0,0)
  }
  const warn=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
  window.addEventListener('hashchange',move);window.addEventListener('beforeunload',warn)

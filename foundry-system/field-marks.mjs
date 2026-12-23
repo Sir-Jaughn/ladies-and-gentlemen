@@ -20,7 +20,31 @@ const shell='M-14 34H14L12 -16Q10 -32 0 -43Q-10 -32 -12 -16Z M-12 -15H12 M-13 24
 const rocket='M-10 23V-20L0 -46 10 -20V23Z M-10 8L-22 29V36L-10 27 -7 20 M10 8L22 29V36L10 27 7 20M-5 25V40H5V25 M-10 -19H10 M-10 17H10'
 const salute=(d,g,angle=30,scale=.58)=>[[d,angle],[g,angle,0,0,scale]]
 const bundle=(d,n,dx,size,tilt=0)=>Array.from({length:n},(_,i)=>[d,tilt,(i-(n-1)/2)*dx,0,size])
+const hull='M-14 -32H14V32H-14Z M-14 -26H14M-14 19H14M-14 26H14M-16 32H16'
+const coatCut='M-9 -32L-29 -24 -21 -8 -24 31 -5 34 0 26 5 34 24 31 21 -8 29 -24 9 -32 0 -14Z M-9 -32L-13 -17 0 -8 13 -17 9 -32M0 -8V26'
+const face=loop(0,0,28)+loop(0,0,24)+'M0 -22V-17M0 17V22M-22 0H-17M17 0H22'
 export const fieldMarks={
+ hexpress:[[cartridge,28,0,2,1.23],[star,0,25,-30,.82],[rays,0,25,-30,.47]],
+ apexpress:[[cartridge,36,0,0,1.25],['M7 -35L33 -38 36 -14M-31 21L-42 35M-24 30L-36 45']],
+ buckshot:one(hull+loop(-6,-9,4)+loop(6,-9,4)+loop(0,3,4),24,0,0,1.23),
+ slug:one(hull+'M-8 10V-8Q0 -28 8 -8V10Z M-8 6H8',-25,0,0,1.24),
+ dragonshot:[[hull,34,-7,7,1.07],['M-7 -14C-9 -2 -1 8 6 8S22 -4 13 -16L10 -8Q3 -23 0 -24Q1 -14 -4 -10Z',34,-6,6,1], [star,0,29,-32,.9]],
+ gambit:one(coatCut+loop(-7,3,2)+loop(-7,13,2)+'M6 16H18',0,0,0,1.15),
+ glassguard:one('M-31 -20Q0 5 31 -20L42 3Q18 12 0 33Q-18 12 -42 3Z M-29 -13Q0 9 29 -13 M-38 0L-24 -10M38 0L24 -10'+loop(0,10,10)+'M0 4V16M-6 10H6'),
+ courier:[[coatCut,0,0,0,1.21],['M-22 1H22M-22 9H22M-23 17H23M-23 25H23M-18 -8H18']],
+ belfry:one('M-43 5Q-33 -31 -8 -17L-5 10 -30 25Z M43 5Q33 -31 8 -17L5 10 30 25Z M-36 6L-12 -6M36 6L12 -6M-34 13L-12 1M34 13L12 1'),
+ aurora:one('M0 -40V-31M-40 3Q-34 -26 0 -31Q34 -26 40 3Q29 -5 19 4Q8 -4 0 4Q-10 -4 -19 4Q-29 -5 -40 3M-19 4Q-16 -22 0 -31Q16 -22 19 4M0 -31V28Q-5 46 -16 31',27),
+ lanternwall:[[badge,0,0,0,1.8],[star,0,0,-2,1.1],[rays,0,0,-2,.64]],
+ pinlens:one('M-36 -20H-15L-9 -27H8L15 -20H36V24H-36Z M-36 -11H-16M16 -11H36'+loop(0,1,17)+loop(0,1,12)+loop(26,-3,3),-9),
+ whisper:one('M-32 -12H-18L6 -31V31L-18 12H-32Z M16 -12Q31 0 16 12 M23 -21Q48 0 23 21 M-17 12L-13 32H-23L-27 12 M-18 -12V12',-18),
+ chime:[[star,-14,-18,8,.73],[star,-14,18,-8,.73],[loop(-18,8,15)+loop(18,-8,15)+'M-21 -20L-27 -28M-30 -13L-39 -15M21 20L27 28M30 13L39 15']],
+ glasspen:one('M-9 36V-2L-13 -7L0 -39L13 -7L9 -2V36Z M0 -39V-14M-10 -2H10M-9 4H9M-9 29H9'+loop(0,-11,3),42),
+ nightline:one('M-12 -26L-9 -40H9L12 -26M-12 26L-9 40H9L12 26'+face+'M-1 -12V0L13 -11M28 -4H33V4H28',19),
+ silkreel:one(loop(-10,-6,23)+loop(-10,-6,17)+loop(-10,-6,6)+'M-10 17C46 20 8 44 31 23Q42 10 24 7L32 -4M24 7L20 -5',-10),
+ proofcase:[[casework],[badge,0,0,4,.75],[star,0,0,4,.49]],
+ prism:one('M-30 18L0 -33 30 18Z M-43 -8L3 0 42 -10M3 0L44 0M3 0L42 11M-23 14H23'),
+ porterkit:[[casework,-10],[cross,-10,0,4,.79],[band,-10,31,16,.42]],
+ vesperkit:[[bottle,-16,0,3],[star,-16,3,12,.82],[star,0,23,-22,.48]],
  watchglass:[[badge,0,0,0,1.75],[eye,0,0,0,.82]],
  typewriter:[['M-63 5L-35 -7H12V0H59V6H10L3 10H-12L-21 8 -26 23H-36L-32 7 -59 19Z M-36 -3H11M29 1V6M35 1V6M41 1V6M47 1V6 M-28 10Q-21 21 -16 8 '+loop(0,17,13)+loop(0,17,7),-19]],
  tripod:[[gun,-9,0,-9],['M-20 1L-46 34H-40L-8 5 -2 37H4L2 6 39 34H45L14 0 M-15 -19H13V-9H-15Z M17 -18L18 -5M24 -19L25 -6M30 -20L31 -7']],

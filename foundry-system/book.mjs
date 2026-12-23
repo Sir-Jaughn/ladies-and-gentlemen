@@ -59,7 +59,7 @@ const original=[
 ...Object.values(moves).map(m=>m.name+' · '+m.help),
 'Reload only the missing rounds from reserves. A revolver at 2/6 with three spare becomes 5/6 with none spare. House · A shot at or above the malfunction rating jams the weapon and fails. Finish a declared pair, then spend an action clearing Jammed. Respect listed attacks and reload costs manually across actions. A critical attack adds 2 damage.'],
 ['Armor and shields',
-'Physical hits pass through shields and test armor. Energy hits pass through armor and test shields. Each defense uses its strongest equipped piece. Tier I holds 5 charges, Tier II holds 10. Changing gear keeps the spent count.',
+'Physical hits test armor. Energy hits test shields. Armor Rating (AR) is your highest equipped armor tier, or 0 without armor. Each defense uses its strongest piece. Tier I holds 5 charges, Tier II holds 10. Changing gear keeps the spent count.',
 'Roll once for each damaging hit after reactions. Standard uses 1d2. A 1 halves damage and costs 2 charges. A 2 deals full damage and costs 3. Round damage up.',
 'HE (high explosive) halves on 01–65. AP (armor piercing) halves on 01–25. Roll 1d100. Higher rolls deal full damage. Costs stay 2 or 3. One last charge still grants a roll. At zero, take full damage without rolling.',
 'Example · An HE hit for 7 rolls 62. Take 4 damage and mark off 2 charges. The same roll with AP deals 7 and costs 3.'],
@@ -85,9 +85,10 @@ const original=[
 ['Character Advancement',
 'House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.',
 'Example · Research 45, improvement roll 62, gain 4. Write 49 and remove the check. Favorites persist independently. Name a relationship changed by the case.'],
-['Monsters and Supernatural Entities',
-'Give a Monster an instinct, habitat and weakness. Give an Entity a manifestation, an anchor and a bane. NPCs need a motive and a fact worth protecting. Keep independent tokens for separate injuries. Entities can channel and use Stability in place of Sanity.',
-'House · Before a lethal exchange, show a tell. A hound recoils from a camera flash. A revenant vanishes from a mirror exactly when the clock stops. Let the party test these observations.'],
+['Gadgets and Field Medicine',
+'Choose a patient or a device, then meet the requirement on its card. Roll 1d100 at or below the listed skill. Spend one medical use on a completed attempt. A failed check gives no recovery. A canceled check costs nothing.',
+'On success roll the recovery die. The GM restores HP, Sanity or Focus up to the patient’s maximum. Treat a wound or episode once. Use the item’s die instead of adding a second First Aid roll.',
+'Example · A medic rolls 28 against First Aid 35. A field dressing rolls 3 on 1d4. The patient at 8/12 HP returns to 11/12.'],
 ['Game Master Guidelines',
 'Agree on limits, a pause signal and whether to fade out any scene. Keep pressures fictional. Offer at least two routes to the truth. On a failed check change time, exposure or trust. Avoid making one failed test the end of the investigation.',
 'Declare the intended difficulty, wait for reactions and then choose Resolve. Review the recipient on a counterattack. Record exceptional rulings in the journal. The GM controls the passage of time, lasting injuries and the meaning of visions.'],
@@ -186,11 +187,12 @@ const sections=[
  [
   "Equipment and Inventory",
   17,
+  "Shotguns · Buckshot halves on 1 on 1d2. Roll 2d6 damage in normal range and 1d6 beyond. Slug deals 1d10+2 and halves on 01–35. Dragon’s Breath deals 1d8, outlines the target for a round and halves on 01–60. Use the Shotguns skill.",
   "Ladies & Gentlemen Certified · Choose a primary or alternate use with the GM. Use Check for tomes and gadgets.",
   "Field kit · Wear one piece per slot. Check reusable artifacts. Attack with damaging throws. Use other throwables and explosives. Crew weapons need GM approval.",
   "Choose Holy or Unholy to inspect a relic. The GM decides which relics appear in a case.",
   "In Foundry, use Change form in Inventory before the attack. A failed control save stops the attempt. A Sanity check or the Constitution roll after firing Retribution accompanies the attack. The GM chooses the consequence of a failure.",
-  "The Harkon Vanquisher and Horned One’s Bane require a new offering or kill for each reload. Resolve it with the GM. The Regulators keep separate ammunition counts. The Son draws one round from each pistol and must be separated before reloading. Invoking Testament leaves the book in your inventory.",
+  "Harkon needs an offering to reload and Horned One’s Bane needs a kill. The Son uses a round from each pistol. Separate the pair before reloading. Testament stays in your inventory.",
   23,
   16
  ],
@@ -242,9 +244,10 @@ const sections=[
   "Example · Open the Philippines and follow a partner office. During an investigation, your GM can change the local status in your campaign and circulate a dispatch."
  ],
  [
-  "Creatures and Supernatural Threats",
+  "Gadgets and Field Medicine",
   25,
-  "From Class I traces to Class Ω phenomena, the scale estimates consequences. It never promises a fair fight. Against the Saint, finding the vow that opens the seal matters more than a weapon."
+  "Gadgets stay in your inventory. Use a device once per scene unless its card specifies a rest. A Dawn prism tests Instrumentation and deals 1d4 energy damage on success. The GM handles its shield check. A Tailor’s repair case uses Armor Repair to restore 1d3 spent armor charges.",
+  "In Foundry open Inventory and choose Check or Use. The dice appear in chat. The GM applies recovery through Adjust and records restored armor in Manage charges."
  ],
  [
   "Game Master Handbook",

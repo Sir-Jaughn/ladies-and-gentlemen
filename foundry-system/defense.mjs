@@ -1,11 +1,21 @@
 // Shared by the ledger exercises, both dossier editors and the GM's resolution.
-export const odds=Object.freeze({Standard:50,HE:65,AP:25})
+export const odds=Object.freeze({Standard:50,HE:65,AP:25,Buckshot:50,Slug:35,DragonsBreath:60})
 export const ammoTypes=Object.keys(odds)
+export const loadName=k=>k==='DragonsBreath'?'Dragon’s Breath':k
+export const shells={
+ Buckshot:{dice:'2d6',far:'1d6',effect:'Use 2d6 in normal range, then 1d6 at long or extreme range.'},
+ Slug:{dice:'1d10+2',effect:'One hit on one target. Keep the same damage die across all range bands.'},
+ DragonsBreath:{dice:'1d8',effect:'On a hit, ghostfire outlines the target until the end of the next round. No ongoing damage.'}
+}
+export const loadsFor=skill=>ammoTypes.filter(k=>skill==='shotgun'||!Object.hasOwn(shells,k))
 export const tierName=t=>['None','Tier I','Tier II'][t]
 export const poolName=k=>k==='shield'?'Shield':'Armor'
 export const pools=['armor','shield']
 export function profile(load){
  switch(String(load||'').trim().toUpperCase()){
+  case 'BUCKSHOT':case 'BUCK SHOT':return 'Buckshot'
+  case 'SLUG':case 'SLUG SHOT':return 'Slug'
+  case 'DRAGON’S BREATH':case "DRAGON'S BREATH":case 'DRAGONS BREATH':case 'DRAGONSBREATH':return 'DragonsBreath'
   case 'HE':case 'HESH':return 'HE'
   case 'AP':case 'APFSD':case 'APFSDS':case 'HEAT':return 'AP'
   default:return 'Standard'

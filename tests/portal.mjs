@@ -229,6 +229,18 @@ function exercise(){
    q('[data-compare-now]').click()
    check(all('.contrast-table thead th').length===3,'Side-by-side comparison')
    fits('Comparison')
+   await route('rules/0','.fl-index')
+   const turn=async(direction,marker)=>{
+    const a=q('.fl-bottom>a:'+direction+'-child')
+    a.scrollIntoView({block:'end',behavior:'instant'})
+    const y=scrollY
+    a.click()
+    await wait(()=>q(marker),'turn '+direction)
+    check(Math.abs(scrollY-y)<2,'Book holds position on '+direction+' turn')
+   }
+   await turn('last','.fl-bottom>a:first-child')
+   await turn('first','.fl-index')
+   check(all('.fl-nav a').every(a=>a.scrollWidth<=a.clientWidth+1),'Chapter labels fit their links')
    await route('rules/8','[data-complete]')
    q('[data-complete]').click();q('[data-mark]').click();q('[data-saved]').click()
    check(q('[data-progress]').textContent==='1 of 24 read'&&all('.contents a').length===1,'Manual reading progress and bookmark')
@@ -256,6 +268,10 @@ function exercise(){
    await route('rules/16','[data-gift]')
    q('.fl-lab [data-roll]').click()
    check(q('[data-gift]').textContent.includes('8 / 10'),'Casting costs Focus on every attempt')
+   await route('rules/21/porterkit','[data-supply]')
+   check(q('.fl-lab [name=supply]').value==='porterkit','Medical item deep link')
+   q('.fl-lab [data-roll]').click()
+   check(q('.fl-lab output').textContent.includes('One use spent.'),'Field medicine practice')
    await route('rules/guide/checks','.lng-sample output')
    check(q('.lng-sample output').textContent.includes('Hard success'),'Practice in play guide')
    fits('Play guide')
@@ -280,10 +296,11 @@ function exercise(){
    q('.page-leaf a[href="#compendium/Ammunition/pistolbox"]').click()
    await wait(()=>q('.page-leaf[open] a[href="#compendium/Weapons/polestar"]'),'Matching weapons')
    q('.page-leaf .shut').click()
-   for(const [key,count] of [['weapon',10],['tank',3],['artillery',3],['rockets',3]]){
+   for(const [key,count] of [['weapon',15],['tank',3],['artillery',3],['rockets',3]]){
     q('[data-order='+key+']').click()
     check(all('.volume-grid .relic-mark').length===count,'Ammunition family '+key)
     fits('Ammunition '+key)
+    check(!q('[data-genre=Monsters],[data-genre=Spirits],[data-genre=Entities],[data-genre=Creatures]'),'Retired shelves')
    }
    await route('bestiary','[data-set] option[value="Field notes"]')
    q('[data-set]').value='Field notes'

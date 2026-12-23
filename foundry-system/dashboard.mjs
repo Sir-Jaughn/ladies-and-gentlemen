@@ -1,3 +1,4 @@
+import {defenses} from './defense.mjs'
 import {catalog} from './ledger.mjs'
 import {recommendations,talentFor,index} from './library.mjs'
 import {tokenSrc} from './tokens.mjs'
@@ -21,8 +22,8 @@ function position(x,y){
 }
 function center(){hud.style.cssText='';localStorage.removeItem(key()+'.xy');refresh()}
 function widgets(a){
- let s=a.system
- return `<button type="button" class="lng-who" data-lng="sheet"><img src="${esc(tokenSrc(a))}" alt=""><span><strong>${esc(a.name)}</strong><small>${esc(a.type==='agent'?s.calling:roles[a.type])}</small></span></button>
+ const s=a.system,guard=defenses(s,a.items)
+ return `<button type="button" class="lng-who" data-lng="sheet"><img src="${esc(tokenSrc(a))}" alt=""><span><strong>${esc(a.name)}</strong><small>${esc(a.type==='agent'?s.calling:roles[a.type])} · AR ${guard.armor.tier} · ${guard.armor.left}/${guard.armor.max}</small></span></button>
  ${[['health','HP'],['sanity','SAN'],['focus','FP']].map(([k,n])=>`<button type="button" class="lng-bar ${k}" data-lng="adjust"><span class="lg-stat-title"><i class="lg-mark" aria-hidden="true"></i>${n} &nbsp; ${s[k].value}/${s[k].max}</span><meter value="${Math.min(s[k].max,s[k].value)}" max="${s[k].max}"></meter></button>`).join('')}
  ${b('actors','Choose actor','users','','icon-only')}`
 }

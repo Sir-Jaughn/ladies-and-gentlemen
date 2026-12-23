@@ -1,4 +1,4 @@
-import {ammoTypes,pools,defenses,poolName,gearPool,tierName} from './defense.mjs'
+import {loadsFor,loadName,pools,defenses,poolName,gearPool,tierName} from './defense.mjs'
 import {relicMark} from './relic-marks.mjs'
 import {emblem} from './insignia.mjs'
 import {gear,itemFor,keyFor,shelfFor,equipmentShelves,professions,index,career,talentFor,recommendations} from './library.mjs'
@@ -65,18 +65,18 @@ function firingFields(s,key){
  <label>Capacity${s.relic==='regulators'?'7 each':num('capacity',s.capacity,1)}</label><label>Spare rounds${num('reserve',s.reserve,0,9999)}</label>
  <label>Range (ft)${num('range',s.range,1,9999)}</label></div>`:
  `<label>Reach (ft)${num('reach',s.reach,1,100)}</label>`}
- <details><summary>Weapon properties</summary><div class="lng-two">${rawText(s,{category:'Category',damageType:'Damage type (Energy tests shields)',special:'Special properties'})}${firearm&&!s.relicLoad?'<label>Default ammunition<select name="system.ammoType">'+options(ammoTypes.map(n=>[n,n]),s.ammoType)+'</select></label>':''}${numbers(s,{attacks:['Attacks per turn',12,1],...(firearm?{maxRange:['Max ft (0 = 4×)',39996],reloadCost:['Reload actions',12,1],malfunction:['Jam on',100,1]}:{})})}${firearm?check('jammed','Jammed',s.jammed):''}${key==='skill'?check('equipped','Equipped',s.equipped):field('weaponImage',s.weaponImage,'Weapon image path')}</div></details></div>`
+ <details><summary>Weapon properties</summary><div class="lng-two">${rawText(s,{category:'Category',damageType:'Damage type (Energy tests shields)',special:'Special properties'})}${firearm&&!s.relicLoad?'<label>Default ammunition<select name="system.ammoType">'+options(loadsFor(s[key]).map(n=>[n,loadName(n)]),s.ammoType)+'</select></label>':''}${numbers(s,{attacks:['Attacks per turn',12,1],...(firearm?{maxRange:['Max ft (0 = 4×)',39996],reloadCost:['Reload actions',12,1],malfunction:['Jam on',100,1]}:{})})}${firearm?check('jammed','Jammed',s.jammed):''}${key==='skill'?check('equipped','Equipped',s.equipped):field('weaponImage',s.weaponImage,'Weapon image path')}</div></details></div>`
 }
 function inventory(a,type){
  return Array.from(a.items).filter(i=>type?i.type===type:i.type!=='power').sort((a,b)=>a.sort-b.sort).map(i=>{
  const s=i.system,w=i.type==='weapon',p=i.type==='power',shot=w&&ranged(s.skill)
  const relic=relicOf(s),mode=formOf(s),key=keyFor(i),entry=gear[key]
- const reusable=entry?.category==='Artifacts'||entry?.category==='Weapons'&&!w
+ const reusable=entry?.category==='Gadgets'||entry?.activation||entry?.category==='Artifacts'||entry?.category==='Weapons'&&!w
  const armor=gearPool(i)
- const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?loaded(s)+'/'+s.capacity+' · '+(relic?.reload&&s.relic!=='regulators'?relic.reload:s.reserve+' spare')+' · '+s.range+' ft':s.reach+' ft reach'):relic?.rites?'Reusable scripture':armor?poolName(armor)+' · '+tierName(Math.min(s.protection,2))+' · '+(Math.min(2,s.protection)*5)+' charges':reusable?'Reusable · '+entry.facts.Skill:'× '+s.quantity
+ const desc=p?s.cost+' Focus':w?s.damage+' · '+(statsFor(a)[s.skill]?.[1]||0)+'% · '+(shot?loaded(s)+'/'+s.capacity+' · '+(relic?.reload&&s.relic!=='regulators'?relic.reload:s.reserve+' spare')+' · '+s.range+' ft':s.reach+' ft reach'):relic?.rites?'Reusable scripture':armor?poolName(armor)+' · '+tierName(Math.min(s.protection,2))+' · '+(Math.min(2,s.protection)*5)+' charges':reusable?'Reusable · '+entry.facts.Skill:entry?.recovery?entry.facts.Recovery+' · '+entry.facts.Skill+' · × '+s.quantity:'× '+s.quantity
  return '<section class="lng-cargo" title="'+esc(s.desc||desc)+'" draggable="true" data-cargo="'+i.id+'" data-type="'+(relic||entry?.category==='Weapons'?'weapon':i.type)+'" data-shelf="'+esc(entry?shelfFor(entry):'')+'" data-equipped="'+s.equipped+'" data-star="'+s.favorite+'"><div class="lng-item">'+
  (i.img&&!i.img.startsWith('icons/svg/')?'<img src="'+esc(i.img)+'" alt="">':key?relicMark(key,relic?.order):emblem(w?'Weapons':p?'Abilities':'Equipment'))+'<div><strong>'+esc(i.name)+(mode?' · '+esc(mode.label)+(s.relicLoad?' · '+esc(s.relicLoad):''):'')+'</strong><small>'+esc(desc)+(s.equipped&&!p?' · Equipped':'')+'</small></div>'+
- (armor||w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':relic?.rites?'Invoke':entry?.supply?'To reserve':reusable?'Check':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
+ (armor&&(!entry?.activation||!s.equipped)||w&&!s.equipped?'':b('use',w?'Attack':p?'Channel':relic?.rites?'Invoke':entry?.supply?'To reserve':reusable?'Check':'Use','dice-d20',i.id))+(shot&&s.equipped?b('reload','Reload','rotate-right',i.id):'')+
  (!p?b('dress',s.equipped?'Unequip':'Equip','',i.id):'')+b('pin','Favorite','star',i.id,s.favorite?'icon-only active':'icon-only')+'</div>'+
  (relic?'<div class="lng-row lng-relic">'+(mode?b('form','Change form','arrows-rotate',i.id):'')+
  '<small>'+esc(relic.order+' · '+(s.relic==='regulators'?'Mother '+s.ammo+'/7 · Father '+s.partnerAmmo+'/7 · ':'')+relic.rule)+'</small></div>':'')+
@@ -129,7 +129,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  page='bio'
  editing=false
  async _prepareContext(opts){
- const ctx=await super._prepareContext(opts),a=this.actor,s=a.system
+ const ctx=await super._prepareContext(opts),a=this.actor,s=a.system,guard=defenses(s,a.items)
  const tabs={bio:['Dossier',bio],skills:['Skills',skillsTab],inventory:['Inventory',actions],powers:['Abilities',calling],journal:['Journal',()=>area('notes',s.notes,meta[a.type][2]+' · '+meta[a.type][3])+'<div class="lng-two">'+prose(s,{clues:'Clues and evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history'})+'</div>'+(a.type==='agent'?serviceLog(a):'')+'<details><summary>Background</summary>'+prose(s,{...history,motivation:'Motivation',experience:'Encounters',assignment:'Assignment'})+'</details>'+psychePage(a)],token:['Token',tokenPage]}
  if(!tabs[this.page])this.page='bio'
  const call=a.type==='agent'?`<select name="system.calling" aria-label="Agent class">${options(['Investigator','Medium','Enforcer','Scholar','Physician','Scout'].map(k=>[k,k]),s.calling)}</select>`:`<span>${esc(s.occupation||meta[a.type][2])}</span>`
@@ -139,6 +139,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  <div class="lng-credentials"><div class="lng-luck"><i class="lg-clock" aria-hidden="true"></i><span>Luck <strong>${s.luck}</strong></span></div>
  <div>${this.isEditable&&a.isOwner?b('mode',this.editing?'Done':'Edit',this.editing?'check':'pen','','lng-mode'):''}${b('tab','Token settings','image','token','icon-only')}${b('adjust','Adjust','sliders','','icon-only')}</div></div></div>
  <div class="lng-attrs">${track(a,'health','Hit points')}${track(a,'sanity',a.type==='entity'?'Stability':'Sanity')}${track(a,'focus','Focus')}</div>
+ <div class="lg-guard-line"><b>Armor Rating ${guard.armor.tier}</b><span>Armor ${guard.armor.left} / ${guard.armor.max}</span><span>Shield ${guard.shield.left} / ${guard.shield.max}</span></div>
  <div class="lng-tabs">${Object.entries(tabs).filter(([k])=>k!=='token').map(([k,[n]])=>b('tab',n,'',k,k===this.page?'active':'')).join('')}</div>
  <div class="lng-scroll" data-section="${this.page}"><div class="lng-strip">
  <span>${this.editing?'Editing':'Play view'}</span>
@@ -247,8 +248,8 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  if(['import','export'].includes(cmd))return transfer(a,cmd==='export')
  if(['trained','favorites'].includes(cmd))return a.update({['system.'+cmd+'.'+k]:!a.system[cmd]?.[k]})
  if(cmd==='stats'&&game.user.isGM){
- const f=await input('GM adjustments','<p>Clear a field to restore its formula.</p>'+Object.entries(measures).filter(([k])=>!pools.includes(k)).map(([k,n])=>'<label>'+n+'<input type="number" name="'+k+'" value="'+esc(a.system.overrides?.[k]??'')+'"></label>').join(''))
- if(f)return a.update(Object.fromEntries(Object.keys(measures).filter(k=>!pools.includes(k)).map(k=>['system.overrides.'+k,f[k]??''])))
+ const f=await input('GM adjustments','<p>Clear a field to restore its formula.</p>'+Object.entries(measures).filter(([k])=>!pools.includes(k)&&k!=='armorRating').map(([k,n])=>'<label>'+n+'<input type="number" name="'+k+'" value="'+esc(a.system.overrides?.[k]??'')+'"></label>').join(''))
+ if(f)return a.update(Object.fromEntries(Object.keys(measures).filter(k=>!pools.includes(k)&&k!=='armorRating').map(k=>['system.overrides.'+k,f[k]??''])))
  }
  if(cmd==='adopt'&&game.user.isGM&&await dialogs().confirm({window:{title:'Adopt new limits?'},content:'Current points above a new maximum will be reduced. Dodge becomes base Dodge.'})){
  const d=derive(a.system,a.items),p={'system.skills.dodge':Math.max(1,Math.min(99,d.dodgeBase))}

@@ -1,5 +1,12 @@
 # Version history
 
+## 0.13.0 · The Blackwood salon · Website and Foundry system · 23 December 2026
+
+- Enter the salon to create an Agent or open the ledger. Forward and backward turns preserve reading position in both readers, with a wider book and a reduced-motion option through device settings.
+- Read Armor Rating alongside the remaining charges. Shotguns now accept Buckshot, Slug and Dragon’s Breath, with respective half-damage chances of 50%, 35% and 60%. The GM can change each chance.
+- Browse eight gadgets, six additional armor pieces and six new skills. All 15 medical supplies include requirements and recovery dice. Foundry rolls recovery after a successful check and the GM applies it. Try Chapter 21 or see the quick references on pages 27 and 28 of the PDF.
+- Retire the Monsters, Creatures, Spirits and Entities collections from the player catalog. Existing actor sheets and saved campaigns remain supported.
+
 ## 0.12.0 · The field ledger · Website and Foundry system · 23 December 2026
 
 - Open the Rulebook to turn pages, search across 24 chapters and practice calling choices, checks, armor, combat, gifts and advancement. The printable manual includes a defense reference on page 27.

@@ -15,7 +15,7 @@ function getPref(k,v){try{return JSON.parse(localStorage.getItem('lng4-'+k))??v}
 function put(k,v){try{localStorage.setItem('lng4-'+k,JSON.stringify(v))}catch{}}
 function toggle(a,n){if(a.includes(n))a.splice(a.indexOf(n),1);else a.push(n)}
 const facts=e=>'<dl>'+Object.entries(e.facts||{}).filter(([,v])=>v!=null).map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'
-const fields=['Type','Family','Slot','Defense','Tier','Charges','Load','Range','Focus','Collection','Rarity','Availability','Price','Damage','Skill','Calling','Characteristics','Region','Threat','Classification','Clearance']
+const fields=['Type','Family','Slot','Defense','Tier','Charges','Load','Recovery','Time','Range','Focus','Collection','Rarity','Availability','Price','Damage','Skill','Calling','Characteristics','Region','Threat','Classification','Clearance']
 function values(e,k){
  if(k==='Region')return e.branch?.region
  if(k==='Calling')return e.group==='Callings'?e.name:e.power?'Medium':e.facts?.Class||e.facts?.Callings
@@ -66,11 +66,11 @@ function relicDetails(e){
  return forms+facts({facts:detail})
 }
 export function compendium(el,route,{web=false,art='assets/',pick,reports={},editThreat}={}){
- let group=groupsOfBooks.find(g=>g===route[1])||(route[0]==='bestiary'?'Monsters':'Callings')
+ let group=groupsOfBooks.find(g=>g===route[1])||(route[0]==='bestiary'?'Eldritch gods':'Callings')
  let current=bookGroups[group].find(e=>e.key===route[2])
  let order=orders[group]?.some(([key])=>key===route[2])?route[2]:''
- const page=route[0]==='bestiary',choices=page?['Monsters','Creatures','Spirits','Entities','Eldritch gods']:groupsOfBooks
- el.innerHTML=`<div class="ref-heading"><div><span class="kicker">The agency collection</span><h2>${page?'Bestiary':'Compendium'}</h2></div>
+ const page=route[0]==='bestiary',choices=page?['Eldritch gods']:groupsOfBooks
+ el.innerHTML=`<div class="ref-heading"><div><span class="kicker">The agency collection</span><h2>${page?'Eldritch gods':'Compendium'}</h2></div>
  <input type="search" aria-label="Search the compendium" placeholder="Search all entries, skills, cities…"></div>
  <div class="bookshelf"><div class="genres">${choices.map(g=>'<button data-genre="'+g+'">'+emblem(g)+labels(g)+'<small>'+bookGroups[g].length+'</small></button>').join('')}</div>
  <div class="volume"><select class="narrow-genre" aria-label="Category">${choices.map(g=>'<option value="'+g+'">'+labels(g)+' ('+bookGroups[g].length+')</option>').join('')}</select>
@@ -138,6 +138,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  <div class="links"><button data-star></button><button data-compare></button>${editThreat&&source.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
   <div class="links endlinks">${e.zoneKind?'<a class="primary-link" href="#map/'+e.zoneKind+'">Show on the atlas →</a>':''}${e.branch?'<a class="primary-link" href="#map/'+e.key+'">Locate on Earth →</a>':''}
  ${kit&&web?'<a class="primary-link" href="#create/'+e.name+'">Create '+(e.name==='Enforcer'||e.name==='Investigator'?'an ':'a ')+e.name+' →</a>':''}
+ ${e.item&&gear[e.key]?.recovery||e.group==='Gadgets'?'<a href="#rules/21/'+e.key+'">Practice this item →</a>':''}
  <a href="#rules/'+(e.chapter??(kit?6:p?16:e.group==='Skills'?7:e.item?12:e.branch?20:e.group==='Conditions'?18:e.group==='Rituals'?17:e.group==='Abilities'?6:21))+'">Read related rules →</a></div>`
  const discovery=get('[data-discovery]')
  if(discovery)discovery.onchange=()=>{clues[source.key]=discovery.value;put('sightings',clues);draw();open(source)}

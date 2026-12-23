@@ -18,7 +18,7 @@ import {certified} from './foundry-system/armory.mjs'
 import {engravings} from './foundry-system/engravings.mjs'
 import {gear,midnightArms} from './foundry-system/library.mjs'
 import {catalog} from './foundry-system/ledger.mjs'
-console.log(JSON.stringify({reading,tables,lessons,issued:Object.entries(gear).filter(([,g])=>g.facts.Collection===certified).map(([k,g])=>[engravings[k],g.name,g.facts.Skill,g.facts.Damage||'Check',g.brief]),arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
+console.log(JSON.stringify({reading,tables,lessons,medicine:Object.values(gear).filter(g=>g.recovery).map(g=>[g.name,g.facts.Skill,g.facts.Recovery,g.facts.Uses,g.facts.Time]),devices:Object.values(gear).filter(g=>g.category==='Gadgets').map(g=>[g.name,g.facts.Skill,g.brief]),issued:Object.entries(gear).filter(([,g])=>g.facts.Collection===certified).map(([k,g])=>[engravings[k],g.name,g.facts.Skill,g.facts.Damage||'Check',g.brief]),arms:midnightArms.map(([,name,s,damage,dist,cap,,note])=>[name,catalog[s].name,damage,dist?dist+' ft':'Reach',cap||'–',note])}))
 """],cwd=base))
 reading,lessons,tables=data['reading'],data['lessons'],data['tables']
 version=json.loads((out.parent/'system.json').read_text())['version']
@@ -148,7 +148,7 @@ first=3+len(groups)
 for i,l in enumerate(lessons):
     entry(346,677-i*24,207,l[1],first+next(j for j,g in enumerate(gsets) if i in g))
 label('REFERENCE',346,447,'caps',11,wine)
-for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue','Certified armory','Armor and shields']):
+for i,t in enumerate(['Rolls and projections','Skill directory · I','Skill directory · II','Midnight issue','Certified armory','Armor and shields','Medicine and gadgets']):
     entry(346,420-i*24,207,t,first+len(gsets)+i)
 dial(448,199,79)
 c.showPage()
@@ -159,7 +159,7 @@ heading('Targets & field values')
 label('01   /   SKILL TARGETS',42,705,'caps',10,wine)
 grid(tables[0],[64,65,52,65],42,688,22)
 label('02   /   SAMPLE AGENT',305,705,'caps',10,wine)
-grid(tables[2],[175,73],305,688,22)
+grid(tables[2],[175,73],305,688,20)
 label('03   /   DISTANCE',42,357,'caps',10,wine)
 grid(tables[1],[148,190,172],42,339,26,13)
 label('Read the difficulty before comparing the dice. Drop fractions.',42,177,'italic',13,green)
@@ -169,8 +169,8 @@ for i in range(2):
     start('Skill directory '+str(i+1),'REFERENCE')
     heading('Skill directory   /   '+('I' if i==0 else 'II'))
     for k in range(2):
-        offset=i*48+k*24
-        grid([['Skill','Family','Base']]+skills[offset:offset+24],[124,86,38],42+k*262,697,24,11)
+        offset=i*52+k*26
+        grid([['Skill','Family','Base']]+skills[offset:offset+26],[124,86,38],42+k*262,697,22,11)
     c.showPage()
 start('Midnight issue','QUARTERMASTER')
 heading('Midnight issue')
@@ -212,13 +212,13 @@ label('01     CHOOSE THE DEFENSE',42,693,'caps',13,wine)
 grid([['Hit type','Check','Bypass','Tier I','Tier II'],['Physical','Armor','Shield','5 charges','10 charges'],['Energy','Shield','Armor','5 charges','10 charges']],[100,100,101,105,105],42,677,28,13)
 label('Use the highest equipped tier of each kind. Track the two pools separately.',42,570,'text',13)
 label('02     TEST EACH DAMAGING HIT',42,525,'caps',13,wine)
-grid([['Ammunition','Roll','Half damage','Full damage'],['Standard','1d2','1   (50%)','2   (50%)'],['High explosive   /   HE','1d100','01–65   (65%)','66–100   (35%)'],['Armor piercing   /   AP','1d100','01–25   (25%)','26–100   (75%)']],[166,83,131,131],42,508,29,13)
-label('Half damage costs 2 charges. Round up. Full damage costs 3 charges.',42,369,'caps',14,green)
-label('Spend only what remains. At zero, take full damage and skip the roll.',42,346,'text',13)
-label('03     COMPARE THE SAME HIT',42,301,'caps',13,wine)
-label('A physical hit deals 7 damage. The defender rolls 62 with 5 armor charges left.',42,275,'text',13)
+grid([['Ammunition','Roll','Half damage','Full damage'],['Standard','1d2','1   (50%)','2   (50%)'],['High explosive   /   HE','1d100','01–65   (65%)','66–100   (35%)'],['Armor piercing   /   AP','1d100','01–25   (25%)','26–100   (75%)'],['Buckshot','1d2','1   (50%)','2   (50%)'],['Slug','1d100','01–35   (35%)','36–100   (65%)'],['Dragon’s Breath','1d100','01–60   (60%)','61–100   (40%)']],[166,83,131,131],42,508,22,12)
+label('Half damage costs 2 charges. Round up. Full damage costs 3 charges.',42,334,'caps',14,green)
+label('Spend only what remains. At zero, take full damage and skip the roll.',42,313,'text',13)
+label('03     COMPARE THE SAME HIT',42,277,'caps',13,wine)
+label('A physical hit deals 7 damage. The defender rolls 62 with 5 armor charges left.',42,254,'text',13)
 for i,(load,loss,left) in enumerate([('HE',4,3),('AP',7,2)]):
-    y=214-53*i
+    y=207-47*i
     label(load,42,y,'title',22,green)
     for j in range(5):
         rect(114+32*j,y-1,26,17,green if j<left else '#d2c6aa')
@@ -227,6 +227,21 @@ for i,(load,loss,left) in enumerate([('HE',4,3),('AP',7,2)]):
 line(42,131,553,131)
 label('Apply a Veil Ward once after the checks. Confirm HP and remaining charges.',42,102,'text',13)
 label('These are the default odds. Ask the GM about changes in Foundry.',42,78,'italic',11,muted)
+c.showPage()
+start('Medicine and gadgets','FIELD TABLES    /    INVENTORY')
+heading('At the branch infirmary')
+label('Roll 1d100 against the skill. On success, roll recovery once. Cap it at the patient’s maximum.',42,711,'text',12)
+label('Spend one use even if the check fails. Check each item’s requirements in the Compendium.',42,691,'text',12)
+grid([['Medical supply','Check','Recovery','Uses','Time']]+data['medicine'],[138,108,105,42,118],42,670,18,11)
+label('GADGETS    /    KEEP AFTER USE',42,357,'caps',12,wine)
+for j,(name,skill,brief) in enumerate(data['devices']):
+    x,y=42+260*(j%2),331-68*(j//2)
+    label(name+'   /   '+skill,x,y,'caps',12,green,width=246)
+    desc=Paragraph(escape(brief),ParagraphStyle('device',fontName='text',fontSize=10.6,leading=12.3,textColor=HexColor(ink)))
+    _,height=desc.wrap(245,90)
+    assert height<39,(name,height)
+    desc.drawOn(c,x,y-6-height)
+    line(x,y-51,x+246,y-51,'#c7b895',.55)
 c.showPage()
 c.save()
 print(out.name, 'pages',c.getPageNumber()-1)

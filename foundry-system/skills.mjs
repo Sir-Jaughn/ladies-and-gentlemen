@@ -1,5 +1,11 @@
 // Each description gives the player a concrete action at the table.
 export const examples={
+ surveillance:'Watch a doorway without losing sight of the crowd. On success, pick out who keeps returning. A failed check draws a curious glance.',
+ signals:'Recognize a coded call sign through static. A success identifies the sending office. On a miss the transmission fades.',
+ instrument:'Calibrate a delicate device. A success separates a real signal from the noise. On failure, take a minute to reset it.',
+ armorer:'Inspect a worn defense during a safe rest. Use a Tailor’s repair case to restore 1d3 armor charges on success.',
+ triage:'Identify who needs help first. A Porter’s emergency roll can stabilize a downed ally and restore 1d6 HP on success.',
+ wardcraft:'Read the boundary of a ward. A success reveals which side is protected. A failed attempt alerts its keeper.',
  spot:'Notice something deliberately hidden. Look under the carpet for the outline of a brass key.',
  listen:'Pick out a faint sound in a noisy room. Separate a second heartbeat from the ticking of the clock.',
  library:'Locate a specific source in a collection. Find the missing guest in a hundred old registers.',

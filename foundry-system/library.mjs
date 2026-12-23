@@ -1,3 +1,4 @@
+import {stockMedicine} from './field-kit.mjs'
 import {issue,certified} from './armory.mjs'
 import {relics,relicItem} from './relics.mjs'
 import {designations,zonesOf,elba} from './zones.mjs'
@@ -115,22 +116,8 @@ for(const [category,rows] of Object.entries({
  ['case','Evidence case','forensics','Protect delicate evidence in transit. List each item and the Agent who handled it.',1],
  ['watch','Stopped pocket watch','etiquette','Show your agency credentials at a branch. Its hands rest at thirteen minutes past twelve.',1]
  ],
- 'Healing items':[
- ['wrap','Bandage roll','aid','Stabilize Bleeding on success. No additional HP for the same wound.',4],
- ['firstkit','First aid kit','aid','With GM approval restore 1d4 HP on success instead of a field dressing.',4],
- ['clean','Antiseptic tin','medicine','On success protect a wound from a contamination penalty through the next rest.',3],
- ['sedative','Dreamless vial','medicine','Fictional sedative. With consent suppress Panic for a scene. Lose the next action.',1],
- ['stim','Spark lozenge','endurance','Fictional stimulant. Recover 1 Focus for this scene. Take a fatigue penalty after it ends.',2],
- ['blessing','Blessed compress','ritual','With permission clear a supernatural mark after a quiet ritual. The Veil notices the caster.',2],
- ['dew','Dawn tincture','medium','Fictional. Recover 1 Focus after a safe rest. Dream of the last person who held the bottle.',1],
- ['dressing','Field dressing','aid','Attempt First Aid within reach. On success the GM may stabilize and restore 1d4 HP once per wound. Spend a dressing.',3],
- ['splint','Folding splint','aid','On a successful First Aid check support an injured limb for travel. No extra HP beyond normal treatment.',1],
- ['bag','Physician’s bag','medicine','Spend one supply during a safe night of treatment. A successful Medicine check can remove a major wound.',4],
- ['tonic','Warm restorative','endurance','Offer during a safe rest. With GM approval remove a fatigue penalty for one scene. No HP recovery.',2],
- ['journal','Grounding cards','insight','During a recovery scene invite the subject to recall a safe place. A successful Psychology check may restore 1 Sanity.',3],
- ['blanket','Wool rescue blanket','survive','Protect a patient from cold while arranging transport. The GM decides whether exposure penalties end.',1]
- ]
 }))for(const [k,name,skill,desc,quantity,protection=0] of rows)gear[k]={name,type:'gear',category,system:{skill,desc,quantity,protection,equipped:false}}
+stockMedicine(gear,catalog)
 for(const [key,g] of Object.entries(gear)){
  const s=g.system
  if(s.protection)g.category='Armor'
@@ -139,17 +126,14 @@ for(const [key,g] of Object.entries(gear)){
  s.weight=heavy?key==='tripod'?36:8:g.type==='weapon'||s.protection?2:0.5
  s.favorite=false
  if(g.type==='weapon')Object.assign(s,{malfunction:100,reloadCost:1,maxRange:0,penetration:0})
- g.facts={Skill:catalog[s.skill].name,Weight:s.weight+' lb each',Price:special?'Requisition':('$'+(heavy?32:g.type==='weapon'?14:s.quantity>1?2:5)),Rarity:special?'Rare':heavy?'Uncommon':'Common',Availability:special?'Sealed vault':heavy?'Depot':'Local branch',Clearance:special?'Director':'Agent',Origin:special?'Experimental agency collection':'1932 field issue · fictional prices'}
+ g.facts={...g.facts,Skill:catalog[s.skill].name,Weight:s.weight+' lb each',Price:special?'Requisition':('$'+(heavy?32:g.type==='weapon'?14:s.quantity>1?2:5)),Rarity:special?'Rare':heavy?'Uncommon':'Common',Availability:special?'Sealed vault':heavy?'Depot':'Local branch',Clearance:special?'Director':'Agent',Origin:special?'Experimental agency collection':'1932 field issue · fictional prices'}
  if(s.damage)Object.assign(g.facts,{Damage:s.damage,Range:(s.ammo?s.range:s.reach)+' ft',Attacks:s.attacks+' per round',...(s.ammo?{Capacity:s.capacity,Reload:'1 action',Malfunction:'100'}:{})})
  if(midnightArms.some(([id])=>id===key))g.facts.Collection='Midnight issue'
- if(g.category==='Healing items'){
- const slow=['bag','dew','journal','blessing','tonic'].includes(key)
- Object.assign(g.facts,{HP:['firstkit','dressing'].includes(key)?'1d4':'0',Sanity:key==='journal'?'+1':'0',Focus:['dew','stim'].includes(key)?'+1':'0',Uses:s.quantity,Time:slow?'Recovery scene':'One action',Limit:'Once per wound or episode. Spend a use even on failure.',Risk:'No recovery on failure. GM adjudicates effects.'})
- }
 }
 for(const [key,r] of Object.entries(relics))gear[key]=relicItem(key,catalog[r.skill].name)
 issue(gear,catalog)
 const knownNames=new Map(Object.entries(gear).map(([k,g])=>[g.name,k]))
+knownNames.set('Revolver cartridges','round')
 export function keyFor(item){
  const key=item?.system?.catalogKey||knownNames.get(item?.name)
  return typeof key==='string'&&Object.hasOwn(gear,key)&&gear[key].type===item?.type?key:null
@@ -177,24 +161,12 @@ export function career(calling){
  return {ratings:trainingPlan(skills).ratings,items:kit.map(itemFor)}
 }
 export const threats=[
- ['Creatures','hound','Night Hound','Mist gathers into a dark muzzle beside still water.','Its reflection arrives a step early.','Offer food and test Survival to pass without a fight.','survive',5],
- ['Creatures','moth','Letter moth','A thumb-sized moth with human handwriting on its wings.','Sealed letters arrive with their verbs missing.','Photograph its wings before the ink dries to recover a lost instruction.','photo'],
- ['Creatures','cat','Station cat','A pale cat walks the platform between two ticks of the clock.','Only the passengers who missed their train can see it.','Follow its prints to the place where a lost traveler left something important.','track'],
- ['Creatures','bird','Glass swift','A small bird made of rainwater strikes the same pane every dawn.','Each impact briefly shows the room as it was a year ago.','Compare the reflections to identify the missing object.','spot'],
- ['Creatures','crab','Key crab','A brass-shelled scavenger that nests inside forgotten locks.','An empty keyhole clicks when someone lies.','Offer a loose key and listen for the lock it fits.','listen'],
- ['Monsters','hollow','The Hollow','A masked revenant bound to a staircase and a stopped hour.','Its mask shows the face of the last guest to disappear.','Trace the sound that keeps it anchored. Test Occult to silence the clock.','occult',4],
- ['Monsters','porter','The Borrowed Porter','A uniform carrying an empty space where a guest used to be.','Every room it enters gains a suitcase.','Find the original luggage tag and speak the name of its owner.','investigate'],
- ['Monsters','widow','The Bell Widow','A shadow with a mourning veil trails anyone who answers the third ring.','The telephone cord casts two shadows.','Let the next call finish and answer the grief behind the voice.','medium'],
- ['Monsters','mimic','The Choir Below','A chorus beneath the floorboards borrows one voice at a time.','A companion’s words echo just before they speak.','Find the single singer who is always one beat late.','listen'],
- ['Monsters','guest','The Guest in Wax','A wax likeness replaces a person in the dining room.','It melts at the sound of its own name.','Find who supplied the name and return their place card.','question'],
  ['Eldritch gods','saint','The Saint','A red presence crowned in thorns answers prayers that no one admits making.','A crimson halo appears around the moon in photographs taken indoors.','Investigate which promise would open the seal. Treat the Saint as a campaign-scale threat.','forbidden'],
  ['Eldritch gods','tide','The Tide Behind the Stars','An intelligence that measures human lives in tides.','Fresh salt appears inside a sealed watch.','Compare tide tables with the hours of disappearance. Break the pattern before the next return.','science'],
  ['Eldritch gods','scribe','The Unwritten Patron','An unseen author that revises the past through contracts.','A signature changes while its owner is asleep.','Recover a witness’s account that predates the first revision.','law'],
  ['Eldritch gods','dawn','The Second Dawn','A false sun that rises inside the memory of a city.','The east-facing windows glow long after sundown.','Locate the first drawing of the second sun and return it to darkness.','history'],
- ['Entities','angel','Cruxi Fix','An angel who intends to release the Saint.','A feather rests on the inside of a sealed case.','Ask whose hand placed it there and which vow is still unbroken.','ritual'],
- ['Entities','mr','Mr...','A smiling man has watched the agency across generations. He waits.','One extra face appears in the oldest group photographs.','Compare the original negatives. His position changes when a new Agent joins.','photo']
 ]
-export const groupsOfBooks=['Callings','Skills','Abilities','Weapons','Ammunition','Throwables','Explosives','Armor','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals','Conditions','Monsters','Creatures','Spirits','Entities','Eldritch gods','Organizations','Branches','Locations','Lore']
+export const groupsOfBooks=['Callings','Skills','Abilities','Weapons','Ammunition','Throwables','Explosives','Armor','Gadgets','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals','Conditions','Eldritch gods','Organizations','Branches','Locations','Lore']
 export const index=[]
 function add(group,key,name,tag,description,detail,options={}){index.push({group,key,name,tag,description,detail,...options})}
 for(const [name,[tag,description,detail,skills,kit,portrait]] of Object.entries(paths)){
@@ -214,9 +186,9 @@ for(const [key,{name,category,system:s}] of Object.entries(gear)){
  const entry=gear[key]
  if(entry.brief){
   const f=entry.facts
-  const tag=entry.supply?f.Family+' · '+f['Per packet']:s.damage?s.damage+' · '+(s.ammo?s.range+' ft':s.reach+' ft reach'):
+  const tag=entry.recovery?f.Recovery+' · '+f.Skill:category==='Gadgets'?f.Skill+' · '+(f.Damage==='None'?f.Time:f.Damage):entry.supply?f.Family+' · '+f['Per packet']:s.damage?s.damage+' · '+(s.ammo?s.range+' ft':s.reach+' ft reach'):
    s.protection?f.Defense+' · '+f.Tier+' · '+f.Charges+' charges':f.Type+' · '+(f.Uses?f.Uses+' uses':f.Skill)
-  add(category,key,name,tag,entry.brief,entry.rule,{facts:f,skills:[s.skill],item:true,chapter:12})
+  add(category,key,name,tag,entry.brief,entry.rule,{facts:f,skills:[s.skill],item:true,chapter:entry.recovery||category==='Gadgets'?21:12})
   continue
  }
  const tag=s.damage?s.damage+' · '+(s.ammo?s.range+' ft':'5 ft reach'):s.quantity>1?s.quantity+' uses':'Field kit'
@@ -227,8 +199,6 @@ for(const [key,c] of Object.entries(catalog))add('Skills',key,c.name,c.category+
 for(const [g,k,n,d,tell,lead,skill,portrait] of threats)add(g,k,n,g==='Eldritch gods'?'Campaign threat':'Field signs',d,tell+' '+lead,{skills:[skill],portrait})
 for(const b of branches)add('Branches',b.code,b.country,b.region+' · '+b.city,'The '+b.house+' operates behind '+b.front+'.',b.lead+' '+b.clue,{skills:[b.skill],branch:b})
 for(const [g,k,n,d,t] of [
- ['Spirits','hall','Hall operator','An apparition at the abandoned switchboard connects calls from empty rooms.','Read the name on the last unpaid bill.'],
- ['Spirits','rattle','Cupboard rattle','A poltergeist rearranges evidence behind locked doors.','A carbon copy lets you reconstruct the order.'],
  ['Rituals','naming','Return of a name','A witness repeats the forgotten name at the threshold.','Agree a Focus cost with the GM. Test Ritual Knowledge. On failure a second name fades.'],
  ['Rituals','boundary','Salt boundary','Lay a line and name the thing that must stay outside.','On success the next crossing leaves a mark. On failure the mark points inward.'],
  ['Organizations','agency','Ladies & Gentlemen','An international network of Agents investigates breaches of the Veil.','Ask the night clerk for a stopped watch.'],
@@ -246,14 +216,13 @@ for(const [kind,d] of Object.entries(designations)){
 const effects={Bleeding:'Lose 1 HP at the end of your turn until stabilized.',Unconscious:'You cannot act. An ally must come to your aid.',Dying:'At zero HP, start a three-round rescue countdown.','Major wound':'A single injury equal to half maximum HP rounded up. Seek care.',Recovery:'Make space for rest and a consensual recovery scene.',Illness:'Agree a symptom with the GM. Seek Medicine during a safe rest.',Panic:'Choose a safe direction to flee or a familiar voice to follow.',Fear:'Name what made you afraid after losing Sanity.',Phobia:'Agree on a specific reminder of the incident.',Mania:'Choose a repeated action that helps your Agent feel safe.',Hallucinations:'Ask a witness to verify a troubling detail.','Temporary insanity':'A single loss of 5 or more Sanity can trigger a brief crisis.','Indefinite insanity':'A single loss of at least 10 Sanity can require extended recovery.','Mental breakdown':'At zero Sanity, pause the scene and agree how your Agent leaves danger.',Grappled:'Spend an action and test Strength to escape.',Disarmed:'Spend an action to recover your weapon.',Fatigue:'After a missed rest, agree a penalty on sustained effort.'}
 for(const n of new Set([...conditions,...Object.keys(effects)]))add('Conditions',n,n,'Condition',effects[n]||'Agree with the GM how '+n.toLowerCase()+' affects your Agent. Apply one penalty die when its trigger matters.','Record the cause and agree when to review it with the GM.')
 const ranks=['I · Trace','II · Disturbance','III · Hostile','IV · Severe','V · Catastrophic','VI · Apocalyptic','Ω · Unfathomable']
-const kinds=['Cryptid','Cryptid','Dimensional being','Unclassified phenomenon','Ancient guardian','Revenant','Possessed human','Restless spirit','Aberration','Cursed being','Eldritch horror','Cosmic entity','Eldritch god','Eldritch god','Demonic entity','Unclassified phenomenon','Apparition','Poltergeist']
-const habitats=['Fountains at dusk','Archives after the last page is read','Empty platforms between trains','East windows at dawn','Locked cabinets at closing time','Staircases as clocks stop','Unclaimed baggage desks','Telephone exchanges on the third ring','Rooms above a cellar','Dining halls after a missed toast','Sealed sanctuaries at a broken vow','Harbors at the lowest tide','Registry offices during a disputed inheritance','Mirrors facing the sunrise','Unattended reliquaries','Group photographs after an induction','Abandoned offices at switch change','Evidence stores when a seal is broken']
-index.filter(e=>['Monsters','Spirits','Entities','Creatures','Eldritch gods'].includes(e.group)).forEach((e,i)=>{
- const cosmic=e.group==='Eldritch gods',severity=cosmic?6:e.group==='Entities'?5:e.group==='Monsters'?2+i%3:i%2
- const b=branches[(i*13+4)%branches.length]
- e.tag=e.key==='mr'?'Unknown':'Class '+ranks[severity]
- e.facts={Threat:e.tag,Classification:kinds[i],Designation:'LG–'+(101+i),Report:b.city+' · '+(1902+i)+' · File '+(210+i),Manifestation:habitats[i],Exposure:severity===0?'Observe quietly':'GM may call for a Sanity check',Response:cosmic?'Prevent the awakening. Ordinary damage cannot destroy this presence.':'Document its tell, withdraw witnesses and isolate the anchor.'}
- if(cosmic)Object.assign(e.facts,{Symbol:['Thorn ring','Salt spiral','Broken signature','Twin suns'][i-10],Cult:['Red Votaries','The Drowned Calendar','Ink Brotherhood','Followers of Noon'][i-10],Relic:['Reliquary of the promise','Brine clock','Unfinished deed','Morning glass'][i-10],Omen:['Each broken vow opens another seal.','A harbor forgets the shore.','A city vanishes from every birth record.','Night disappears from every mirror.'][i-10]})
+const signs=['Sealed sanctuaries at a broken vow','Harbors at the lowest tide','Registry offices during a disputed inheritance','Mirrors facing the sunrise']
+index.filter(e=>e.group==='Eldritch gods').forEach((e,j)=>{
+ // Keep issued case numbers and branch assignments stable for existing records.
+ const i=10+j,b=branches[(i*13+4)%branches.length]
+ e.tag='Class '+ranks[6]
+ e.facts={Threat:e.tag,Classification:['Eldritch horror','Cosmic entity','Eldritch god','Eldritch god'][j],Designation:'LG–'+(101+i),Report:b.city+' · '+(1902+i)+' · File '+(210+i),Manifestation:signs[j],Exposure:'GM may call for a Sanity check',Response:'Prevent the awakening. Ordinary damage cannot destroy this presence.',
+ Symbol:['Thorn ring','Salt spiral','Broken signature','Twin suns'][j],Cult:['Red Votaries','The Drowned Calendar','Ink Brotherhood','Followers of Noon'][j],Relic:['Reliquary of the promise','Brine clock','Unfinished deed','Morning glass'][j],Omen:['Each broken vow opens another seal.','A harbor forgets the shore.','A city vanishes from every birth record.','Night disappears from every mirror.'][j]}
 })
 export const bookGroups=Object.fromEntries(groupsOfBooks.map(g=>[g,index.filter(x=>x.group===g)]))
 

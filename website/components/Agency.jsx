@@ -10,7 +10,7 @@ import {artFile,Clock,pages} from '../pages/Library.jsx'
 const primary=['dashboard','characters','rules','compendium','map']
 const sections=[
   ['Agent desk',['dashboard','characters','create','journal']],
-  ['Field library',['rules','compendium','map','bestiary','archive']],
+  ['Field library',['rules','compendium','map','archive']],
   ['Cases',['case','evidence','gm','admin']],
   ['At the table',['downloads','bulletin','news']]
 ]

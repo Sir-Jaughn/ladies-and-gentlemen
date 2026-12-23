@@ -1,0 +1,19 @@
+.hero.salon-entry{
+ background:#090a08 url('../../foundry-system/assets/salon.webp') center 60%/cover no-repeat;
+ min-height:clamp(580px,calc(100svh - 83px),1000px);padding:clamp(40px,4vw,86px) 5%;
+}
+.hero.salon-entry::before{background:linear-gradient(90deg,#07100ee0 0%,#07110eaa 27%,#09120e00 62%),linear-gradient(0deg,#06100e99,transparent 22%)}
+.hero.salon-entry::after{display:none}
+.hero.salon-entry .intro{margin:0;width:min(44vw,660px)}
+.hero.salon-entry .lamplight{background:radial-gradient(ellipse 13% 20% at 64% 38%,#ffd49229,transparent)}
+.hero.salon-entry p{font-size:clamp(17px,1.45vw,24px);text-wrap:balance}
+.hero.salon-entry .bar{flex-wrap:wrap}
+@media(max-width:800px){
+ .hero.salon-entry{background-position:76% top;background-size:auto 50%;background-color:#08100e;display:flex;align-items:flex-end;justify-content:center;padding:230px 20px 42px;min-height:min(780px,94svh)}
+ .hero.salon-entry::before{background:linear-gradient(0deg,#08100e 50%,#08100ec9 59%,transparent 81%)}
+ .hero.salon-entry .intro{width:min(100%,425px);padding:0}
+ .hero.salon-entry .intro h1{max-width:320px}
+ .hero.salon-entry .bar{gap:10px}
+ .hero.salon-entry .btn{padding:12px 15px}
+ .hero.salon-entry .sound{top:12px;bottom:auto}
+}

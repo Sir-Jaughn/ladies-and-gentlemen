@@ -1,4 +1,5 @@
-import {tierName} from './defense.mjs'
+import {stockCabinet} from './field-kit.mjs'
+import {tierName,odds,shells,loadName} from './defense.mjs'
 // The Blackwood armory. All values are tabletop ratings, never real equipment specifications.
 export const certified='Ladies & Gentlemen Certified'
 export const ammoFamilies=['Weapon rounds','Tank rounds','Artillery rounds','Rockets']
@@ -54,8 +55,14 @@ const grenades=[
  ['spindle','Spindle bolas','1d4',3,'A hit entangles one target in silver thread. It must pass a Strength check to move on its next turn.']
 ]
 // A packet is one inventory use. Only compatible non-relic weapons receive its reserve.
+const profiles={hexpress:'HE',apexpress:'AP',buckshot:'Buckshot',slug:'Slug',dragonshot:'DragonsBreath',bastion:'AP',vespershell:'HE',rookrocket:'HE'}
 const munitions=[
- ['round',0,'Revolver cartridges',6,['service','heavy'],'Standard issue for the service and heavy revolvers.'],
+ ['hexpress',0,'HE · High explosive',4,['rook','sport','carbine','moonrail'],'Use the rifle’s listed damage. Test the HE defense profile for each hit.'],
+ ['apexpress',0,'AP · Armor piercing',5,['rook','sport','carbine','moonrail'],'Use the rifle’s listed damage. Test the AP defense profile for each hit.'],
+ ['buckshot',0,'Buckshot',4,['lockgate','coach','scallop'],shells.Buckshot.effect],
+ ['slug',0,'Slug shot',4,['lockgate','coach','scallop'],shells.Slug.effect],
+ ['dragonshot',0,'Dragon’s Breath',3,['lockgate','coach','scallop'],shells.DragonsBreath.effect],
+ ['round',0,'Standard · Revolver cartridges',6,['service','heavy'],'Standard issue for the service and heavy revolvers.'],
  ['shell',0,'Box of shells',4,['lockgate','coach','scallop'],'A waxed carton from the canal patrol.'],
  ['silver',0,'Witness rounds',3,['service','heavy','polestar'],'A hit marks a manifested spirit for a scene. No extra damage.'],
  ['pistolbox',0,'Pistol rounds',7,['lark','pocket','polestar'],'The porter counts each packet against a brass token.'],
@@ -76,6 +83,12 @@ const munitions=[
  ['vowrocket',3,'Oathkeeper rocket',1,['comet'],'A struck ward loses its next reaction to an allied spell.']
 ]
 const armor=[
+ ['gambit','Gambit waistcoat','Body',1,2,'The lining hides one pocket-sized device. Gain one bonus die to conceal it with Sleight of Hand.'],
+ ['glassguard','Watchmaker’s gorget','Neck',1,1,'When a ward breaks within reach, its needle points toward the source until your next turn.'],
+ ['courier','Courier’s brigandine','Body',2,9,'Take one penalty die on Swim. A sealed pocket keeps the first paper clue dry through a crossing.'],
+ ['belfry','Belfry pauldrons','Arms',2,6,'On a successful Block, resist forced movement this turn. Both hands must be free.'],
+ ['aurora','Aurora parasol','Shield',1,2,'Occupies one hand. A successful Wardcraft check shows the direction of the last energy hit that spent a charge.'],
+ ['lanternwall','Lantern shield','Shield',2,7,'Occupies one hand. On a successful Block, illuminate the attacker until the end of the round.'],
  ['tux','Ambassador’s dinner jacket','Body',1,2,'Pass for a guest at formal functions. A hidden silk pocket keeps one invitation dry.'],
  ['cuirass','Railwarden cuirass','Body',2,14,'A fitted breastplate from the night train. Take a penalty die on Stealth in a quiet room.'],
  ['greatcoat','Stormwatch greatcoat','Body',2,6,'Waxed wool resists unnatural cold. Ignore the first cold penalty of the scene.'],
@@ -134,6 +147,7 @@ export function issue(gear,catalog){
  for(const [key,name,damage,count,brief] of grenades)
   register(key,name,'Throwables','thrown',brief,'One throw per turn. A miss still spends one. Use Reload to ready a spare.',1,key==='spindle'?'Bolas':'Grenade',{},
     {...stats(damage,25,1,count-1),maxRange:50},'Uncommon','$12')
+ stockCabinet(register,catalog,gear)
  for(const [key,name,slot,protection,weight,brief] of armor)
   register(key,name,'Armor',slot==='Shield'?'block':'endurance',brief,'Wear one item per slot.',weight,slot,
    {Slot:slot},{protection},protection>1?'Rare':'Uncommon',protection>1?'Requisition':'$28')
@@ -146,7 +160,7 @@ export function issue(gear,catalog){
     {Uses:count,Time:'One action'},{quantity:count},category==='Explosives'?'Rare':'Uncommon')
  }
  const existing={round:2,shell:2,silver:2}
- const basic={round:'Revolver',shell:'Shotgun',silver:'Spectral',pistolbox:'Pistol',railbox:'Rifle',tracer:'Rifle',drumbox:'Submachine gun',beltbox:'Machine gun',flarebox:'Signal',arrowcase:'Bow'}
+ const basic={hexpress:'Rifle',apexpress:'Rifle',buckshot:'Shotgun',slug:'Shotgun',dragonshot:'Shotgun',round:'Revolver',shell:'Shotgun',silver:'Spectral',pistolbox:'Pistol',railbox:'Rifle',tracer:'Rifle',drumbox:'Submachine gun',beltbox:'Machine gun',flarebox:'Signal',arrowcase:'Bow'}
  for(const [key,i,name,rounds,matches,brief] of munitions){
   const family=ammoFamilies[i],names=matches.map(k=>gear[k].name),skill=key==='silver'?'occult':gear[matches[0]].system.skill
   const unit=key==='arrowcase'?'arrows':rounds===1?'round':'rounds'
@@ -155,7 +169,11 @@ export function issue(gear,catalog){
    basic[key]||family,{Family:family,'Per packet':rounds+' '+unit,Fits:names.join(', ')},{quantity:existing[key]||1},
    i||key==='silver'||key==='tracer'?'Rare':'Common',i||key==='silver'||key==='tracer'?'Requisition':'$3')
   gear[key].supply={rounds,matches}
-  gear[key].facts.Load=key==='bastion'?'AP':['vespershell','rookrocket'].includes(key)?'HE':'Standard'
+  const load=profiles[key]||'Standard',shell=shells[load]
+  const g=gear[key]
+  Object.assign(g.facts,{Load:loadName(load),Damage:shell? (shell.far?shell.dice+' near · '+shell.far+' beyond':shell.dice):'Weapon dice',Check:'1d100 · '+catalog[skill].name,Requires:'Matching weapon · one round per shot',Defense:odds[load]+'% half damage by default'})
+  g.rule='Add '+rounds+' '+unit+' to a matching reserve. Reload, then choose '+loadName(load)+' in Tactical or Weapon properties. On a miss, spend the round without damage.'
+  g.system.desc=g.brief+' '+g.rule
  }
  for(const [key,g] of Object.entries(gear)){
   if(g.type!=='weapon')continue
@@ -163,12 +181,18 @@ export function issue(gear,catalog){
   if(compatible.length)g.facts.Ammunition=compatible.map(row=>row[2]).join(', ')
  }
  gear.coat.facts.Slot=gear.vest.facts.Slot='Body'
- for(const g of Object.values(gear)){
+ for(const [key,g] of Object.entries(gear)){
   const s=g.system
   if(g.category!=='Armor'||!s.protection)continue
   const shield=g.facts.Slot==='Shield'
   s.defenseType=shield?'Shield':'Armor'
-  Object.assign(g.facts,{Defense:s.defenseType,Tier:tierName(s.protection),Charges:5*s.protection})
+  const active={gambit:'sleight',belfry:'block',aurora:'wardcraft',lanternwall:'block',aegis:'block',vambrace:'parry'}[key]
+  if(active){
+   s.skill=active
+   g.activation=active
+   g.facts.Skill=catalog[active].name
+  }
+  Object.assign(g.facts,{Defense:s.defenseType,Tier:tierName(s.protection),Charges:5*s.protection,Requires:'Equip · '+g.facts.Slot,Check:active?'1d100 · '+g.facts.Skill+' for the extra effect':'Passive when equipped'})
   g.brief??=s.desc
   g.rule=g.facts.Tier+' · '+g.facts.Charges+' charges against '+(shield?'energy':'physical')+' hits. Equip to use. Only the highest tier of each defense counts.'
   s.desc=g.brief+' '+g.rule

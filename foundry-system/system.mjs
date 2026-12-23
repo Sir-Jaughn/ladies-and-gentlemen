@@ -1,4 +1,4 @@
-import {odds} from './defense.mjs'
+import {odds,loadName} from './defense.mjs'
 import {registerSync,propagate} from './tokens.mjs'
 import {derive,start} from './ledger.mjs'
 import {accessChanged,tickEffects} from './operations.mjs'
@@ -36,7 +36,10 @@ function itemModel(type){
  }
 }
 class LnGActor extends Actor{
- getRollData(){return {...super.getRollData(),dex:derive(this.system,this.items).initiative}}
+ getRollData(){
+  const d=derive(this.system,this.items)
+  return {...super.getRollData(),dex:d.initiative,armorRating:d.armorRating,armor:d.armor,shield:d.shield}
+ }
  async _preCreate(data,options,user){
  if(await super._preCreate(data,options,user)===false)return false
  const friendly=this.type==='agent',idx={agent:0,monster:5,entity:4,npc:6}[this.type]
@@ -47,7 +50,7 @@ class LnGActor extends Actor{
 }
 Hooks.once('init',()=>{
  for(const [type,chance] of Object.entries(odds))game.settings.register?.(ID,'half'+type,{
-  name:type+' · Half damage chance (%)',hint:'Armor and shield check for every hit. At 50% roll 1d2. Other percentages use 1d100.',
+  name:loadName(type)+' · Half damage chance (%)',hint:'Armor and shield check for every hit. At 50% roll 1d2. Other percentages use 1d100.',
   scope:'world',config:true,type:Number,default:chance,range:{min:0,max:100,step:1}
  })
  const config=foundry.applications.apps.DocumentSheetConfig

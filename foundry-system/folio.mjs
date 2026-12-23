@@ -1,16 +1,16 @@
 import {reading,tables} from './book.mjs'
 import {esc,powers,resolve} from './rules.mjs'
 import {fold} from './branches.mjs'
-import {professions} from './library.mjs'
+import {professions,gear} from './library.mjs'
 import {relicMark} from './relic-marks.mjs'
-import {ammoTypes,odds,hitResult,checkFor,defenseFor,poolName} from './defense.mjs'
+import {ammoTypes,loadName,shells,hitResult,checkFor,defenseFor,poolName} from './defense.mjs'
 import {plan,checkOutcome,settle} from './exchange.mjs'
 
 const num=n=>String(n).padStart(2,'0')
 const die=sides=>1+Math.floor(Math.random()*sides)
 const jump=(n,s,page=0)=>'<a href="#rules/'+n+(page?'/p'+(page+1):'')+'">'+s+'</a>'
 const sections={0:'Getting started',7:'Fieldwork',13:'Survival',16:'Beyond the Veil',19:'The agency',23:'Reference'}
-const captions=['','An invitation','The branch office','Playing a scene','A new dossier','Reading a sheet','Your calling','Training','The percentile die','Following a clue','The interview','On the road','Armor & shields','One exchange','Injuries','The cost of fear','The gifts','A ritual','In play','The debrief','Agency territories','Threats','Behind the screen','At the table','Field tables']
+const captions=['','An invitation','The branch office','Playing a scene','A new dossier','Reading a sheet','Your calling','Training','The percentile die','Following a clue','The interview','On the road','Armor & shields','One exchange','Injuries','The cost of fear','The gifts','A ritual','In play','The debrief','Agency territories','Field medicine','Behind the screen','At the table','Field tables']
 const plates=['','watch','kit','journal','coat','firstkit','kit','journal','coin','camera','gramophone','compass','watchglass','service','dressing','journal','watchglass','candle','kit','journal','compass','watchglass','journal','service','kit']
 const slips={
  1:['The first lead','What changed in the room when the clock struck thirteen?'],
@@ -27,12 +27,12 @@ const slips={
  17:['Before the rite','Agree on the price and the risk of an interruption before lighting the first candle.'],
  18:['Keep a record','Note the cause, the effect and when to clear each condition.'],
  20:['Branch register','An office in a Critical Zone can still take cases. Check the territory before departure.'],
- 21:['Follow the pattern','What draws the entity here? What keeps it here? What could release it?'],
+ 21:['Field note','Record the patient, supply spent and recovery roll. Treat each wound once.'],
  22:['Prepare a lead','Choose a fact the players need. Give them two different ways to uncover it.'],
  23:['Before the session','Open your Agent, check the active token and confirm your equipped weapon.']
 }
 const topLinks=[[4,'Create an Agent'],[6,'Classes'],[8,'Checks'],[12,'Armor & ammo'],[13,'Combat'],[16,'Abilities'],[24,'Tables']]
-const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:2}
+const firstCounts={0:0,6:2,8:2,12:4,13:2,16:2,19:2,21:3}
 function paginate([title,...lines],n){
  const spreads=[]
  if(n in firstCounts)spreads.push([lines.splice(0,firstCounts[n]),{lab:n}])
@@ -40,7 +40,8 @@ function paginate([title,...lines],n){
   const pair=[]
   // Balance the two facing pages, leaving whole paragraphs together.
   let len=0
-  while(lines.length&&(pair.length<2||len+lines[0].length<1450)){
+  const limit=n===0&&spreads.length===1?Math.ceil(lines.length/2):Infinity
+  while(lines.length&&pair.length<limit&&(pair.length<2||len+lines[0].length<1450)){
    len+=lines[0].length+24
    pair.push(lines.shift())
   }
@@ -77,6 +78,7 @@ const callouts=(n,web)=>'<div class="fl-more">'+({
  12:'<a href="#compendium/Armor">Armor ↗</a><a href="#compendium/Ammunition">Ammunition ↗</a><a href="#compendium/Weapons/holy">Holy ↗</a><a href="#compendium/Weapons/unholy">Unholy ↗</a>',
  13:jump(12,'Test your armor →')+'<a href="#rules/guide/combat">Combat guide ↗</a>',
  16:'<a href="#rules/guide/spells">Spells guide ↗</a>',19:'<a href="#rules/guide/leveling">Leveling guide ↗</a>',
+ 21:'<a href="#compendium/Gadgets">Gadgets ↗</a><a href="#compendium/Healing%20items">Medical supplies ↗</a>',
  20:'<a href="#compendium/Locations/safe-zones">Safe Zones ↗</a><a href="#compendium/Locations/critical-zones">Critical Zones ↗</a><a href="#map/zones">World Atlas ↗</a>'
 }[n]||'')+'</div>'
 function laboratory(n){
@@ -88,12 +90,13 @@ function laboratory(n){
  case 12:return '<h3>Resolve a hit</h3><div class="fl-lab">'+fields(
   select('type','Incoming hit',[['Physical','Physical'],['Energy','Energy']]),
   select('tier','Defense',[[1,'Tier I · 5'],[2,'Tier II · 10'],[0,'None']]),
-  select('ammo','Ammunition',ammoTypes.map(t=>[t,t==='Standard'?t:t+' · '+odds[t]+'%'])),
+  select('ammo','Ammunition',ammoTypes.map(t=>[t,loadName(t)])),
   '<label>Damage<input type="number" min="1" max="999" value="7" name="damage" required></label>')+
-  '<div data-pool></div><div class="fl-chance"></div><div class="fl-ctrl"><button data-roll class="fl-prime">Roll</button><button data-same>Try 62</button><button data-reset>Refill</button></div><output aria-live="polite"></output><small>Default odds · Practice only</small></div>'
+  '<div data-pool></div><small data-shell hidden></small><div class="fl-chance"></div><div class="fl-ctrl"><button data-roll class="fl-prime">Roll</button><button data-same>Try 62</button><button data-reset>Refill</button></div><output aria-live="polite"></output><small>Default odds · Practice only</small></div>'
  case 13:return lead('Play an exchange','Fire once at 20 ft. Choose the defender’s reaction to see which hit reaches armor.')+'<div class="fl-lab"><div class="fl-ctrl"><button data-evade="90">Failed Dodge</button><button data-evade="32">Dodge tie</button><button data-evade="10">Hard Dodge</button></div><div class="fl-flow" aria-live="polite"></div></div>'
  case 16:return '<h3>Channel a gift</h3><div class="fl-lab">'+select('power','Medium · Channeling 65%',Object.entries(powers).map(([k,p])=>[k,p.name]))+'<div data-gift></div><div class="fl-ctrl"><button class="fl-prime" data-roll>Roll 1d100</button><button data-reset>Reset Focus</button></div><output aria-live="polite"></output></div>'
  case 6:return '<h3>Find your calling</h3><div class="fl-lab">'+select('calling','Agent class',Object.keys(professions).map(k=>[k,k]))+'<div data-career aria-live="polite"></div></div>'
+ case 21:return '<h3>Try a field check</h3><div class="fl-lab">'+select('supply','Supply or gadget',Object.entries(gear).filter(([,g])=>g.recovery||g.category==='Gadgets').map(([k,g])=>[k,g.name]))+'<div data-supply></div><label>Skill rating<input name="ability" type="number" min="1" max="99" value="55" required></label><div class="fl-ctrl"><button data-roll class="fl-prime">Roll 1d100</button></div><output aria-live="polite">Practice only. Your dossier stays unchanged.</output></div>'
  case 19:return lead('At the debrief','Research 55 was marked during the case. Try one improvement check.')+'<div class="fl-lab">'+plate('journal')+'<button data-roll class="fl-prime">Roll for advancement</button><output aria-live="polite">Roll above 55 to improve.</output></div>'
  }
 }
@@ -115,6 +118,9 @@ function runLab(root,n,skill,practice){
   function draw(){
    const k=key(),max=5*val('tier'),left=remaining[k],c=check()
    q('[data-pool]').innerHTML='<b>'+poolName(k)+' · '+left+' / '+max+' charges</b>'+tracks(left,max)
+   const shell=shells[c.type]
+   q('[data-shell]').hidden=!shell
+   q('[data-shell]').textContent=shell?'Shotguns · '+shell.dice+' · '+shell.effect:''
    meter(q('.fl-chance'),c.percent)
    roll.textContent=left?'Roll 1d'+c.sides:'Apply hit'
    q('[data-same]').hidden=c.sides===2||!left
@@ -178,6 +184,28 @@ function runLab(root,n,skill,practice){
   q('select').onchange=view
   view()
  }
+ if(n===21){
+  const show=()=>{
+   const g=gear[val('supply')]
+   q('[data-supply]').innerHTML='<p>'+esc(g.brief)+'</p>'+example(g.facts.Check,g.facts.Requires+' · '+g.facts.Time)
+   out.textContent='Practice only. Your dossier stays unchanged.'
+  }
+  if([...q('select').options].some(o=>o.value===skill))q('select').value=skill
+  q('select').onchange=show
+  roll.onclick=()=>{
+   if(!q('input').reportValidity())return
+   const g=gear[val('supply')],r=resolve(+val('ability'),1,0,[die(100)])
+   const result=g.recovery||g.rollEffect
+   let note=g.recovery?'No recovery.':g.facts.Failure
+   if(r.success&&result){
+    const [,faces,bonus]=/^1d(\d+)(?:\+(\d+))?$/.exec(result.dice)
+    const amount=die(+faces)+Number(bonus||0)
+    note=result.dice+' → '+amount+' '+result.track+'.'
+   }else if(r.success)note=g.facts.Effect
+   out.textContent='Rolled '+r.n+' · '+r.label+'. '+note+(g.recovery?' One use spent.':' Device kept.')
+  }
+  show()
+ }
  if(n===19)roll.onclick=()=>{
   const d=die(100),gain=d>55?die(6):0
   out.textContent='Rolled '+d+'. '+(gain?'Gain '+gain+' on 1d6. Research 55 → '+(55+gain)+'.':'Research stays at 55.')+' Clear the mark.'
@@ -188,7 +216,16 @@ function runLab(root,n,skill,practice){
 function pageTurn(old,book,back){
  if(!old||matchMedia('(prefers-reduced-motion: reduce)').matches)return
  if(matchMedia('(max-width: 800px)').matches){
-  book.animate([{transform:'perspective(1200px) rotateY('+(back?-76:76)+'deg)',filter:'brightness(.66)'},{transform:'perspective(1200px) rotateY(0deg)',filter:'brightness(1)'}],{duration:420,easing:'ease-out'})
+  const leaf=old.cloneNode(true)
+  leaf.querySelectorAll('.fl-turn,.fl-phone-turn').forEach(node=>node.remove())
+  leaf.removeAttribute('data-number')
+  for(const x of leaf.querySelectorAll('*'))for(const a of x.getAttributeNames())if(a.startsWith('data-')||a==='name'||a==='id')x.removeAttribute(a)
+  leaf.setAttribute('aria-hidden','true')
+  leaf.inert=true
+  leaf.className='fl-phone-turn'+(back?' reverse':'')
+  book.append(leaf)
+  leaf.onanimationend=e=>{if(e.target===leaf)leaf.remove()}
+  setTimeout(()=>leaf.remove(),850)
   return
  }
  const overlay=document.createElement('div')
@@ -221,6 +258,9 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const marks=getPref('marks',[]),finished=getPref('chapters',[]).filter(v=>Number.isInteger(v)&&v>0&&v<=24)
  let paper=getPref('light',true),size=getPref('size',18),savedOnly=false
  const first=n===0&&page===0,hasLab=spreads[page][1]?.lab!=null
+ // Capture the reading position before removing either leaf. Shorter spreads
+ // must not lower the document's scroll limit below that position.
+ const position=old?window.scrollY:null
  const prev=page?jump(n,'‹　Back',page-1):n?jump(n-1,'‹　Back',volume[n-1].length-1):'<span></span>'
  const next=page+1<spreads.length?jump(n,first?'Begin　›':'Turn page　›',page+1):n===24?jump(0,'Start again　›'):jump(n+1,'Next chapter　›')
  const resumeLink=(resume||last)&&!route[1]&&reading[resume]?jump(resume,'Resume · '+num(resume),last):''
@@ -308,5 +348,11 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  document.addEventListener('keydown',key)
  clearKeys=()=>document.removeEventListener('keydown',key)
  menu()
- if(old&&Number(old.dataset.number)!==offset)pageTurn(old,book,Number(old.dataset.number)>offset)
+ if(position!==null){
+  const missing=Math.ceil(position+innerHeight-document.documentElement.scrollHeight)
+  // Extend the paper itself, keeping the controls within reach on shorter spreads.
+  if(missing>0)book.style.setProperty('--turn-height',Math.ceil(book.getBoundingClientRect().height+missing)+'px')
+  if(window.scrollY!==position)window.scrollTo({top:position,behavior:'instant'})
+  if(Number(old.dataset.number)!==offset)pageTurn(old,book,Number(old.dataset.number)>offset)
+ }
 }

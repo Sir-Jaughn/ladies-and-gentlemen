@@ -542,6 +542,26 @@ for(const [key,remaining] of [['lunarbook',1],['gramophone',1],['secondhand',1],
  assert.equal(armory[key].system.quantity,remaining,key)
 }
 console.log('Armory passed on v14 Item models, including transfer, cancel, reusable checks and consumables.')
+input=null
+game.user.targets=new Set()
+const doses=armory.firstkit.system.quantity
+await usePackItem(custodian,armory.firstkit.id)
+assert.equal(armory.firstkit.system.quantity,doses)
+input={diff:1,mod:0}
+rollFaces.push(1,3,99,1,2,1,4)
+const treatment=await usePackItem(custodian,armory.firstkit.id)
+assert.deepEqual(treatment.recovery,{dice:'1d4',track:'HP',total:3})
+const mistake=await usePackItem(custodian,armory.firstkit.id)
+assert.equal(mistake.success,false)
+assert.equal(mistake.recovery,undefined)
+assert.equal(armory.firstkit.system.quantity,doses-2)
+const repair=await usePackItem(custodian,armory.proofcase.id)
+assert.deepEqual(repair.recovery,{dice:'1d3',track:'armor charges',total:2})
+await usePackItem(custodian,armory.prism.id)
+assert.equal(armory.prism.system.quantity,1)
+assert.equal(armory.proofcase.system.quantity,1)
+assert.equal(rollFaces.length,0)
+console.log('Medical and gadget checks passed on v14, including success, miss, cancel, repair and damage.')
 // Exercise a complete GM exchange on native v14 models, including a canceled dialog.
 canvas.tokens.controlled=[t1]
 setTarget()
@@ -580,4 +600,15 @@ for(const [ammo,kind,face,hpAfter,armorSpent,shieldSpent] of [
  assert.equal(wolf.system.shieldSpent,shieldSpent)
  assert.equal(rollFaces.length,0)
 }
+swap(owner)
+ev.system.attack='shotgun'
+ev.system.damageType='Physical'
+ev.system.ammo=2
+input={move:'single',band:'auto',ammoType:'Slug'}
+rollFaces.push(5,7)
+const slug=await combat.attack(ev,{id:'main',quick:false})
+assert.equal(slug.plan.ammoType,'Slug')
+assert.equal(slug.hits[0].damage,9)
+assert.equal(ev.system.ammo,1)
+assert.equal(rollFaces.length,0)
 console.log('Charges passed on v14 models, including GM authority, cancellation, receipts, Standard, HE, AP and energy routing.')

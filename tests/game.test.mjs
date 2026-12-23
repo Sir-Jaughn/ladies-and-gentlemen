@@ -330,7 +330,11 @@ test('Grand Registry notes survive a schema 1 round trip and use the same rating
  assert.deepEqual(file.system.bio,s.bio)
  assert.equal(file.system.trained.channel,true)
  assert.equal(file.system.skills.channel,75)
- assert.equal(index.find(e=>e.key==='mr'&&e.group==='Entities').facts.Threat,'Unknown')
+ for(const group of ['Entities','Monsters','Creatures','Spirits']){
+  assert(!index.some(e=>e.group===group))
+  assert(!bookGroups[group])
+ }
+ assert.equal(bookGroups['Eldritch gods'].length,4)
  for(const name of ['catalog.png','offices.png']){
   const png=readFileSync(new URL('../foundry-system/assets/'+name,import.meta.url))
   assert.equal(png.slice(1,4).toString(),'PNG')
@@ -394,7 +398,7 @@ test('sanctuaries and critical areas are independent of branch operations',()=>{
  }
 })
 test('Every armor face, charge cost, world override and depleted hit',async()=>{
- for(const [type,sides,wins] of [['Standard',2,1],['HE',100,65],['AP',100,25]]){
+ for(const [type,sides,wins] of [['Standard',2,1],['HE',100,65],['AP',100,25],['Buckshot',2,1],['Slug',100,35],['DragonsBreath',100,60]]){
   const c=checkFor(type)
   assert.equal(c.sides,sides)
   for(let i=1;i<=sides;i++){
@@ -417,6 +421,16 @@ test('Every armor face, charge cost, world override and depleted hit',async()=>{
  assert.deepEqual([rapid.loss,rapid.spent,rapid.left,rolls],[10,5,0,1])
  assert.deepEqual(['AP','HE','HEAT','HESH','APFSD','Incendiary'].map(ammoProfile),['AP','HE','AP','HE','AP','Standard'])
 })
+test('Shotgun loads change damage and reject incompatible skills',()=>{
+ const gun={name:'Coach gun',kind:'shoot',skill:'shotgun',rating:70,damage:'2d6',ammo:2,attacks:2}
+ for(const [type,dice,far] of [['Buckshot','2d6','1d6'],['Slug','1d10+2','1d10+2'],['Dragon’s Breath','1d8','1d8']]){
+  const load={ammoType:type}
+  assert.equal(plan(gun,load).damage,dice)
+  assert.equal(plan(gun,{...load,band:'far'}).damage,far)
+  assert.equal(plan(gun,{...load,band:'extreme'}).damage,far)
+  assert.match(plan({...gun,skill:'firearms'},load).error,/shotgun/)
+ }
+})
 test('Separate defense pools and selected load survive the dossier bridge',()=>{
  const items=['vest','coat','aegis','watchglass'].map(itemFor)
  for(const i of items)i.system.equipped=true
@@ -425,9 +439,12 @@ test('Separate defense pools and selected load survive the dossier bridge',()=>{
  const c=character(JSON.parse(JSON.stringify(file)))
  const d=defenses(c.system,c.items)
  assert.deepEqual([d.armor.left,d.shield.left],[7,8])
+ assert.equal(derive({...c.system,armorSpent:10},c.items).armorRating,2)
+ assert.equal(derive(c.system,[]).armorRating,0)
  c.items[0].system.equipped=false
  c.items[2].system.quantity=0
  assert.equal(derive(c.system,c.items).armor,2)
+ assert.equal(derive(c.system,c.items).armorRating,1)
  assert.equal(derive(c.system,c.items).shield,3)
  c.items[0].system.equipped=true
  assert.equal(derive(c.system,c.items).armor,7)

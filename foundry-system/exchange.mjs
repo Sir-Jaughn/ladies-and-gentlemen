@@ -1,4 +1,4 @@
-import {profile} from './defense.mjs'
+import {profile,shells} from './defense.mjs'
 import {formOf,loaded,relicOf} from './relics.mjs'
 import {ranged} from './ledger.mjs'
 // Pure rules shared by the dashboard, the attack preview and chat settlement.
@@ -54,8 +54,12 @@ export function plan(w,config={}){
  const cover=ranged?clamp(Math.trunc(+config.cover||0),0,2):0
  const edge=clamp(Math.trunc(+config.mod||0),-2,2)
  const mod=clamp((m.mod||0)+edge-cover,-2,2),diff=band==='extreme'?5:band==='far'?2:1
- return {damageType:w.damageType||'Physical',ammoType:ranged?profile(w.relicLoad||config.ammoType||w.ammoType):'Standard',
-  penetration:w.penetration||0,name:m.name,kind:w.kind,code,skill:w.skill,weapon:w.name,damage:m.effect?'':w.damage,
+ const ammoType=ranged?profile(w.relicLoad||config.ammoType||w.ammoType):'Standard'
+ const shell=shells[ammoType]
+ if(shell&&w.skill!=='shotgun')return {error:'Select a shotgun to use these shells.'}
+ const damage=shell?(band!=='near'&&shell.far||shell.dice):w.damage
+ return {damageType:w.damageType||'Physical',ammoType,loadEffect:shell?.effect||'',
+  penetration:w.penetration||0,name:m.name,kind:w.kind,code,skill:w.skill,weapon:w.name,damage:m.effect?'':damage,
   bonus:(m.bonus||0)+(w.db||0),effect:m.effect||'',band,cover,mod,diff,rating:w.rating,target:Math.floor(w.rating/diff),
   count:m.shots||1,rounds,left:w.ammo-rounds}
 }
