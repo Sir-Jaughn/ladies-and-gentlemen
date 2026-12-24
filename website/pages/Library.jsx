@@ -1,4 +1,5 @@
 import {Mark} from '../components/Mark.jsx'
+import {useQuiet} from '../services/motion.js'
 import {calls,paths,career,professions} from '../../foundry-system/library.mjs'
 import {roles} from '../../foundry-system/rules.mjs'
 import {catalog} from '../../foundry-system/ledger.mjs'
@@ -48,9 +49,10 @@ function ClassGallery(){
 }
 function Wordmark(){
   const base=import.meta.env.BASE_URL
-  const [still,freeze]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const reduced=useQuiet()
+  const [still,freeze]=useState(false)
   return <h1 aria-label="Ladies & Gentlemen">
-    {still?<img src={base+'wordmark.png'} alt="Ladies & Gentlemen"/>:
+    {reduced||still?<img src={base+'wordmark.png'} alt="Ladies & Gentlemen"/>:
       <video src={base+'wordmark.webm'} poster={base+'wordmark.png'} muted playsInline autoPlay onError={()=>freeze(true)} aria-label="Ladies & Gentlemen"/>}
   </h1>
 }

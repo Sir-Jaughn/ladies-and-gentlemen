@@ -101,7 +101,6 @@
   .desk-index :is(.mark,.symbol){color:#d7b271;width:24px;height:24px}
   .desk-index .mark:last-child{margin-left:auto;width:17px}
 }
-@media(prefers-reduced-motion:reduce){.result-hand{transition:none}}
 @media screen {
   .hero .welcome-back{overflow-wrap:anywhere}
   .front-links{grid-template-columns:repeat(4,minmax(0,1fr))}

@@ -236,11 +236,9 @@
  .file-board .inside-cover:not(.has-pages):has(.swing-shut:is(:hover,:focus-visible)):after{
   position:absolute;inset:0;content:"";pointer-events:none;background:linear-gradient(90deg,#fff6d640,transparent 19%)
  }
- @media(prefers-reduced-motion:no-preference){
-  .page-grip:after{transition:transform .18s ease}
-   .file-desk[data-phase=closed] .folder-hinge{transition:transform .32s}
-  .file-desk[data-phase=closed] .folder-motion:has(.unseal-folder:is(:hover,:focus-visible)) .folder-hinge{transform:rotateY(-4deg)}
- }
+ html[data-motion=full] .page-grip:after{transition:transform .18s ease}
+ html[data-motion=full] .file-desk[data-phase=closed] .folder-hinge{transition:transform .32s}
+ html[data-motion=full] .file-desk[data-phase=closed] .folder-motion:has(.unseal-folder:is(:hover,:focus-visible)) .folder-hinge{transform:rotateY(-4deg)}
  @media(max-width:1010px){
   .file-desk .file-board button:is(.grip-tl,.grip-bl){left:1px;width:calc(var(--hinge) - 4px);height:36px}
   .file-board .page-grip:is(.grip-tl,.grip-bl):after{transform:scale(.85)}

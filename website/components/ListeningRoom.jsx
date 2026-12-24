@@ -1,10 +1,17 @@
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
+import {followMotion,useQuiet} from '../services/motion.js'
 
 const key='lng.listening-room.1'
 const levels={master:'Master volume',music:'Noir jazz',ambient:'Rain',interface:'Interface effects',radio:'Radio communications'}
-const defaults={master:55,music:42,ambient:55,interface:64,radio:42,mute:true,quiet:false}
+const defaults={master:55,music:42,ambient:55,interface:64,radio:42,mute:true,motion:'system'}
 function restore(){
- try{return {...defaults,...JSON.parse(localStorage.getItem(key))}}catch{return defaults}
+ try{
+  const {quiet,motion,...saved}=JSON.parse(localStorage.getItem(key))||{}
+  // Keep both positions of the previous "Reduce motion" switch. A new
+  // browser follows the device until the reader makes a site choice.
+  const previous=quiet===true?'quiet':quiet===false?'full':'system'
+  return {...defaults,...saved,motion:['full','quiet','system'].includes(motion)?motion:previous}
+ }catch{return defaults}
 }
 // Offsets into a recorded sound-effects reel, in seconds. Reuse a single
 // foreground voice for all incidental sounds, even during rapid navigation.
@@ -106,6 +113,8 @@ function player(report){
 }
 export function ListeningRoom({page}){
  const [prefs,update]=useState(restore),[error,report]=useState('')
+ const reduced=useQuiet()
+ useLayoutEffect(()=>followMotion(prefs.motion),[prefs.motion])
  const dialog=useRef(null),device=useRef(null)
  if(!device.current)device.current=player(report)
  const mix=device.current
@@ -116,7 +125,7 @@ export function ListeningRoom({page}){
   const button=e=>{
    const b=e.target.closest('button,summary')
    if(!b||b.closest('.desk-audio,.close-folder,.leaf-controls,.tabs,.frequencies,.chapter-advance,.steps,.branchlist,.regular-index'))return
-   mix.cue(b.closest('.stat-edit')?'pencil':b.matches('[aria-label="Save sheet"]')?'stamp':b.closest('.office-matches')?'branch':'key')
+   if(!b.matches('[aria-label="Save sheet"]'))mix.cue(b.closest('.stat-edit')?'pencil':b.closest('.office-matches')?'branch':'key')
   }
   window.addEventListener('lng-sound',sound)
   window.addEventListener('lng-mixer',show)
@@ -134,7 +143,6 @@ export function ListeningRoom({page}){
  },[mix])
  useEffect(()=>{mix.scene(page)},[page,mix])
  useEffect(()=>{
-  document.documentElement.dataset.motion=prefs.quiet?'quiet':'full'
   try{localStorage.setItem(key,JSON.stringify(prefs))}catch{report('This browser cannot remember your sound settings.')}
  },[prefs])
  function set(name,value){
@@ -151,7 +159,12 @@ export function ListeningRoom({page}){
   <section><div className="sound-title"><h2>Listening room</h2><button onClick={()=>dialog.current.close()} aria-label="Close sound settings">×</button></div>
   <button className="gold" aria-pressed={!prefs.mute} onClick={()=>set('mute',!prefs.mute)}>{prefs.mute?'Enable sound':'Mute all sounds'}</button>
   {Object.entries(levels).map(([id,label])=><label key={id}><span>{label}</span><input type="range" min="0" max="100" aria-label={label} value={prefs[id]} onChange={e=>set(id,+e.target.value)} onPointerUp={()=>mix.cue(id==='radio'?'tune':id==='interface'?'turn':'')}/><output>{prefs[id]}%</output></label>)}
-  <label className="quiet-switch"><input type="checkbox" checked={prefs.quiet} onChange={e=>set('quiet',e.target.checked)}/>Reduce motion</label>
+  <label className="quiet-switch">Animations
+   <select aria-label="Website animations" value={prefs.motion} onChange={e=>set('motion',e.target.value)}>
+    <option value="system">Use device setting</option><option value="full">Full motion</option><option value="quiet">Reduced motion</option>
+   </select>
+  </label>
+  <p role="status">{reduced?'Reduced motion is active. Choose Full motion for page turns, stamps and previews.':'Full motion is active for page turns, stamps and previews.'}</p>
   <p>Jazz Noir Detective Music and Rain Forest Puddles · looping excerpts. Your mix stays on this device.</p>
   {error&&<p role="alert">{error}</p>}
   </section>

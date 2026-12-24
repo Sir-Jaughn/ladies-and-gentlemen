@@ -1,6 +1,7 @@
 import React,{useEffect,useState,useRef} from 'react'
 import {arts,schools} from '../../salon/arts.mjs'
 import {preview} from '../../salon/preview.mjs'
+import {useQuiet} from '../services/motion.js'
 import '../styles/effects.css'
 
 export function EffectPreview(){
@@ -8,7 +9,8 @@ export function EffectPreview(){
  const screen=useRef(null)
  const [title,,color,group,,hint]=arts[key]
  const choices=category=>Object.keys(arts).filter(k=>arts[k][3]===category)
- useEffect(()=>preview(screen.current,key),[key,replay])
+ const reduced=useQuiet()
+ useEffect(()=>preview(screen.current,key,null,null,reduced),[key,replay,reduced])
  function choose(k){select(k);bump(n=>n+1)}
  return <section id="effect-stage" className="lng-samples" tabIndex={-1} aria-labelledby="effects-title">
    <header><div><small>Midnight Salon · 22 built-in previews</small><h2 id="effects-title">Token effects</h2></div>
@@ -24,7 +26,7 @@ export function EffectPreview(){
      <div className="fx-stage">
        <canvas width="1152" height="384" ref={screen} aria-label={title+' animation preview'} role="img" />
        <div className="fx-caption"><div aria-live="polite"><h3 style={{color}}>{title}</h3><p>{hint}</p></div>
-         <button type="button" onClick={()=>bump(n=>n+1)}>↻ Replay</button>
+         {reduced?<button type="button" onClick={()=>window.dispatchEvent(new Event('lng-mixer'))}>Motion settings</button>:<button type="button" onClick={()=>bump(n=>n+1)}>↻ Replay</button>}
        </div>
      </div>
    </div>

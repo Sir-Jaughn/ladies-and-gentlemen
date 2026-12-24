@@ -44,9 +44,17 @@
  .intake-desk .application{margin:0 auto;padding:0;border:none;background:none;box-shadow:none}
  .application .record-status{display:inline-block;float:right;color:#8b3526;text-transform:uppercase;letter-spacing:.1em;font:600 12px 'Courier New',monospace;border:3px double;padding:6px;transform:rotate(-3deg)}
  .application .derived-review{margin:14px 0}
- .filed-imprint{position:absolute;top:40%;left:50%;font:bold clamp(16px,3vw,40px) 'Courier New',monospace;color:#872b1c;border:5px double;padding:10px 24px;background:#fff2cfed;transform:translate(-50%,-50%) rotate(-9deg);text-transform:uppercase;animation:filed .31s both;white-space:nowrap}
- @keyframes filed{0%{opacity:0;transform:translate(-50%,-50%) rotate(-13deg) scale(1.6)}70%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(.95)}}
- .filing .intake-board{animation:enclose .47s both}
+ .filed-imprint{position:fixed;top:48%;left:50%;transform:translate(-50%,-50%) rotate(-9deg);z-index:600;display:flex;align-items:center;gap:12px;pointer-events:none;color:#882d20;background:#f9ebcefa;border:5px double currentColor;box-shadow:0 0 0 5px #f9ebce,0 12px 32px #1e0b0266;white-space:nowrap;font:bold clamp(15px,3vw,28px) 'Courier New',monospace;text-transform:uppercase;letter-spacing:.045em;padding:9px 15px;animation:ink-press .9s both}
+ .filed-imprint .office-seal{width:clamp(56px,11vw,94px);height:auto;color:inherit;transform:rotate(16deg)}
+ .filed-imprint strong{font:inherit}
+ @keyframes ink-press{
+  0%{opacity:0;scale:1.65;rotate:-6deg;filter:blur(5px)}
+  21%{opacity:1;scale:.94;filter:blur(0)}
+  29%{scale:1.035;rotate:1deg}
+  42%,80%{opacity:1;scale:1;rotate:0deg}
+  100%{opacity:0}
+ }
+ .filing .intake-board{animation:enclose .48s .44s both}
  @keyframes enclose{70%{transform:none}100%{transform:translateY(12px) scale(.97);opacity:.75}}
  .file-desk .file-actions .close-folder{color:#ffe1ae;border-color:#bc9759}
  .rings{position:absolute;inset:3% auto 3% calc(-.86 * var(--spine));width:calc(var(--spine) + 4px);z-index:5;pointer-events:none;display:flex;flex-direction:column;justify-content:space-around}
@@ -74,7 +82,6 @@
   .rings i{height:9px}.rings i:before,.rings i:after{height:11px;width:11px;top:-1px;right:-2px}
   .rings i:before{left:0}
  }
- html[data-motion=quiet] *,html[data-motion=quiet] *:before,html[data-motion=quiet] *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 @media print{.rings,.loose-leaf,.desk-audio,.close-folder{display:none!important}}
 
@@ -88,7 +95,27 @@
 .sound-desk .sound-title button{color:#ebca8c;font-size:28px;min-height:36px}
 .masthead .sound-desk button.gold{padding:7px 15px;margin-bottom:16px;color:#341b0b;background:#e0bd7c;min-height:38px}
 .sound-desk label{display:grid;grid-template-columns:42% 1fr auto;gap:10px;align-items:center;min-height:48px;border-top:1px solid #cab57b33;font:15px 'Segoe UI',sans-serif}
-.sound-desk label.quiet-switch{display:flex}
+.sound-desk label.quiet-switch{display:flex;justify-content:space-between}
+.sound-desk label.quiet-switch select{width:auto;min-width:0;max-width:67%;font:inherit}
+html[data-motion-mode=full] .reader .fl-flow>div{animation:field-step .34s calc(var(--step)*.18s) both}
+html[data-motion-mode=full] .reader .fl-corner:after{transition:transform .26s ease}
+html[data-motion-mode=full] :is(.reader .lng-guide article,.reader .volume-grid .folio:nth-child(-n+12),.dossier .lng-strip,.install .lng-addon){animation:lng-reveal .26s ease-out backwards}
+html[data-motion-mode=full] .reader .volume-grid .folio:nth-child(3n+2){animation-delay:35ms}
+html[data-motion-mode=full] .reader .volume-grid .folio:nth-child(3n){animation-delay:70ms}
+/* Move the whole entry, including its frame. The light on the free edge
+   falls away as the leaf settles flat on the desk. */
+html[data-motion=full] .reader dialog.page-leaf[open]{
+ transform-origin:left center;animation:open-entry .56s cubic-bezier(.22,.65,.29,1) both
+}
+html[data-motion=full] .reader dialog.page-leaf[open] section{animation:none}
+html[data-motion=full] .reader dialog.page-leaf[open]::backdrop{animation:dim-archive .34s ease-out}
+@keyframes open-entry{
+ from{opacity:.15;transform:perspective(1500px) rotateY(68deg) translateY(10px);box-shadow:inset -90px 0 80px -60px #edcf8d80,0 12px 38px #000b}
+ 48%{opacity:1;box-shadow:inset -55px 0 60px -55px #edcf8d55,0 18px 65px #000b}
+ to{opacity:1;transform:perspective(1500px) rotateY(0);box-shadow:inset 0 0 0 transparent,0 40px 150px #000}
+}
+@keyframes dim-archive{from{opacity:0}to{opacity:1}}
+html[data-motion=quiet] .reader .unbinding .manual-cover{display:none}
 .sound-desk label input[type=range]{padding:0;min-width:0;width:100%;accent-color:#eac583}
 .sound-desk label input[type=checkbox]{width:18px;min-height:18px;accent-color:#a07745}
 .sound-desk output{width:40px;color:#ecca8b;font:15px 'Courier New',monospace;text-align:right}

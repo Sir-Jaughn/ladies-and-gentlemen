@@ -2,7 +2,8 @@
 // the paper corner, while the live form stays flat under the moving leaf.
 import $ from './vendor/turn.mjs'
 
-export const quiet=()=>document.documentElement.dataset.motion==='quiet'||matchMedia('(prefers-reduced-motion: reduce)').matches
+export const quiet=()=>document.documentElement.dataset.motionMode!=='full'&&
+ (document.documentElement.dataset.motion==='quiet'||matchMedia('(prefers-reduced-motion: reduce)').matches)
 const panel=className=>Object.assign(document.createElement('div'),{className})
 
 // Read-only prints never participate in form submission, focus, or ID lookup.

@@ -13,7 +13,7 @@ export function useRequests(uid,review=false){
   const round=++generation.current
   try{
    let query=db.from('item_requests').select('*').order('created_at',{ascending:false})
-   if(!review)query=query.eq('owner',uid)
+   if(!review)query=query.eq('owner',uid).eq('hidden',false)
    const result=await request(query)
    if(round===generation.current){setRows(result);report('')}
   }catch(e){if(round===generation.current)report(e.message)}
@@ -41,7 +41,7 @@ export function useRequests(uid,review=false){
  return {rows:review?rows:rows.filter(r=>r.owner===uid),uid,error,busy,refresh,send}
 }
 
-function Proposal({row}){
+export function Proposal({row}){
  return <div className="request-summary">
   <small>{kinds[row.kind]} · {catalog[row.skill]?.name}
    {row.damage&&' · '+row.damage+' damage'}{row.healing&&' · '+row.healing+' healing'}</small>
@@ -67,14 +67,7 @@ export function Requests({queue,selected=[],toggle,onIssue}){
  return <details className="proposals" open={selected.some(id=>!rows.some(r=>r.id===id&&r.status==='approved'))||undefined}>
   <summary>Custom items · Admin approval {rows.length?'('+rows.length+')':''}</summary>
   {!uid?<p><a href="#login">Sign in</a> to submit your own equipment for admin approval. Your local draft stays in this browser.</p>:<>
-   <p>Describe what the item does and when to roll. Only approved requests can enter a dossier.</p>
-   <div className="fields"><label>Item name<input maxLength="90" {...field('name')}/></label>
-    <label>Item type<select {...field('kind')}>{Object.entries(kinds).map(([k,n])=><option value={k} key={k}>{n}</option>)}</select></label>
-    <label>Check<select {...field('skill')}>{Object.entries(catalog).map(([k,v])=><option value={k} key={k}>{v.name}</option>)}</select></label>
-    <label>Damage dice<input placeholder="1d6" maxLength="10" {...field('damage')}/></label>
-    <label>Healing dice<input placeholder="Optional" maxLength="10" {...field('healing')}/></label>
-   </div>
-   <label>Description and effects<textarea maxLength="1200" rows="3" {...field('description')}/></label>
+   <ItemFields {...{field}}/>
    <div className="bar"><button type="button" className="gold" disabled={busy} onClick={propose}>Submit for approval</button>
     <button type="button" onClick={refresh}>Refresh decisions</button></div>
    {message&&<p role="status">{message}</p>}{error&&<p role="alert">{error}</p>}
@@ -89,24 +82,15 @@ export function Requests({queue,selected=[],toggle,onIssue}){
  </details>
 }
 
-export function Decisions({uid,people}){
- const {rows,send,busy,error,refresh}=useRequests(uid,true)
- const [notes,N]=useState({}),[archive,view]=useState(false)
- const pending=rows.filter(r=>r.status==='pending')
- function decide(r,status){
-  send(db.from('item_requests').update({status,review_note:notes[r.id]?.trim()||''}).eq('id',r.id).eq('status','pending'))
- }
- return <section className="panel decisions"><h2>Custom item requests · {pending.length} pending</h2>
-  <div className="bar"><button onClick={refresh}>Refresh requests</button>
-   <button onClick={()=>view(!archive)}>{archive?'View pending':'Decision history'}</button></div>
-  {error&&<p role="alert">{error}</p>}
-  {!archive&&!pending.length&&<p>No items awaiting review.</p>}
-  {(archive?rows.filter(r=>r.status!=='pending'):pending).map(r=><article key={r.id}>
-   <p>{people.find(p=>p.id===r.owner)?.nickname||'Member'} · {new Date(r.created_at).toLocaleDateString()} · {r.status}</p>
-   <Proposal row={r}/>
-   {!archive&&<><label>Reply to player<input maxLength="400" value={notes[r.id]||''} onChange={e=>N({...notes,[r.id]:e.target.value})}/></label>
-    <div className="bar"><button className="gold" disabled={busy} onClick={()=>decide(r,'approved')}>Approve</button>
-     <button disabled={busy} onClick={()=>decide(r,'rejected')}>Reject</button></div></>}
-  </article>)}
- </section>
+export function ItemFields({field}){
+ return <>
+   <p>Describe what the item does and when to roll. Only approved requests can enter a dossier.</p>
+   <div className="fields"><label>Item name<input maxLength="90" {...field('name')}/></label>
+    <label>Item type<select {...field('kind')}>{Object.entries(kinds).map(([k,n])=><option value={k} key={k}>{n}</option>)}</select></label>
+    <label>Check<select {...field('skill')}>{Object.entries(catalog).map(([k,v])=><option value={k} key={k}>{v.name}</option>)}</select></label>
+    <label>Damage dice<input placeholder="1d6" maxLength="10" {...field('damage')}/></label>
+    <label>Healing dice<input placeholder="Optional" maxLength="10" {...field('healing')}/></label>
+   </div>
+   <label>Description and effects<textarea maxLength="1200" rows="3" {...field('description')}/></label>
+ </>
 }

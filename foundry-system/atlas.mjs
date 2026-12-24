@@ -308,7 +308,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  let frame=0
  function zoomTo(z,x=cx,y=cy){
  cancelAnimationFrame(frame)
- const start=performance.now(),from=[cx,cy,zoom],dest=limit(z,1,64),duration=document.documentElement.dataset.motion==='quiet'||matchMedia('(prefers-reduced-motion: reduce)').matches?0:200
+ const start=performance.now(),from=[cx,cy,zoom],dest=limit(z,1,64),duration=document.documentElement.dataset.motionMode!=='full'&&(document.documentElement.dataset.motion==='quiet'||matchMedia('(prefers-reduced-motion: reduce)').matches)?0:200
  function tick(time){
  const t=duration?1-Math.pow(1-Math.min(1,(time-start)/duration),3):1
  cx=from[0]+(x-from[0])*t;cy=from[1]+(y-from[1])*t;zoom=from[2]+(dest-from[2])*t;camera()

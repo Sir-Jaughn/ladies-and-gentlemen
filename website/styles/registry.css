@@ -121,7 +121,6 @@
  .card-case>.bar{gap:6px}.card-case>.bar button{font-size:14px;padding:7px}
  .id-heading span{font-size:11px;max-width:92px}
 }
-@media(prefers-reduced-motion:reduce){.masthead .lg-clock:after,.hero .lamplight,.mist:before{animation:none!important}}
 @media print{
  body:has(.card-case[open]) .dossier>.print-only{display:none!important}
  body:has(.card-case[open]) .dossier>.card-case[open]{display:block!important;position:static;margin:0;padding:0;border:0;max-height:none;overflow:visible;width:145mm}

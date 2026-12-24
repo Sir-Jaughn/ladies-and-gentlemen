@@ -20,7 +20,7 @@ import {Requests,useRequests} from './Requests.jsx'
 import {FiledNotes} from './Notebook.jsx'
 import {quiet} from './binder-turn.mjs'
 import {FlipPage} from './FlipPage.jsx'
-import {Resume,Location,Clip,Seal,Cover} from './Papers.jsx'
+import {Resume,Location,Clip,Seal,Cover,Imprint} from './Papers.jsx'
 
 function InventoryPlate({item,items,editing,changed}){
  const key=keyFor(item),entry=gear[key]
@@ -110,7 +110,7 @@ export function Builder({manager,user,run,open}){
  },[i])
  useEffect(()=>{
   if(!filing)return
-  const timer=setTimeout(()=>{file(false);run(()=>open({sheet:character(c),draft:key}))},document.documentElement.dataset.motion==='quiet'?0:470)
+  const timer=setTimeout(()=>{file(false);run(()=>open({sheet:character(c),draft:key}))},quiet()?360:920)
   return ()=>clearTimeout(timer)
  },[filing])
  const extraItems=requests.map(id=>issuedItem(queue.rows.find(r=>r.id===id)))
@@ -135,7 +135,6 @@ export function Builder({manager,user,run,open}){
  function next(){
  if(i<steps.length-1)return change(i+1)
  if(problem>=0)return change(problem)
- window.dispatchEvent(new CustomEvent('lng-sound',{detail:'stamp'}))
  file(true)
  }
  const preview=paths[job],spec=professions[job]
@@ -191,7 +190,7 @@ export function Builder({manager,user,run,open}){
  {i===5&&<><Resume c={c} derived={derived}/><p>Check the information above. Open this dossier to save, print or export it.</p></>}
  </div>{i!==5&&<Preview c={c} train={train} stamp={<Seal c={c}/>}/>}</div>
  <div className="loose-leaf" aria-hidden="true"/>
- {filing&&<strong className="filed-imprint" role="status">Recorded · {b.code}</strong>}
+ {filing&&<Imprint c={c} label="Checked"/>}
  </div></div>
  <div className="chapter-advance">
  {i>0&&<button onClick={()=>change(i-1)}>← Previous</button>}
@@ -231,6 +230,18 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  // A saved file stays shut on the desk. Arriving with an unsaved creation,
  // import or equipment change goes straight to the record for review.
  const [phase,setPhase]=useState(dirty?'opening':'closed')
+ const revision=useRef(row.version||0)
+ const [receipt,showReceipt]=useState(null)
+ useEffect(()=>{
+  const next=row.version||0
+  if(next>revision.current&&phase==='open')showReceipt(next)
+  revision.current=next
+ },[row.version,phase])
+ useEffect(()=>{
+  if(!receipt)return
+  const timer=setTimeout(()=>showReceipt(null),1080)
+  return ()=>clearTimeout(timer)
+ },[receipt])
  const upload=useRef(null)
  useEffect(()=>{
   if(phase==='gathering'){
@@ -297,6 +308,7 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  const setImage=(k,f)=>run(async()=>{const v=await artwork(f,user);if(k==='token')s.tokenPrefs.separate=true;if(k==='img'&&!s.tokenPrefs.separate&&s.tokenPrefs.auto)c.token=v;edit(c,k,v)})
  function action(fn){return e=>{e.currentTarget.closest('details').open=false;fn()}}
  return <div data-phase={phase} className={'panel dossier stationery file-desk '+(editing?'edit-mode':'view-mode')}>
+ {receipt&&phase==='open'&&<Imprint key={receipt} c={c} label={'Saved · Rev '+receipt}/>}
  <Summary c={c} all/>
   {practice!==null&&<PracticeDialog c={c} start={practice} close={()=>train(null)}/>}
  {card&&<IDCard c={c} close={()=>showCard(false)} run={run}/>}

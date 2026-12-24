@@ -7,6 +7,7 @@ import {join,resolve,sep,extname} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {randomUUID} from 'node:crypto'
 import {once} from 'node:events'
+import {moderation} from './admin-browser.mjs'
 
 if(process.argv.includes('--ci')&&!process.env.GITHUB_ACTIONS)process.exit(0)
 const chrome=[process.env.CHROME_PATH,process.env.CHROME_BIN,
@@ -28,8 +29,17 @@ function exercise(){
  // The host may disable animations. Exercise both motion preferences in
  // this disposable frame without changing what the release does for users.
  const deviceMedia=window.matchMedia.bind(window)
- let reduced=false
- window.matchMedia=query=>deviceMedia(/prefers-reduced-motion:\s*reduce/.test(query)?(reduced?'all':'not all'):query)
+ const motion=new EventTarget()
+ const setDevice=value=>{motion.matches=value;motion.dispatchEvent(new Event('change'))}
+ setDevice(true)
+ window.matchMedia=query=>/prefers-reduced-motion:\s*reduce/.test(query)?motion:deviceMedia(query)
+ // Existing visitor with the old Reduce motion switch unchecked on Windows.
+ localStorage.setItem('lng.listening-room.1',JSON.stringify({quiet:false,mute:true}))
+ const setMotion=value=>{
+  const preference=q('.quiet-switch select')
+  preference.value=value
+  preference.dispatchEvent(new Event('change',{bubbles:true}))
+ }
  const original=window.fetch.bind(window)
  window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
   Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
@@ -80,6 +90,7 @@ function exercise(){
  addEventListener('load',async()=>{
   try{
    await wait(()=>q('.wizard .chapter input'),'first chapter')
+   check(document.documentElement.dataset.motion==='full'&&q('.quiet-switch select').value==='full','Respect the old unchecked motion switch')
    check(all('.steps button').length===6,'Expected six chapters')
    const field=q('.chapter .fields input')
    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,'Agent Vale')
@@ -124,6 +135,9 @@ function exercise(){
      check(window.scrollY===position,'Creator stays at the same viewport position')
     }
    }
+   const stamped=label=>q('.filed-imprint strong')?.textContent.startsWith(label)&&q('.filed-imprint .office-seal')&&
+    q('.filed-imprint').getAnimations().some(a=>a.animationName==='ink-press')
+   await wait(()=>stamped('Checked'),'Press the branch seal before filing')
    await wait(()=>q('.dossier.view-mode[data-phase=open]')&&button('Save sheet'),'read mode')
    fits('Dossier')
    const board=()=>q('.dossier .file-board').getBoundingClientRect()
@@ -280,6 +294,7 @@ function exercise(){
    await wait(()=>q('.dossier.view-mode'),'view inventory')
    button('Save sheet').click()
    await wait(()=>!button('Save sheet')&&read('lng-v3-local')?.length===1,'save guest copy')
+   await wait(()=>stamped('Saved'),'Press the revision stamp after saving')
    check(!read('lng-draft-guest'),'draft cleared on save')
    for(const section of ['Abilities','Notes','Token','Overview']){
     button(section).click()
@@ -323,11 +338,24 @@ function exercise(){
     check(!q('.folder-hinge').getAnimations().some(a=>a.playState==='running'),'No automatic opening')
     hit.click()
    }
+   setMotion('system')
+   await wait(()=>document.documentElement.dataset.motion==='quiet','Use reduced device setting')
+   setMotion('full')
+   await wait(()=>document.documentElement.dataset.motion==='full','Explicit full motion wins over device setting')
    await chooseFolder()
-   await wait(()=>q('.folder-hinge')?.getAnimations().length,'Click the closed cover to open')
+   const rotation=()=>q('.folder-hinge')?.getAnimations().find(a=>a.effect.getTiming().duration>700)
+   await wait(rotation,'Click the closed cover to open')
+   const opening=rotation()
+   const coverTransform=()=>getComputedStyle(q('.folder-hinge')).transform
    check(sameSize()&&all('.rings i').length===4&&!q('.file-board .board-clip'),'Saved dossier is side bound')
    check(q('.inside-file').inert&&getComputedStyle(q('.inside-cover')).visibility==='hidden','Closed cover hides left side')
+   await wait(()=>opening.currentTime>235&&q('.folder-hinge')&&coverTransform().startsWith('matrix3d'),'Opening cover is rotating')
+   const firstAngle=coverTransform()
+   await wait(()=>opening.currentTime>440&&q('.folder-hinge')&&coverTransform()!==firstAngle,'Printed folder moves through different angles')
    await wait(()=>q('.dossier[data-phase=open]'),'Open folder settles')
+   setDevice(false)
+   setMotion('system')
+   await wait(()=>document.documentElement.dataset.motionMode==='system','Return to device control')
    // Grab a lifted corner away from its small button. Moving only the
    // vertical coordinate must change the crease on the very same leaf.
    {
@@ -383,7 +411,7 @@ function exercise(){
      check(region.width>5&&region.height>5,'Reverse face '+page+' is inside the visible fold')
      return ink.getBoundingClientRect()
     }
-    reduced=true
+    setDevice(true)
     const grip=q('.grip-br')
     const dragCorner=(type,x,y)=>pointer(grip,type,rect.right-x,rect.bottom-y)
     dragCorner('pointerdown',14,14)
@@ -397,9 +425,8 @@ function exercise(){
     const dropped=pages()
     await wait(()=>!ready()&&pages()!==dropped,'Released paper moves over multiple frames')
     await wait(()=>settled()&&current()==='02','Release reaches the first reverse')
-    reduced=false
-    const preference=q('.quiet-switch input')
-    preference.click()
+    setDevice(false)
+    setMotion('quiet')
     await wait(()=>document.documentElement.dataset.motion==='quiet','Site motion preference')
     back('pointerdown',19)
     back('pointermove',rect.width*.66)
@@ -410,7 +437,7 @@ function exercise(){
     back('pointerup',rect.width*1.7)
     await wait(()=>q('.paper-turn[data-direction=previous]')&&current()==='02','A fast flick still shows the returning paper')
     await wait(()=>settled()&&current()==='01','Flick settles on page one')
-    preference.click()
+    setMotion('system')
     await wait(()=>document.documentElement.dataset.motion==='full','Restore site motion preference')
     check(Math.abs(scrollY-y)<2&&sameSize(),'Grabbing a page keeps the binder fixed')
    }
@@ -430,7 +457,7 @@ function exercise(){
    await wait(()=>q('.dossier[data-phase=gathering] .inside-file')?.inert&&!q('.folder-motion'),'Gather before closing')
    await wait(()=>q('.dossier[data-phase=closing] .folder-hinge')&&!q('.paper-turn'),'Close over settled stack')
    await wait(()=>q('.agent-file .file-cover'),'Close folder')
-   reduced=true
+   setDevice(true)
    await chooseFolder()
    await wait(()=>q('.dossier[data-phase=open] .swing-shut'),'Open inside cover')
    const lastPage=pageControl().options.length
@@ -449,7 +476,7 @@ function exercise(){
    button('Notes').click()
    await wait(()=>selected('Notes')&&q('.file-board>.file-leaf .note-commands'),'Notes section')
    check(!q('.folder-motion,.paper-turn')&&!q('.inside-file').inert,'Reduced motion opens a usable file and changes pages without a curl')
-   reduced=false
+   setDevice(false)
    button('New note').click()
    await wait(()=>q('.file-board>.file-leaf .writing svg'),'Sketch on the sheet')
    const frame=q('.file-board>.file-leaf [data-section=Notes] .leaf-window').getBoundingClientRect()
@@ -484,6 +511,9 @@ function exercise(){
    fits('My Dossiers')
    await chooseFolder()
    await wait(()=>q('.view-mode[data-phase=open]'),'reopen saved dossier')
+   setMotion('full')
+   await wait(()=>document.documentElement.dataset.motionMode==='full','Full library motion')
+   setDevice(true)
    await route('compendium/Weapons/holy','[data-order="holy"][aria-pressed=true]')
    check(all('.volume-grid .relic-mark.holy').length===5,'Five Holy Weapons')
    fits('Holy collection')
@@ -497,6 +527,10 @@ function exercise(){
    seek.value='';seek.dispatchEvent(new Event('input',{bubbles:true}))
    q('[data-order="holy"]').click()
    all('.volume-grid .folio').find(n=>n.textContent.includes('Regulators')).click()
+   const entry=q('.page-leaf[open]')
+   check(entry.getAnimations().some(a=>a.animationName==='open-entry'),'Compendium entry unfolds with full motion')
+   const lifted=getComputedStyle(entry).transform
+   await wait(()=>getComputedStyle(entry).transform!==lifted,'Compendium entry moves as it opens')
    check(all('.vault-forms>div').length===3&&q('.vault-forms').textContent.includes('The Son'),'All three forms')
    fits('Relic details')
    q('[data-pick]').click()
@@ -534,12 +568,13 @@ function exercise(){
    check(entryText.includes('25 / 12 / 5')&&entryText.includes('The desk opens')&&entryText.includes('The desk stays locked'),'Worked Locksmith entry')
    fits('Skill reference')
    // Exercise a reduced-motion device as well as the regular desktop setting.
-   reduced=innerWidth<800
+   setDevice(innerWidth<800)
    localStorage.setItem('lng4-pageAnimation','false')
    await route('rules','.closed-manual .manual-cover')
    await wait(()=>q('.manual-cover img').naturalWidth>0,'Golden monogram')
    check(q('.masthead nav a[href="#home"]')&&!q('.fl-index'),'Begin with the book closed')
    q('.manual-cover').click()
+   await wait(()=>q('.unbinding .manual-cover')?.getAnimations().some(a=>a.animationName==='open-volume'),'Rulebook cover swings open')
    await wait(()=>q('.fl-index')&&!q('.unbinding'),'Open cover')
    check(q('.fl-nav a[href="#rules"]'),'Return to the cover')
    check(!q('[data-animation]'),'No page animation switch')
@@ -792,9 +827,10 @@ function exercise(){
   }catch(e){finish(location.hash+' '+e.message+' '+(q('[role=alert]')?.textContent||''))}
  })
 }
-async function run(width){
+async function run(width,test=exercise){
  const dir=mkdtempSync(join(tmpdir(),'registry-')),id=randomUUID()
- const entry=readFileSync(join(root,'index.html'),'utf8').replace('<head>','<head><script>('+exercise.toString()+')()</script>')
+ const start=test===moderation?'#admin':'#create/Medium/PH'
+ const entry=readFileSync(join(root,'index.html'),'utf8').replace('<head>','<head><script>('+test.toString()+')()</script>')
  let receive,timer,browser,stalled,checkpoint='browser startup'
  const complete=new Promise((resolve,reject)=>{
   receive=resolve
@@ -805,7 +841,7 @@ async function run(width){
  const server=createServer((request,response)=>{
   const path=new URL(request.url,'http://localhost').pathname
   const html=body=>{response.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});response.end(body)}
-  if(path==='/')return html('<script>addEventListener("message",e=>{if(e.origin===location.origin)fetch("/'+id+'",{method:"POST",body:JSON.stringify(e.data)})})</script><iframe width="'+width+'" height="900" style="border:0" src="'+base+'#create/Medium/PH"></iframe>')
+  if(path==='/')return html('<script>addEventListener("message",e=>{if(e.origin===location.origin)fetch("/'+id+'",{method:"POST",body:JSON.stringify(e.data)})})</script><iframe width="'+width+'" height="900" style="border:0" src="'+base+start+'"></iframe>')
   if((path==='/'+id||path==='/__test-progress__')&&request.method==='POST'){
    let result=''
    request.on('data',chunk=>result+=chunk)
@@ -839,6 +875,7 @@ async function run(width){
   browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
+  if(test===moderation)return console.log('Passed at '+width+'px · admin publication and item workflow, cancel, visibility, access checks')
   console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, visible drags in both motion modes, flicks and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
@@ -848,4 +885,5 @@ async function run(width){
   try{rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch{console.warn('Chrome profile still closing in the temporary directory.')}
  }
 }
+for(const width of [375,1366])await run(width,moderation)
 for(const width of [375,1366])await run(width)

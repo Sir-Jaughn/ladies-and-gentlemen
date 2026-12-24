@@ -55,10 +55,9 @@ export function drawSample(g,key,p,clip){
   composite(g,key,p,(src-x)/r,0,clip);
   g.restore();
 }
-export function preview(canvas,key,spec,onError){
+export function preview(canvas,key,spec,onError,reduced=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches){
   if(!canvas||!Object.hasOwn(effects,key)||key==="clear")return;
   const g=canvas.getContext("2d");if(!g)return;
-  const reduced=globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
   let frame,start;
   const clip=reduced?undefined:createClip(spec,duration(key),onError);
   function draw(time){

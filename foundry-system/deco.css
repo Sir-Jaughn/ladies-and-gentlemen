@@ -32,6 +32,6 @@
 .lg-rule{display:flex;align-items:center;gap:9px;line-height:1.2}
 .lg-rule:after{content:"";height:5px;background:linear-gradient(90deg,currentColor,transparent) left center/100% 1px no-repeat;flex:1;opacity:.5}
 @media(prefers-reduced-motion:reduce){
- .lng *, .reader *{transition:none!important;animation:none!important}
+ html:not([data-motion-mode=full]) :is(.lng,.reader) *{transition:none!important;animation:none!important}
 }
 @media print{.lg-frame:after,.reader .folio:after,.lg-clock{display:none}}

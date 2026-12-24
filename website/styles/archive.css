@@ -195,5 +195,5 @@ dialog.archive-search{max-width:640px}
  .masthead .brand{font-size:16px}.masthead .lg-clock,.hero .btn .mark{display:none}
  .hero .btn{padding-inline:13px}.gallery-index button{font-size:14px}
 }
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+html[data-motion=quiet] *,html[data-motion=quiet] *::before,html[data-motion=quiet] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media print{header,footer,.heading,.dossier>*:not(.print-only),.notice,.wide>section,.skip-main{display:none!important}.dossier>.print-only{display:block}.print-only p,.print-only h2,body,.panel,html{color:#000;background:white;border:0;box-shadow:none}.wrap,.wrap.wide{width:100%;padding:0}.panel{padding:0}}

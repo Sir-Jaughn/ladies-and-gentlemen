@@ -1,6 +1,6 @@
 import {FieldDesk} from '../components/FieldDesk.jsx'
 import {activeFile,draftFor,remember} from '../services/desk.mjs'
-import React,{useEffect,useRef,useState} from 'react'
+import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {db,request,storage} from '../services/database.js'
 import {Builder,Sheet} from '../components/Dossier.jsx'
@@ -48,7 +48,9 @@ function App(){
  useEffect(()=>{const key=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();H(false);Find(true)}if(e.key==='Escape'){Find(false);H(false)}};window.addEventListener('keydown',key);return ()=>window.removeEventListener('keydown',key)},[])
  const collection=['rules','compendium','map','bestiary'].includes(page)
  const revision=useRef(0),saving=useRef(false)
- const uid=user?.id,{role,campaigns,records,roster}=data,admin=role==='admin',manager=admin||role==='gm'
+ const uid=user?.id,{role,campaigns,roster}=data,admin=!!uid&&role==='admin'&&data.people.some(p=>p.id===uid&&p.roles?.role==='admin'),manager=admin||role==='gm'
+ // The reader keeps the lifted page mounted while a menu or notice changes.
+ const records=useMemo(()=>data.records.filter(r=>!r.hidden),[data.records])
  const cid=campaigns.find(x=>x.id===selected)?.id||campaigns[0]?.id||null
  const canManage=!!cid&&(admin||role==='gm'&&campaigns.some(x=>x.id===cid&&x.gm===uid))
  const nav=Object.keys(pages).filter(k=>!['sheet','login','home'].includes(k)&&(k!=='gm'||manager)&&(k!=='admin'||admin))
@@ -160,7 +162,7 @@ function App(){
  if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
  if(page==='sheet')return row?<>{versions.length>0&&<div className="panel sheet-revisions"><button aria-label="Close revisions" onClick={()=>V([])}>×</button><p>Load a previous revision, review it, then save.</p>{versions.map(v=><button key={v.version} onClick={()=>confirm('Replace unsaved edits with this revision?')&&open({...row,sheet:v.sheet},true)}>v{v.version} · {v.sheet.name}</button>)}</div>}<fieldset disabled={busy}><Sheet key={row.sheet.uid} {...{row,dirty,closeFile,update:r=>{N('');F(r);G(true)},save,backup:()=>run(()=>exportFile(row.sheet)),campaignPicker,restore:row.id&&(!uid||row.owner===uid)?restore:null,user,run,campaigns,duplicate,manager}}/></fieldset></>:desk
- if(page==='gm'||page==='admin')return (page==='gm'?manager:admin)?<Office {...{uid,admin,adminPage:page==='admin',cid,campaigns,canManage,write,run,people:data.people,members:data.members,logs:data.logs,record}}/>:<p>This area requires an assigned role.</p>
+ if(page==='gm'||page==='admin')return (page==='gm'?manager:admin)?<Office key={uid} {...{uid,admin,adminPage:page==='admin',cid,campaigns,canManage,write,run,people:data.people,members:data.members,logs:data.logs,record,records:data.records,refresh}}/>:<p>This area requires an assigned role.</p>
  if(collection)return <><Collection timeZone={data.settings?.timeZone||data.settings?.timezone} key={page+cid+uid} {...{page,uid,cid,canManage,records,write,run,roster,open}}/>{page!=='map'&&record(page==='rules'?'rule':page)}</>
  return <><Reference key={page} page={page}/>{['case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
  }

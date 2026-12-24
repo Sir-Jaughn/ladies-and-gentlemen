@@ -153,9 +153,9 @@
 .reader .fl-book:has(>.fl-turn)~.fl-corner:after{visibility:hidden}
 @media(prefers-reduced-motion:no-preference){
  .reader .fl-flow>div{animation:field-step .34s calc(var(--step)*.18s) both}
- @keyframes field-step{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
 }
-@media(prefers-reduced-motion:reduce){.reader .fl-chance span{transition:none}}
+@keyframes field-step{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){html:not([data-motion-mode=full]) .reader .fl-chance span{transition:none}}
 @media(min-width:801px) and (max-width:1160px){
  .reader .fl-book{--leaf-height:max(1090px,57em)}
  .reader .fl-page{padding-inline:24px}
@@ -266,7 +266,12 @@ body.standalone:has(.closed-manual,.fl-desk){background:radial-gradient(ellipse 
 .reader .manual-cover .open-book{font:italic 5.5cqw var(--lg-roman);text-transform:none;letter-spacing:0;border-block:1px solid #92662b;padding:2cqw 6cqw}
 .reader .closed-manual>a+a{font:18px var(--lg-roman);color:#e9c281}
 .reader .unbinding .manual-cover{position:absolute;inset:1% auto auto 50%;z-index:30;pointer-events:none;animation:open-volume .75s cubic-bezier(.39,.05,.25,1) forwards}
-.reader .closing-manual .manual-cover{animation:open-volume .62s reverse both}
+.reader .closing-manual .manual-cover{animation:close-volume .62s cubic-bezier(.3,.18,.28,1)}
+@keyframes close-volume{
+ from{transform:translateX(50%) rotateY(-89deg);opacity:0}
+ 20%{opacity:1}
+ to{transform:translateX(0) rotateY(0);opacity:1}
+}
 @keyframes open-volume{
  0%{transform:translateX(-50%) rotateY(0)}
  52%{transform:translateX(-11%) rotateY(-83deg);opacity:1}
@@ -276,4 +281,4 @@ body.standalone:has(.closed-manual,.fl-desk){background:radial-gradient(ellipse 
 .reader .unbinding .read-columns{animation:open-leaves .7s ease-out}
 @keyframes open-leaves{from{opacity:.05}to{opacity:1}}
 body:has(.unbinding,.closing-manual){overflow-x:clip}
-@media(prefers-reduced-motion:reduce){.reader .unbinding .manual-cover{display:none}}
+@media(prefers-reduced-motion:reduce){html:not([data-motion-mode=full]) .reader .unbinding .manual-cover{display:none}}

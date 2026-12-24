@@ -59,6 +59,7 @@ export function Masthead({page,uid,nav,menu,toggle,search}){
       <a className="brand" href="#home" aria-label="Ladies & Gentlemen home"><img className="monogram" src={import.meta.env.BASE_URL+'art/monogram.svg'} alt=""/><span>Ladies <i>&amp;</i> Gentlemen</span></a>
       <nav aria-label="Main">
         {primary.map(k=><a key={k} href={'#'+k} aria-current={current===k?'page':undefined}>{pages[k]}</a>)}
+        {nav.includes('admin')&&<a href="#admin" aria-current={current==='admin'?'page':undefined}>Admin</a>}
       </nav>
       <button className="menu" aria-label="Explore" aria-haspopup="dialog" aria-expanded={menu} onClick={()=>toggle(true)}>
         <Mark name="menu"/><span>Explore</span><Mark name="down"/>

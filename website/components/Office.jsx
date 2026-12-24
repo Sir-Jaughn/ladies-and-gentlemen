@@ -1,4 +1,4 @@
-import {Decisions} from './Requests.jsx'
+import {Administration} from './Administration.jsx'
 import {Membership} from './Service.jsx'
 import {Mark} from './Mark.jsx'
 import React,{useState} from 'react'
@@ -21,6 +21,7 @@ export function Account({user,roster,open,recover,run,notify,role,refresh}){
  })
  }
  return <form className="panel narrow" onSubmit={submit}><h2>{recover?'Set a new password':user?'Agency credentials':mode}</h2>
+ {user&&!recover&&role==='admin'&&<a className="btn" href="#admin">Open Admin Panel</a>}
  {user&&!recover?<><Membership {...{user,roster,open,run}}/><p>{user.email} · {role}</p><p>Share this ID privately with your GM to join a case.</p><input aria-label="Private account ID" value={user.id} readOnly onFocus={e=>e.target.select()}/></>:<>
  {create&&!recover&&<><p>New accounts start as <strong>Players</strong>.</p><label>Display name<input name="nickname" required maxLength="64"/></label></>}
  {!recover&&<label>Email<input name="email" type="email" required autoComplete="email"/></label>}
@@ -60,7 +61,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  <div className="bar"><button className="gold">Save entry</button><button type="button" onClick={()=>E(null)}>Cancel</button></div></form>}
  <div className="cards">{shown.map(x=><article key={x.id} className={'note '+kind}><small>{x.visibility} · {new Date(x.updated_at).toLocaleDateString()}</small><h3>{cases&&closed(x)?x.title.slice(9):x.title}</h3><p>{x.body}</p>
  {rows.filter(y=>x.links.includes(y.id)||y.links.includes(x.id)).map(y=><div key={y.id}>⤷ {y.title}</div>)}
- {(personal?x.owner===uid:x.visibility==='public'?admin:canManage)&&<div className="bar">{cases&&<button onClick={()=>classify(x)}>{closed(x)?'Reopen case':'Close & archive'}</button>}{kind!=='roll'&&<button onClick={()=>E(x)}>Edit</button>}<button onClick={()=>confirm('Delete this entry?')&&run(()=>write(db.from('records').delete().eq('id',x.id)))}>Delete</button></div>}</article>)}</div>
+ {(personal?x.owner===uid:x.visibility==='public'?admin:canManage)&&<div className="bar">{cases&&<button onClick={()=>classify(x)}>{closed(x)?'Reopen case':'Close & archive'}</button>}{kind!=='roll'&&<button onClick={()=>E(x)}>Edit</button>}<button onClick={()=>confirm('Permanently delete “'+x.title+'”?')&&run(()=>write(db.from('records').delete().eq('id',x.id).eq('updated_at',x.updated_at).select('id').single()))}>Delete</button></div>}</article>)}</div>
  {cases&&!shown.length&&<p>{archive?'No closed cases in this campaign.':'No campaign briefings on file.'}</p>}
  {!rows.length&&!create&&['evidence','encounter'].includes(kind)&&<p>{!uid?'Sign in to access this collection.':'No visible entries for this campaign.'}</p>}</section>
 }
@@ -96,11 +97,12 @@ function Accounts({uid,people,write,run}){
    {!members.length&&<p className="portal-awaiting">When someone joins, you can set their role to Player, GM or Suspended here.</p>}
  </section>
 }
-export function Office({uid,admin,adminPage,cid,campaigns,canManage,write,run,people,members,logs,record}){
+export function Office({uid,admin,adminPage,cid,campaigns,canManage,write,run,people,members,logs,record,records,refresh}){
  const c=campaigns.find(x=>x.id===cid)
  const save=(table,p,id)=>run(()=>write(db.from(table).update(p).eq('id',id).select().single()))
- if(adminPage)return <><Accounts {...{uid,people,write,run}}/><Decisions {...{uid,people}}/>
- <h2>Announcements</h2>{record('announcement')}<h2>Site notices and settings</h2>{record('settings')}<h2>Recent activity</h2>{logs.map(x=><p key={x.id}>{new Date(x.event_time).toLocaleString()} · {x.collection} · {x.operation} · {x.actor}</p>)}</>
+ if(adminPage)return admin&&<Administration {...{uid,people,logs,records,write,refresh}}>
+  <Accounts {...{uid,people,write,run}}/>
+ </Administration>
  return <><div className="panel"><h2>Campaigns</h2><div className="bar"><button className="gold" onClick={()=>{const title=prompt('Campaign title');if(title?.trim())run(()=>write(db.from('campaigns').insert({title})))}}>Create campaign</button><a className="btn" href="#create">Create NPC or threat</a></div>
  {canManage&&<><h3>{c.title}</h3><div className="bar"><button onClick={()=>{const title=prompt('Campaign title',c.title);if(title)save('campaigns',{title},cid)}}>Rename</button>
  {admin&&<select aria-label="Assign GM" value={c.gm} onChange={e=>save('campaigns',{gm:e.target.value},cid)}>{people.filter(p=>['admin','gm'].includes(p.roles.role)).map(x=><option key={x.id} value={x.id}>{x.nickname}</option>)}</select>}

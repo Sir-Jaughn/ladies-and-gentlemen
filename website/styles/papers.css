@@ -27,10 +27,8 @@
  background:linear-gradient(90deg,#bc9359,#e7ca8e 15%,#f2daa4 85%,#d6ad6b);
  box-shadow:inset -1px 0 #98764d,inset -3px 0 #fff0ca80
 }
-@media(prefers-reduced-motion:no-preference){
- .register .agent-file{transition:transform .24s}
- .register .agent-file:has(.file-cover:is(:hover,:focus-visible)){transform:translateY(-5px) rotate(-.55deg)}
-}
+html[data-motion=full] .register .agent-file{transition:transform .24s}
+html[data-motion=full] .register .agent-file:has(.file-cover:is(:hover,:focus-visible)){transform:translateY(-5px) rotate(-.55deg)}
 .register .agent-file .file-cover{
  position:relative;display:flex;flex-direction:column;justify-content:space-between;overflow:visible;
  min-height:0;align-items:center;gap:6px;padding:6.5cqi 6.5cqi 3.5cqi 8cqi;text-align:center
