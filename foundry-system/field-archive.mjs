@@ -1,4 +1,7 @@
-// One story and an open investigative lead for each exhibit. Equipment uses
+import {branches,profile} from './branches.mjs'
+import {internationalCases} from './international-cases.mjs'
+
+// One story and an open investigative lead per exhibit per case. Equipment uses
 // its stable gear key. Other subjects use a qualified key because names like
 // "dawn" and "chime" identify more than one entry in the Compendium.
 // Case numbers are catalogue references, independent of the inventory order.
@@ -604,22 +607,51 @@ export const caseFiles=[
  ]},
 ]
 
+const offices=new Map(branches.map(b=>[b.code,b]))
+// Leave fictional, cross-border and expedition sites unassigned.
+const originalOffices={'02':'PH','04':'GB','05':'PH','06':'FR','07':'IT','08':'CZ','11':'GB','12':'GB','13':'GB','14':'IS','15':'AR','16':'EG','17':'AT','18':'BE','19':'IT','20':'IT','22':'HU'}
+for(const file of caseFiles)file.code=originalOffices[file.number]
+for(const {number,code,title,opening,objective,decision,clues} of internationalCases){
+ const branch=offices.get(code)
+ const place=profile(branch).city+' · '+branch.country
+ caseFiles.push({number,code,title,place,decision,dispatch:true,exhibits:[['Branches/'+code,opening,objective],...clues]})
+}
+
 // Keep links as small references. This catalogue belongs to the reader
 // and never becomes part of a character's saved inventory or export.
 export function fileExhibits(index){
  const catalogue=new Map(index.map(e=>[e.item||e.group==='Weapons'?e.key:e.group+'/'+e.key,e]))
- for(const {number,title,place,exhibits} of caseFiles){
-  const related=exhibits.map(([id])=>{
+ const dispatches=[],originals=[]
+ const reserved=new Set(internationalCases.map(c=>c.clues[0][0]))
+ for(const {number,title,place,exhibits,code,decision,dispatch} of caseFiles){
+  const branch=offices.get(code)
+  const evidence=exhibits.map(([id,story,lead])=>{
    const {group,key,name}=catalogue.get(id)
-   return {group,key,name}
+   return {group,key,name,story,lead}
   })
+  const related=evidence.map(({group,key,name})=>({group,key,name}))
   for(const [id,story,lead] of exhibits){
-   catalogue.get(id).archive={number,title,place,story,lead,related}
+   const entry=catalogue.get(id),file={number,title,place,story,lead,related,dispatch}
+   if(!entry.archive)entry.archive=file
+   else (entry.alsoFiled??=[]).push(file)
   }
+  const cover=dispatch?exhibits[1][0]:exhibits.find(([id])=>!id.includes('/')&&!reserved.has(id))?.[0]
+  const investigation={number,title,place,code,country:branch?.country,region:branch?.region,office:branch?.house,cover,dispatch,decision,evidence}
+  const [opening]=evidence
+  const shelf=dispatch?dispatches:originals
+  shelf.push({group:'Cases',key:number,name:title,tag:'Case '+number+' · '+place,
+   description:opening.story,detail:opening.lead,investigation,chapter:3})
  }
+ // Put the international dispatches first on the shelf. Keep the original
+ // catalogue order for search results, bookmarks and equipment lookups.
+ index.push(...dispatches,...originals)
 }
 
 export const caseLabel=file=>'Case '+file.number+' · '+file.title
-export function archiveText({archive}){
- return archive?[caseLabel(archive),archive.place,archive.story,archive.lead].join(' '):''
+export const filesFor=e=>e.archive?[e.archive,...e.alsoFiled||[]]:[]
+export function archiveText(e){
+ const file=e.investigation
+ if(file)return [caseLabel(file),file.place,file.office,file.country,file.region,file.decision,
+  ...file.evidence.flatMap(r=>[r.name,r.story,r.lead])].join(' ')
+ return filesFor(e).map(f=>[caseLabel(f),f.place,f.story,f.lead].join(' ')).join(' ')
 }

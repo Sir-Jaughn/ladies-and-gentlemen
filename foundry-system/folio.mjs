@@ -212,6 +212,26 @@ export function leaveBook(){
  clearKeys?.()
  clearKeys=null
 }
+// The binding and its cover travel together. Keep the live spread mounted
+// through the return swing, including when the reader closes a later chapter.
+function swingCover(desk,face,closed){
+ const columns=desk.querySelector('.read-columns')
+ const finish=()=>{
+  if(face.parentElement!==columns)return
+  face.remove()
+  desk.classList.remove('unbinding','closing-manual')
+  desk.inert=false
+  if(closed&&desk.isConnected)desk.replaceWith(closed)
+ }
+ desk.inert=true
+ desk.classList.add('unbinding')
+ desk.classList.toggle('closing-manual',!!closed)
+ columns.append(face)
+ window.scrollTo({top:0,behavior:'instant'})
+ const motion=face.getAnimations().find(a=>a.animationName==='open-volume')
+ if(motion)motion.finished.then(finish,finish)
+ else finish()
+}
 export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const n=Math.max(0,Math.min(24,parseInt(route[1],10)||0)),spreads=volume[n]
  const page=Math.max(0,Math.min(spreads.length-1,Number(/^p(\d+)$/.exec(route[2])?.[1]||1)-1))
@@ -223,7 +243,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  const cover=el.querySelector('.closed-manual')
  if(!route[1]){
   const resumeLink=(resume||last)&&reading[resume]?jump(resume,'Resume · '+esc(resume?reading[resume][0]:'First steps'),last):''
-  el.innerHTML=`<div class="closed-manual${old?' closing-manual':''}">
+  el.innerHTML=`<div class="closed-manual">
     <a href="#rules/0" aria-label="Open rulebook" class="manual-cover">
      <span class="cover-frame">
       <span class="edition">Blackwood　 ◆　 1932</span>
@@ -234,7 +254,8 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
      </span>
     </a>${resumeLink}
    </div>`
-  const open=get('.manual-cover')
+  const closed=get('.closed-manual'),open=get('.manual-cover')
+  closed.style.setProperty('--fl-size',size+'px')
   const keys=e=>{
    if(e.key==='ArrowRight'&&!e.defaultPrevented&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,[contenteditable]')){
     e.preventDefault()
@@ -243,7 +264,13 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   }
   document.addEventListener('keydown',keys)
   clearKeys=()=>document.removeEventListener('keydown',keys)
-  if(old)window.scrollTo(0,0)
+  if(old){
+   const desk=old.closest('.fl-desk')
+   desk.querySelector('.contents').hidden=true
+   desk.querySelector('.manual-cover')?.remove()
+   el.replaceChildren(desk)
+   swingCover(desk,open.cloneNode(true),closed)
+  }
   return leaveBook
  }
  const position=old?window.scrollY:null
@@ -288,28 +315,14 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   return panel
  }
  el.innerHTML='<div class="fl-desk">'+
-  '<div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+
+  '<div class="fl-toolbar"><div><div class="fl-tools"><button data-fold aria-expanded="false">☰　Contents</button><input type="search" placeholder="Find a rule…" aria-label="Search the rulebook">'+
   '<button data-mark></button><button data-saved></button><div class="fl-utils"><button data-light></button><button data-font="-1" aria-label="Smaller type">A−</button><button data-font="1" aria-label="Larger type">A+</button><button data-print>Print</button><a href="Field-Manual.pdf" download>PDF ↓</a></div></div>'+
-  '<div class="fl-nav"><a href="#rules">Cover</a><a href="#rules/0">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div>'+
+  '<div class="fl-nav"><a href="#rules">Cover</a><a href="#rules/0">Title page</a>'+topLinks.map(([i,s])=>jump(i,s)).join('')+'<a href="#rules/guide">Play guide ↗</a></div></div></div>'+
   '<div class="read-columns"><nav aria-label="Chapters" class="contents" hidden></nav>'+
   '<article class="fl-binding" aria-label="'+esc(title)+'"><div class="fl-book" data-number="'+offset+'">'+leaf(0,n,page)+leaf(1,n,page)+'</div></article></div>'+
   '<div class="fl-bottom">'+prev+'<div><span aria-live="polite">'+esc(first?'Rulebook':title)+'　·　'+(page+1)+' / '+spreads.length+'</span><div class="fl-status"><span data-progress></span>'+(n?'<button data-complete></button>':'')+'</div></div>'+next+'</div></div>'
  const desk=get('.fl-desk'),book=get('.fl-book'),toc=get('.contents'),q=get('input[type=search]')
  get('.fl-nav a[href="#rules/'+n+'"]')?.setAttribute('aria-current','page')
- if(cover){
-  window.dispatchEvent(new CustomEvent('lng-sound',{detail:'folder'}))
-  const face=cover.querySelector('.manual-cover')
-  face.inert=true
-  face.removeAttribute('href')
-  face.setAttribute('aria-hidden','true')
-  const desk=get('.fl-desk')
-  desk.classList.add('unbinding')
-  desk.append(face)
-  const remove=()=>{face.remove();desk.classList.remove('unbinding')}
-  face.addEventListener('animationend',remove,{once:true})
-  setTimeout(remove,850)
-  window.scrollTo(0,0)
- }
  if(spreads[page][1]?.lab!=null)runLab(get('.fl-right .fl-body'),n,route[2],practice)
  if(route[1]){put('progress',n);put('leaf',page)}
  function open(yes){
@@ -371,6 +384,10 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
  }
  document.addEventListener('keydown',key)
  menu()
+ if(cover){
+  window.dispatchEvent(new CustomEvent('lng-sound',{detail:'folder'}))
+  swingCover(desk,cover.querySelector('.manual-cover'))
+ }
  if(position!==null&&window.scrollY!==position)window.scrollTo({top:position,behavior:'instant'})
  const unbind=bindTurns(book,old,preview)
  clearKeys=()=>{unbind();document.removeEventListener('keydown',key)}

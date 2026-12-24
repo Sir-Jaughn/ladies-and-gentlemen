@@ -168,7 +168,7 @@ export const threats=[
  ['Eldritch gods','scribe','The Unwritten Patron','An unseen author that revises the past through contracts.','A signature changes while its owner is asleep.','Recover a witness’s account that predates the first revision.','law'],
  ['Eldritch gods','dawn','The Second Dawn','A false sun that rises inside the memory of a city.','The east-facing windows glow long after sundown.','Locate the first drawing of the second sun and return it to darkness.','history'],
 ]
-export const groupsOfBooks=['Callings','Skills','Abilities','Weapons','Ammunition','Throwables','Explosives','Armor','Gadgets','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals','Conditions','Eldritch gods','Organizations','Branches','Locations','Lore']
+export const groupsOfBooks=['Callings','Skills','Abilities','Cases','Weapons','Ammunition','Throwables','Explosives','Armor','Gadgets','Equipment','Tools','Healing items','Consumables','Artifacts','Rituals','Conditions','Eldritch gods','Organizations','Branches','Locations','Lore']
 export const index=[]
 function add(group,key,name,tag,description,detail,options={}){index.push({group,key,name,tag,description,detail,...options})}
 for(const [name,[tag,description,detail,skills,kit,portrait]] of Object.entries(paths)){

@@ -125,6 +125,12 @@
 .reader .case-exhibit summary{padding:11px 0 2px;cursor:pointer;color:#efce8d;font:600 14px/1.4 var(--lg-sans,sans-serif)}
 .reader .case-exhibit .links{gap:6px;margin:12px 0 0}
 .reader .case-exhibit .taglet{min-height:32px;white-space:normal}
+.reader .page-leaf .case-exhibit h3 a{color:inherit;font:inherit;text-decoration:underline 1px #d9ba7966;text-underline-offset:4px}
+.reader .page-leaf .case-exhibit h3 a:hover{color:#fff1c9}
+.reader .case-brief details[open] summary{color:#ffdfa2}
+.reader .case-brief .case-choice{border-top:3px double #d9ba7973;margin-top:20px}
+.reader .case-brief .case-choice p{font-style:italic}
+.reader .case-brief a.taglet{max-width:100%;overflow-wrap:anywhere}
 @media(max-width:540px){
  .reader .case-exhibit .case-heading{font-size:11px;letter-spacing:.07em}
  .reader .page-leaf .case-exhibit p{font-size:16px}

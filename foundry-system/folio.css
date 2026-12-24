@@ -1,8 +1,11 @@
 /* The desk belongs to the reader. Other Foundry windows retain their own theme. */
+.reader :is(.fl-desk,.closed-manual){
+ --binding-x:21px;--binding-top:15px;--binding-bottom:20px;--leaf-height:max(900px,46em);--spine:50%;
+ max-width:1460px;overflow-anchor:none;margin:0 auto;position:relative;isolation:isolate
+}
 .reader .fl-desk{
  --leaf:#f4ebd3;--fl-ink:#322b22;--fl-verde:#163e34;--fl-seal:#863426;--fl-faint:#785c35;--fl-rule:#8b673766;--fl-fade:#80500d0b;
  --hair:1px solid var(--fl-rule);--roman:Georgia,'Times New Roman',serif;--office:'Segoe UI',system-ui,sans-serif;
- max-width:1460px;overflow-anchor:none;margin:0 auto;position:relative;isolation:isolate
 }
 .reader .fl-night{
  --leaf:#132b2a;--fl-ink:#efe6d1;--fl-verde:#edd199;--fl-seal:#f3b395;--fl-rule:#dfbc7166;--fl-faint:#d0b788;--fl-fade:#ceb97d0d
@@ -34,13 +37,12 @@
 .reader .fl-desk .contents em{margin-right:9px}
 .reader .fl-desk .contents a[aria-current=page]{background:#71502d}
 .reader .fl-desk article.fl-binding{
- --binding-x:21px;--binding-top:15px;--binding-bottom:20px;
  position:relative;isolation:isolate;max-width:none;padding:var(--binding-top) var(--binding-x) var(--binding-bottom);color:var(--fl-ink);font:var(--fl-size)/1.5 var(--roman);border:1px solid #88602f;border-radius:9px;
  background:linear-gradient(90deg,transparent 47%,#14090399 49.8%,#9b704544 50%,#12060566 50.2%,transparent 53%),repeating-linear-gradient(115deg,#08070511 0 1px,transparent 1px 4px),linear-gradient(90deg,#673923,#392013 3%,#56301e 96%,#321d15);
  box-shadow:inset 0 0 0 3px #3f271b,inset 0 0 0 4px #ac8055,inset 0 0 0 7px #482814,inset 0 0 0 8px #97744999,0 18px 35px #0004
 }
 .reader .fl-binding::after{content:"";position:absolute;top:-3px;right:6%;height:61px;width:25px;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);background:linear-gradient(90deg,#4f1710,#ad4730 12%,#741d16 27%,#96271b 79%,#c96f42 89%,#591c16);pointer-events:none;z-index:3}
-.reader .fl-book{position:relative;display:grid;--leaf-height:max(900px,46em);min-height:var(--leaf-height);grid-template-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:5px;box-shadow:0 2px #a8906a,0 3px #e3d2a7,0 4px #8e754f,0 5px #d4bd94,0 6px #63472d,-3px 2px #dac197,3px 2px #dac197,-5px 4px #927447,5px 4px #927447,0 8px 14px #130b06}
+.reader .fl-book{position:relative;display:grid;min-height:var(--leaf-height);grid-template-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:5px;box-shadow:0 2px #a8906a,0 3px #e3d2a7,0 4px #8e754f,0 5px #d4bd94,0 6px #63472d,-3px 2px #dac197,3px 2px #dac197,-5px 4px #927447,5px 4px #927447,0 8px 14px #130b06}
 .reader .fl-page{
  display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;padding:27px clamp(29px,calc(9vw - 92px),55px) 21px;overflow-wrap:anywhere;
  background:linear-gradient(var(--fl-edge),#2b150944,#502d1512 3%,transparent 10%,transparent 85%,#67330908 92%,#46260922 98%,#33190744),radial-gradient(ellipse at center,transparent 43%,#9f712313),repeating-linear-gradient(0deg,#87531304 0 1px,transparent 1px 3px),var(--leaf);
@@ -157,17 +159,17 @@
 @keyframes field-step{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html:not([data-motion-mode=full]) .reader .fl-chance span{transition:none}}
 @media(min-width:801px) and (max-width:1160px){
- .reader .fl-book{--leaf-height:max(1090px,57em)}
+ .reader :is(.fl-desk,.closed-manual){--leaf-height:max(1090px,57em)}
  .reader .fl-page{padding-inline:24px}
 }
 @media(min-width:801px) and (max-width:960px){
- .reader .fl-book{--leaf-height:max(1270px,66em)}
+ .reader :is(.fl-desk,.closed-manual){--leaf-height:max(1270px,66em)}
 }
 @media(max-width:800px){
- .reader .fl-book{--leaf-height:max(clamp(900px,calc(1760px - 140vw),1230px),47em);min-height:calc(2 * var(--leaf-height) + 6px);grid-template-columns:minmax(0,1fr)}
+ .reader :is(.fl-desk,.closed-manual){--binding-top:9px;--binding-x:10px;--binding-bottom:12px;--spine:0%;--leaf-height:max(clamp(900px,calc(1760px - 140vw),1230px),47em)}
+ .reader .fl-book{min-height:calc(2 * var(--leaf-height) + 6px);grid-template-columns:minmax(0,1fr)}
  .reader .fl-book,.reader .fl-turn .fl-sheet{grid-template-rows:1fr 1fr;gap:6px}
  .reader .fl-page{min-height:0;padding:25px clamp(18px,4.5vw,26px) 20px}
- .reader .fl-desk article.fl-binding{--binding-top:9px;--binding-x:10px;--binding-bottom:12px}
  .reader .fl-binding:after{height:39px;width:17px}
  .reader .fl-page:before{inset:8px}
  .reader .fl-left,.reader .fl-right{--fl-edge:90deg}
@@ -208,7 +210,7 @@
 .reader .fl-body .skills-table :is(td,th){padding-block:7px}
 .reader .fl-book[data-number="1"] .fl-body>p{margin-bottom:.58em;line-height:1.41}
 @media(min-width:1161px) and (max-width:1300px){
- .reader .fl-book{--leaf-height:max(990px,51em)}
+ .reader :is(.fl-desk,.closed-manual){--leaf-height:max(990px,51em)}
 }
 @media(max-width:1450px){
  .reader .fl-body>p{line-height:1.43;margin-bottom:.65em}
@@ -240,20 +242,19 @@
 
 /* The cover and the title spread are separate destinations. */
 body.standalone:has(.closed-manual,.fl-desk){background:radial-gradient(ellipse at 40% 0%,#302418,transparent 73%),#0c0a08}
-.reader .closed-manual,.reader .unbinding{position:relative;isolation:isolate;perspective:2100px;
+.reader .closed-manual,.reader .unbinding{
  --binding:linear-gradient(90deg,#130e08 0%,#614524 1%,#25180f 2%,#100e0a 4%,#3b2819 5%,#0b0907 6%,transparent 8%),
    radial-gradient(ellipse at 53% 35%,#30221744,#0605049c 90%),repeating-linear-gradient(28deg,#ffcb7610 0 1px,transparent 1px 3px),#18130e;
 }
-.reader .closed-manual{display:grid;justify-items:center;align-content:center;gap:28px;padding:12px 0 28px}
+.reader .closed-manual{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px;padding-bottom:28px}
 .reader .manual-cover{
- --book-w:min(78vw,clamp(314px,51svh,535px));
- width:var(--book-w);aspect-ratio:.726;display:flex;position:relative;container-type:inline-size;
- padding:calc(var(--book-w) * .044) calc(var(--book-w) * .044) calc(var(--book-w) * .044) calc(var(--book-w) * .087);
+ box-sizing:border-box;width:50%;height:calc(var(--leaf-height) + var(--binding-top) + var(--binding-bottom) + 2px);
+ display:flex;position:relative;container-type:inline-size;font-size:var(--fl-size);padding:2.2% 2.2% 2.2% 4.35%;
  background:var(--binding);border:1px solid #866139;border-radius:9px 7px 6px 9px;isolation:isolate;text-decoration:none;
  box-shadow:inset 0 0 0 3px #100c08,inset 0 0 0 4px #ad7c39,1px 3px #4d2c0c,3px 5px #ecd19c,4px 6px #8f6e40,5px 8px #f6e4b7,6px 9px #8b7044,8px 11px #e6c691,9px 13px #2d1b0c,10px 15px #6a4b27,8px 22px 38px #000b;
- transform-origin:left center;color:#ffda90;transition:transform .3s
+ transform-origin:left center;color:#ffda90;transition:filter .3s
 }
-.reader .closed-manual .manual-cover:hover{transform:rotateY(-6deg)}
+.reader .closed-manual .manual-cover:hover{filter:brightness(1.1)}
 .reader .manual-cover .cover-frame{
  width:100%;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;
  text-align:center;border:3px double #c6964e;outline:1px solid #92662a;outline-offset:-9px;
@@ -265,20 +266,51 @@ body.standalone:has(.closed-manual,.fl-desk){background:radial-gradient(ellipse 
 .reader .manual-cover .edition{font-size:2.9cqw}
 .reader .manual-cover .open-book{font:italic 5.5cqw var(--lg-roman);text-transform:none;letter-spacing:0;border-block:1px solid #92662b;padding:2cqw 6cqw}
 .reader .closed-manual>a+a{font:18px var(--lg-roman);color:#e9c281}
-.reader .unbinding .manual-cover{position:absolute;inset:1% auto auto 50%;z-index:30;pointer-events:none;animation:open-volume .75s cubic-bezier(.39,.05,.25,1) forwards}
-.reader .closing-manual .manual-cover{animation:close-volume .62s cubic-bezier(.3,.18,.28,1)}
-@keyframes close-volume{
- from{transform:translateX(50%) rotateY(-89deg);opacity:0}
- 20%{opacity:1}
- to{transform:translateX(0) rotateY(0);opacity:1}
+/* A single rigid board pivots at the book seam. The live title leaf is
+   its inside face. Orthographic rotation keeps both edges at page height. */
+@property --fl-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+.reader .unbinding{
+ --swing:.86s cubic-bezier(.38,.08,.34,1) both;
+ --swing-direction:normal
 }
-@keyframes open-volume{
- 0%{transform:translateX(-50%) rotateY(0)}
- 52%{transform:translateX(-11%) rotateY(-83deg);opacity:1}
- 54%{transform:translateX(-9%) rotateY(-89deg);opacity:0}
- 100%{transform:rotateY(-155deg);opacity:0}
+.reader .unbinding.closing-manual{--swing-direction:reverse}
+.reader .unbinding .fl-toolbar{display:grid;animation:manual-tools var(--swing) var(--swing-direction)}
+.reader .unbinding .fl-toolbar>div{overflow:hidden;min-height:0}
+.reader .unbinding .read-columns{animation:centre-binding var(--swing) var(--swing-direction)}
+.reader .unbinding .manual-cover{
+ position:absolute;top:0;left:var(--spine);height:100%;z-index:30;pointer-events:none;
+ animation:open-volume var(--swing) var(--swing-direction);backface-visibility:hidden
 }
-.reader .unbinding .read-columns{animation:open-leaves .7s ease-out}
-@keyframes open-leaves{from{opacity:.05}to{opacity:1}}
-body:has(.unbinding,.closing-manual){overflow-x:clip}
-@media(prefers-reduced-motion:reduce){html:not([data-motion-mode=full]) .reader .unbinding .manual-cover{display:none}}
+.reader .unbinding .manual-cover:after{
+ content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#1d0d0355,#ffe6ae30);
+ animation:rake-light var(--swing) var(--swing-direction)
+}
+.reader .unbinding .fl-binding{
+ animation:expose-binding var(--swing) var(--swing-direction);
+ clip-path:inset(0 0 0 calc(50% + 50% * min(0,cos(var(--fl-angle)))))
+}
+.reader .unbinding .fl-left{
+ transform-origin:right center;backface-visibility:hidden;
+ animation:open-endpaper var(--swing) var(--swing-direction)
+}
+.reader .unbinding .fl-bottom{visibility:hidden}
+@keyframes manual-tools{from{grid-template-rows:0fr;opacity:0}to{grid-template-rows:1fr;opacity:1}}
+@keyframes centre-binding{from{transform:translateX(-25%)}to{transform:translateX(0)}}
+@keyframes open-volume{from{transform:rotateY(0deg)}to{transform:rotateY(-180deg)}}
+@keyframes open-endpaper{from{transform:rotateY(180deg);filter:brightness(.56)}to{transform:rotateY(0deg);filter:brightness(1)}}
+@keyframes expose-binding{from{--fl-angle:0deg}to{--fl-angle:180deg}}
+@keyframes rake-light{from{opacity:0}to{opacity:1}}
+@media(max-width:800px){
+ /* Narrow screens stack two equal leaves with a 6px space. Cover just
+    the first leaf, including its own binding, and turn out to the left. */
+ .reader .manual-cover{padding:4.4% 4.4% 4.4% 8.7%;width:100%}
+ .reader .unbinding .manual-cover{height:calc((100% - 6px + var(--binding-top) + var(--binding-bottom) + 2px) / 2)}
+ .reader .unbinding :is(.read-columns,.fl-left,.fl-binding){animation:none;clip-path:none}
+ .reader .unbinding .fl-right{animation:manual-stack var(--swing) var(--swing-direction)}
+ .reader .manual-cover .cover-frame{justify-content:flex-start;padding-top:12cqw;gap:10cqw}
+}
+@keyframes manual-stack{from{opacity:0}to{opacity:1}}
+body:has(.unbinding){overflow-x:clip}
+@media(prefers-reduced-motion:reduce){
+ html:not([data-motion-mode=full]) .reader .unbinding .manual-cover{animation:none;display:none}
+}

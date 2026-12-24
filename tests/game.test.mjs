@@ -226,7 +226,7 @@ test('Relic saves use inclusive thresholds, the chosen form and the correct trig
 import {certified,ammoFamilies} from '../foundry-system/armory.mjs'
 import {equipmentShelves,keyFor,reserveTransfer} from '../foundry-system/library.mjs'
 import {relicMark} from '../foundry-system/relic-marks.mjs'
-import {caseFiles,archiveText,caseLabel} from '../foundry-system/field-archive.mjs'
+import {caseFiles,archiveText,caseLabel,filesFor} from '../foundry-system/field-archive.mjs'
 test('rituals and field kit have distinct engravings in the same brass frame',()=>{
  const tools=new Set(Object.keys(gear).map(key=>relicMark(key)))
  for(const entry of bookGroups.Rituals){
@@ -240,27 +240,55 @@ test('rituals and field kit have distinct engravings in the same brass frame',()
 test('all equipment and archive entries have distinct, navigable case files outside character data',()=>{
  const refs=new Map(index.map(e=>[e.group+'/'+e.key,e]))
  const groups=['Weapons','Rituals','Locations','Organizations','Lore','Eldritch gods']
- const subjects=index.filter(e=>e.item||groups.includes(e.group))
- assert.equal(caseFiles.flatMap(file=>file.exhibits).length,subjects.length)
+ const subjects=index.filter(e=>e.item||groups.includes(e.group)||e.branch&&e.archive)
+ assert.equal(caseFiles.flatMap(file=>file.exhibits).length,subjects.flatMap(filesFor).length)
  assert.equal(new Set(caseFiles.map(caseLabel)).size,caseFiles.length)
  const stories=new Set(),leads=new Set()
  for(const e of subjects){
-  const file=e.archive
-  assert(file,e.name)
-  assert(file.story&&file.lead&&file.place&&file.title)
-  assert(!stories.has(file.story)&&!leads.has(file.lead),e.name)
-  stories.add(file.story);leads.add(file.lead)
-  assert(file.related.length>1)
-  for(const r of file.related){
-   const target=refs.get(r.group+'/'+r.key)
-   assert.equal(target.name,r.name)
-   assert.equal(target.archive.number,file.number)
+  assert(e.archive,e.name)
+  for(const file of filesFor(e)){
+   assert(file.story&&file.lead&&file.place&&file.title)
+   assert(!stories.has(file.story)&&!leads.has(file.lead),e.name)
+   stories.add(file.story);leads.add(file.lead)
+   assert(file.related.length>1)
+   for(const r of file.related){
+    const target=refs.get(r.group+'/'+r.key)
+    assert.equal(target.name,r.name)
+    assert(filesFor(target).some(f=>f.number===file.number))
+   }
+   assert(archiveText(e).includes(file.lead))
+   if(e.item)assert(!JSON.stringify(itemFor(e.key)).includes(file.story))
   }
-  assert(archiveText(e).includes(file.lead))
-  if(e.item)assert(!JSON.stringify(itemFor(e.key)).includes(file.story))
  }
- for(const e of index.filter(e=>!subjects.includes(e)))assert.equal(archiveText(e),'')
+ for(const e of index.filter(e=>!subjects.includes(e)&&!e.investigation))assert.equal(archiveText(e),'')
  assert.notEqual(refs.get('Eldritch gods/dawn').archive,refs.get('Weapons/dawn').archive)
+})
+test('international dispatches link the right branch, map, equipment and case without replacing earlier reports',()=>{
+ const shelf=bookGroups.Cases
+ assert.equal(shelf.length,46)
+ assert.equal(new Set(shelf.map(e=>e.key)).size,46)
+ assert.equal(new Set(shelf.map(e=>relicMark(e.investigation.cover))).size,46)
+ const dispatches=shelf.filter(e=>e.investigation.decision)
+ assert.equal(dispatches.length,24)
+ assert.equal(new Set(dispatches.map(e=>e.investigation.country)).size,24)
+ assert.equal(new Set(dispatches.map(e=>e.investigation.region)).size,6)
+ for(const e of shelf){
+  const f=e.investigation
+  assert(!e.item&&gear[f.cover]&&archiveText(e).includes(caseLabel(f)))
+  if(!f.decision)continue
+  const branch=branches.find(b=>b.code===f.code)
+  assert.equal(f.office,branch.house)
+  assert.equal(f.place,profile(branch).city+' · '+branch.country)
+  assert.equal(f.evidence.length,4)
+  assert.equal(f.evidence[0].key,branch.code)
+  assert(archiveText(e).includes(f.decision))
+  for(const clue of f.evidence.slice(1)){
+   const entry=bookGroups[clue.group].find(r=>r.key===clue.key)
+   assert(gear[entry.key]&&Number(entry.archive.number)<=22)
+   assert(filesFor(entry).some(r=>r.number===e.key&&r.lead===clue.lead))
+   assert(archiveText(e).includes(clue.story))
+  }
+ }
 })
 test('each catalog item has its own plate and one inventory shelf',()=>{
  const marks=new Set(),shelves=Object.values(equipmentShelves).flat()
