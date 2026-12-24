@@ -226,6 +226,42 @@ test('Relic saves use inclusive thresholds, the chosen form and the correct trig
 import {certified,ammoFamilies} from '../foundry-system/armory.mjs'
 import {equipmentShelves,keyFor,reserveTransfer} from '../foundry-system/library.mjs'
 import {relicMark} from '../foundry-system/relic-marks.mjs'
+import {caseFiles,archiveText,caseLabel} from '../foundry-system/field-archive.mjs'
+test('rituals and field kit have distinct engravings in the same brass frame',()=>{
+ const tools=new Set(Object.keys(gear).map(key=>relicMark(key)))
+ for(const entry of bookGroups.Rituals){
+  const mark=relicMark(entry.key)
+  assert.match(mark,/class="relic-mark field"/)
+  assert.match(mark,/class="relic-glyph"/)
+  assert(!tools.has(mark))
+  tools.add(mark)
+ }
+})
+test('all equipment and archive entries have distinct, navigable case files outside character data',()=>{
+ const refs=new Map(index.map(e=>[e.group+'/'+e.key,e]))
+ const groups=['Weapons','Rituals','Locations','Organizations','Lore','Eldritch gods']
+ const subjects=index.filter(e=>e.item||groups.includes(e.group))
+ assert.equal(caseFiles.flatMap(file=>file.exhibits).length,subjects.length)
+ assert.equal(new Set(caseFiles.map(caseLabel)).size,caseFiles.length)
+ const stories=new Set(),leads=new Set()
+ for(const e of subjects){
+  const file=e.archive
+  assert(file,e.name)
+  assert(file.story&&file.lead&&file.place&&file.title)
+  assert(!stories.has(file.story)&&!leads.has(file.lead),e.name)
+  stories.add(file.story);leads.add(file.lead)
+  assert(file.related.length>1)
+  for(const r of file.related){
+   const target=refs.get(r.group+'/'+r.key)
+   assert.equal(target.name,r.name)
+   assert.equal(target.archive.number,file.number)
+  }
+  assert(archiveText(e).includes(file.lead))
+  if(e.item)assert(!JSON.stringify(itemFor(e.key)).includes(file.story))
+ }
+ for(const e of index.filter(e=>!subjects.includes(e)))assert.equal(archiveText(e),'')
+ assert.notEqual(refs.get('Eldritch gods/dawn').archive,refs.get('Weapons/dawn').archive)
+})
 test('each catalog item has its own plate and one inventory shelf',()=>{
  const marks=new Set(),shelves=Object.values(equipmentShelves).flat()
  for(const [key,g] of Object.entries(gear)){

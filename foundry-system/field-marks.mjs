@@ -24,6 +24,19 @@ const hull='M-14 -32H14V32H-14Z M-14 -26H14M-14 19H14M-14 26H14M-16 32H16'
 const coatCut='M-9 -32L-29 -24 -21 -8 -24 31 -5 34 0 26 5 34 24 31 21 -8 29 -24 9 -32 0 -14Z M-9 -32L-13 -17 0 -8 13 -17 9 -32M0 -8V26'
 const face=loop(0,0,28)+loop(0,0,24)+'M0 -22V-17M0 17V22M-22 0H-17M17 0H22'
 export const fieldMarks={
+ // Ritual plates use the same brass dial as the tools. A name entered in
+ // the open register, and a salt line running across an arched doorway.
+ naming:[
+  ['M-33 -16H-39V25Q-17 20 0 29Q16 20 39 25V-16H33'],
+  ['M-33 -21Q-15 -24 0 -15Q12 -23 33 -21V19Q13 16 0 25Q-13 16 -33 19Z M0 -15V25 M-26 -12Q-17 -12 -7 -7 M-26 -5Q-17 -5 -7 0 M-26 2Q-17 2 -10 5 M-26 10L-18 11 M7 15Q16 11 26 12'],
+  ['M10 5C10 -13 18 -33 38 -38L35 -26L28 -21L34 -22Q29 -5 10 5Z M6 11Q17 -8 29 -26'],
+  [star,0,-15,-33,.54]
+ ],
+ boundary:[
+  ['M-27 21V-7A27 27 0 0 1 27 -7V21H20V-7A20 20 0 0 0 -20 -7V21Z M-31 -7H-17 M17 -7H31 M-30 21V16H-18V21 M18 21V16H30V21 M-4 -37H4L2 -24H-2Z'],
+  ['M0 -15V-8L6 0L0 8L-6 0L0 -8 M-13 0H-9 M9 0H13'],
+  ['M-40 26L-27 24L-19 25L-10 21L-3 23L6 20L17 24L29 24L40 26 M-33 31H33 M-18 28H-16 M-6 26H-5 M3 25H4 M11 28H13 M22 27H23']
+ ],
  hexpress:[[cartridge,28,0,2,1.23],[star,0,25,-30,.82],[rays,0,25,-30,.47]],
  apexpress:[[cartridge,36,0,0,1.25],['M7 -35L33 -38 36 -14M-31 21L-42 35M-24 30L-36 45']],
  buckshot:one(hull+loop(-6,-9,4)+loop(6,-9,4)+loop(0,3,4),24,0,0,1.23),

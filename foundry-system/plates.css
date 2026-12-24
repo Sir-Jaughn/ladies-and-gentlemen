@@ -1,8 +1,5 @@
 /* Shared folios for the portal and offline manual */
-.reader .cover-art:has(.catalog-plate){width:100%;margin:0}
-.reader .List .cover-art:has(.catalog-plate){width:78px;height:auto}
-.reader .item-art:has(.catalog-plate){width:min(43%,225px)}
-.catalog-plate,.branch-plate{display:block;width:100%;aspect-ratio:1.5;background-repeat:no-repeat;background-size:300% 300%;background-color:#101915;box-shadow:inset 0 0 0 1px #c9a7667a,inset 0 0 15px #140e095c}
+.branch-plate{display:block;width:100%;background-repeat:no-repeat;background-color:#101915;box-shadow:inset 0 0 0 1px #c9a7667a,inset 0 0 15px #140e095c}
 .reader .entry>div:last-child{flex:1;min-width:0}
 .branch-plate{aspect-ratio:2.25;background-size:200% 300%;margin:18px 0;max-width:680px}
 .reader .rarity{display:block;font:600 12px/1.5 'Segoe UI',sans-serif;letter-spacing:.09em;text-transform:uppercase;border-top:var(--line);margin-top:12px;padding-top:9px;color:#ccc2ab}
@@ -28,7 +25,7 @@
 .reader .paper .read-tracker button:is(:hover,[aria-pressed=true]){background:#24483b;color:#fff2d0}
 .reader .read-columns article{border-left:7px double #ac7843;box-shadow:-5px 0 #491d19,-7px 0 #967141,0 14px 38px #0004}
 .reader .ruler>div{background:#a57a3a}
-@media(max-width:550px){.reader .item-art:has(.catalog-plate){float:none;width:100%;margin:0 0 12px}.reader .contrast-table :is(th,td){min-width:153px;padding:9px}.reader .contrast-table th:first-child{min-width:80px;max-width:89px}.reader .contrast-table th{font-size:13px}.reader .read-columns article{box-shadow:none;border-width:4px}}
+@media(max-width:550px){.reader .contrast-table :is(th,td){min-width:153px;padding:9px}.reader .contrast-table th:first-child{min-width:80px;max-width:89px}.reader .contrast-table th{font-size:13px}.reader .read-columns article{box-shadow:none;border-width:4px}}
 @media print{.reader .read-tracker{display:none}.reader .read-columns article{box-shadow:none;border:0}}
 
 /* Zone register */
@@ -107,6 +104,31 @@
 .reader .vault-forms b{font:19px var(--lg-roman,Georgia);color:#ffeabc}
 .reader .vault-forms strong{display:block;color:#f7d492;font-size:17px;margin:4px 0}
 .reader .vault-forms small{display:block;line-height:1.45}
+/* An archive slip follows the quick rules, separate from item statistics. */
+.reader .page-leaf .case-exhibit{
+ clear:both;position:relative;margin:20px 0;padding:clamp(16px,3vw,24px);
+ background:linear-gradient(130deg,#15382f,#0b211d 85%);border:1px solid #b79a5e96;
+ outline:1px solid #e0c68b32;outline-offset:-6px;color:#f5ebd5
+}
+.reader .case-heading{
+ display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;
+ font:600 12px/1.4 var(--lg-sans,'Segoe UI',sans-serif);text-transform:uppercase;letter-spacing:.11em;
+ color:#e4c68d;border-bottom:1px solid #ddbd714d;padding-bottom:10px
+}
+.reader .case-heading span:first-child{white-space:nowrap}
+.reader .case-heading span:first-child::before{content:'◇';margin-right:7px}
+.reader .page-leaf .case-exhibit h3{margin:14px 0 8px;color:#f9dda4;font:clamp(22px,3vw,28px)/1.15 var(--lg-serif,Georgia)}
+.reader .page-leaf .case-exhibit p{font:17px/1.5 var(--lg-roman,Georgia);color:#f2e8d4;margin:8px 0 13px}
+.reader .page-leaf .case-exhibit .case-lead{padding-left:12px;border-left:2px solid #c3a263;color:#d1e5d7}
+.reader .case-lead b{color:#f1d199;display:block;font:600 12px/1.6 var(--lg-sans,sans-serif);letter-spacing:.09em;text-transform:uppercase}
+.reader .case-exhibit details{border:0;border-top:1px solid #ddbd714d;padding:0;margin:14px 0 0;background:none}
+.reader .case-exhibit summary{padding:11px 0 2px;cursor:pointer;color:#efce8d;font:600 14px/1.4 var(--lg-sans,sans-serif)}
+.reader .case-exhibit .links{gap:6px;margin:12px 0 0}
+.reader .case-exhibit .taglet{min-height:32px;white-space:normal}
+@media(max-width:540px){
+ .reader .case-exhibit .case-heading{font-size:11px;letter-spacing:.07em}
+ .reader .page-leaf .case-exhibit p{font-size:16px}
+}
 @media(max-width:550px){
  .reader .vault-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .reader .vault-tabs button{font-size:16px;gap:6px;padding:8px 6px}

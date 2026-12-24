@@ -1,4 +1,5 @@
 import {skillScenes} from './skill-scenes.mjs'
+import {fileExhibits} from './field-archive.mjs'
 import {stockMedicine} from './field-kit.mjs'
 import {issue,certified} from './armory.mjs'
 import {relics,relicItem} from './relics.mjs'
@@ -225,6 +226,7 @@ index.filter(e=>e.group==='Eldritch gods').forEach((e,j)=>{
  e.facts={Threat:e.tag,Classification:['Eldritch horror','Cosmic entity','Eldritch god','Eldritch god'][j],Designation:'LG–'+(101+i),Report:b.city+' · '+(1902+i)+' · File '+(210+i),Manifestation:signs[j],Exposure:'GM may call for a Sanity check',Response:'Prevent the awakening. Ordinary damage cannot destroy this presence.',
  Symbol:['Thorn ring','Salt spiral','Broken signature','Twin suns'][j],Cult:['Red Votaries','The Drowned Calendar','Ink Brotherhood','Followers of Noon'][j],Relic:['Reliquary of the promise','Brine clock','Unfinished deed','Morning glass'][j],Omen:['Each broken vow opens another seal.','A harbor forgets the shore.','A city vanishes from every birth record.','Night disappears from every mirror.'][j]}
 })
+fileExhibits(index)
 export const bookGroups=Object.fromEntries(groupsOfBooks.map(g=>[g,index.filter(x=>x.group===g)]))
 
 export function talentFor(a){
