@@ -1,10 +1,10 @@
 # Ladies & Gentlemen
 
-Official Agent Field Manual · 0.19.0
+Official Agent Field Manual · 0.23.1
 
 ## 0. Start Here · Your first ten minutes
 
-01 · Welcome to Blackwood. Your agency investigates the impossible. A guest vanished when the clock struck thirteen.
+01 · Welcome to Ladies & Gentlemen. Your Agents investigate the impossible. Choose a mystery with your GM.
 
 02 · Play is a conversation. Say what your Agent does and discover what happens together. You can speak in your own voice.
 
@@ -26,7 +26,7 @@ Ask the GM · “What can I tell at a glance? What might I lose if I spend anoth
 
 08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.
 
-09 · Follow a lead. Ask the clerk who last wound the clock. Record the answer and compare it to the register. A missed check may cost time.
+09 · Follow a lead. Ask a witness what they saw and compare their account with a second source. A missed check may cost time.
 
 10 · A Medium can spend 2 Focus to try Telekinesis. Name a loose object within 30 feet, then use Abilities in Foundry to test Channeling.
 
@@ -42,7 +42,7 @@ Tell another Agent one fact you learned. Ask them to choose the next question. �
 
 One player is the Game Master. Everyone else plays an Agent. The GM describes what has changed, asks what each Agent does and calls for a check only when a failure will change the situation. Say what is at stake before rolling. Take turns leading scenes so every player has a stake in the mystery.
 
-The inn keeps two registers. One lists its guests. The other lists the people who will take their places. Decide whose name you would risk writing in the second book.
+Choose a mystery together. Each player names someone their Agent would help and one fact that person has kept from them. The GM can use one of those secrets to open the first scene.
 
 ### Two registers, one empty room
 
@@ -54,9 +54,9 @@ GM’s part · Give the clerk a reason to help. He went upstairs an hour ago and
 
 Reading the rules · A House rule applies only if your group adopts it. Agree on these options before play and match the Foundry settings to that decision. Examples show one possible ruling. The GM sets the stakes for the actual scene.
 
-Blackwood, October 1932. Telegraph wires sing above a rain-dark road. At the Ladies & Gentlemen Inn, strangers can order a meal, a room or a discreet investigation. A pocket watch stopped at thirteen minutes past twelve identifies an Agent to the night staff.
+Your group chooses when and where to play. Pick a familiar place, decide what an ordinary day looks like there, then change one detail that only the Agents notice. The Atlas and starter cases offer examples you can adapt or set aside.
 
-The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.
+Example · The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.
 
 ### Agree before the first scene
 
@@ -66,7 +66,7 @@ If a rule is unclear · Settle the immediate scene with a ruling everyone unders
 
 ## 2. The Organization
 
-The sign advertises supper and a bed. The clerk recognizes a stopped watch and quietly opens the international register. Your branch can provide equipment, local knowledge and a place to bring a witness.
+Decide who brings cases to your team and how Agents recognize each other in unfamiliar places. Your branch can provide equipment, local knowledge and a place to bring a witness.
 
 Example · A ferry passenger remembers a port that has never existed. Your team in Cebu requests the passenger lists from the last two ports. Which branch can corroborate the date?
 
@@ -78,9 +78,9 @@ Enclosure · Send the ticket number and a copy of the cabin list. Keep the origi
 
 Reply · Manila confirms a boarding pass, but the purser crossed out the cabin number. A boarding pass proves it was issued. Who actually sailed?
 
-The first register · In 1891 two innkeepers on different continents filed the same missing-person report. Each had watched the traveller board the last train. When the photographs arrived, one showed a man and the other an empty suit.
+Sample lead · Two innkeepers on different continents file the same missing-person report. Each watched the traveller board the last train. When the photographs arrive, one shows a man and the other an empty suit.
 
-The night desk · Ask for the register and lay your stopped watch face down. The clerk enters your alias, your destination and an hour to expect you back. Give the real name of one person to call if you miss that hour.
+Sample signal · At the night desk, lay a stopped watch face down. The clerk enters your alias, your destination and an hour to expect you back. Give the real name of one person to call if you miss that hour.
 
 In the field · Local offices can offer shelter, an introduction or a sealed parcel. The director can refuse a request that would expose the house. Offer the clerk something in exchange, such as a witness statement or a copy of the missing page.
 
@@ -92,7 +92,7 @@ What to check · Compare the caller’s description of the dining room with the 
 
 ## 3. Understanding the Game
 
-A guest has vanished. The only witness is warming her hands by the fire. Your Agent wants the key she keeps twisting in her fingers. You can speak as your Agent or tell the GM what you do. Both approaches give you the same chance.
+Example · A guest has vanished. The only witness is warming her hands by the fire. Your Agent wants the key she keeps twisting in her fingers. You can speak as your Agent or tell the GM what you do. Both approaches give you the same chance.
 
 Player · “I bring her tea and ask who was singing in the locked room. If she trusts me, I’ll offer to look inside for her.”
 
@@ -654,7 +654,7 @@ Agent · The witness now fears train whistles. Record the agreed trigger on that
 
 Agents improve individual skills through fieldwork. Agree with the GM whether your table uses skill marks, training credits or both. There is no automatic increase to every score.
 
-Blackwood, case 17 · Ada spots two signatures in the hotel register written by the same hand. Her successful Research check gives the team a lead. She marks Research once. Finding a second match that night gives her evidence but no second mark.
+Example · Ada spots two signatures in the hotel register written by the same hand. Her successful Research check gives the team a lead. She marks Research once. Finding a second match that night gives her evidence but no second mark.
 
 House · Mark a skill after its first meaningful success in a case. At the debrief, roll 1d100 for each mark. If the result exceeds the skill, add 1d6 up to 99. Clear the mark either way. Use raw dice and edit the rating with the GM.
 
@@ -822,7 +822,7 @@ If nobody boards · Slide the receipt under the lift doors. Someone upstairs has
 
 ## 23. Foundry VTT Instructions
 
-Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review private case material before admitting players.
+Install on Foundry v14 using the manifest in Downloads. Create a world. To try the example, use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review private case material before admitting players.
 
 Shift+L toggles the movable dashboard. Double-click its header to recenter. Star a skill on the sheet or dashboard. Drag pinned buttons to reorder them. The dashboard shows the adjusted target before a check. Use Abilities for talents and gifts. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.
 
@@ -986,7 +986,7 @@ Target and grade · With a rating of 50, a Hard task needs 25 or less. A roll of
 
 ### Run the optional module · Chapter 23
 
-**Open the doors** The GM installs the Midnight Salon under Add-on Modules and enables it in the world. Use Shift + G or ♠ Salon. In Macros & rules, install the folders once. Players can drag their shortcuts to a hotbar.
+**Open the doors** Enable Midnight Salon under Manage Modules and reload. Press Shift + G for the table or Shift + X for Effects. As GM, choose Macros & rules → Install or refresh macros. Players can then select an effect and press Add to my hotbar.
 
 **Take the dealer seat** The GM picks the game before bets. Each guest receives 500 fictional chips. Choose one chip to set the total bet. The dealer can shuffle, deal, reveal and open another round. Reset returns pending bets. Close table clears the session.
 
@@ -997,6 +997,10 @@ Target and grade · With a rating of 50, a Hard task needs 25 or less. A roll of
 **Five-card draw** Ante 10 chips. Read your GM whisper, choose up to three cards to replace once, hold or fold. Highest hand takes the pot. Ties split by seat order. A solo player faces a dealer who stands pat.
 
 **Play an effect** Select your token and optionally target one visible token. Choose Effects or run a macro. A transformation replaces art on the selected token only. Use Restore form before disabling the module. The GM controls scene effects. Dice and damage stay on the sheet.
+
+**Combine clips** Enable Sequencer with JB2A, Eskie Effects Free or BLFX. Check clip counts in Macros & rules. In Effects, try Medium → Kinetic Pulse on Auto. Replay is private. Play on scene shares the effect.
+
+**Link your sheet** Turn on Sheet effects to play successful public attacks, gifts and medical checks. Leave it off if Automated Animations already handles those rolls. The choice is saved for you in this world on this device.
 
 | Rating | Regular | Hard | Extreme |
 | --- | --- | --- | --- |

@@ -6,7 +6,7 @@ import {internationalCases} from './international-cases.mjs'
 // "dawn" and "chime" identify more than one entry in the Compendium.
 // Case numbers are catalogue references, independent of the inventory order.
 export const caseFiles=[
- {number:'01',title:"A place set for Nora",place:"Blackwood Inn",exhibits:[
+ {number:'01',title:"A place set for Nora",place:"Country inn",exhibits:[
   ["Rituals/naming",
    "The housekeeper found an extra place set at breakfast. Nobody could name the guest until she stood in the doorway and called out the name sewn inside a borrowed coat. A woman at the table looked up.",
    "Ask the laundress why she unpicked Nora Vale’s initials from the other eleven coats."],
@@ -20,7 +20,7 @@ export const caseFiles=[
    "Arthur Pike carved a notch in the oak for every year he served the old house. When the inn opened, he struck the pipe for the first time in months. Someone downstairs knocked back his entire service record.",
    "Follow the copper pipe past the last door on the cellar plan."],
   ["watch",
-   "The Agency adopted the stopped watch after a Blackwood clerk spotted two men with identical badges. Only one knew why the minute hand stood at thirteen. The other asked for the time and quietly began to cry.",
+   "The Agency adopted the stopped watch after a desk clerk spotted two men with identical badges. Only one knew why the minute hand stood at thirteen. The other asked for the time and quietly began to cry.",
    "The clerk kept both watches. Read the dedications inside their lids."],
   ["chalk",
    "Four sticks came back from the east corridor worn to the same length. The porter had numbered the doors in white. The morning shift found the numbers on the insides of the doors.",
@@ -58,7 +58,7 @@ export const caseFiles=[
    "The first test picked up a woman reading the shipping forecast in Cebuano. At the end she lowered her voice and asked Tomas to bring his coat. The announcer denied making the broadcast.",
    "Find the forecast in the harbour log and check which day it describes."]
  ]},
- {number:'03',title:"The missing platform",place:"Blackwood Station",exhibits:[
+ {number:'03',title:"The missing platform",place:"Railway station",exhibits:[
   ["Locations/depot",
    "The station master keeps two ledgers because the night porter once wrote a whole trainload of arrivals across a blank timetable. Every passenger signed in the same wet pencil.",
    "Check the left luggage slips for a train with no platform number."],
@@ -69,7 +69,7 @@ export const caseFiles=[
    "The railway stamped each stock with the number of its guard van. One carbine still bears the number of a van removed from service after a porter walked through its end door and vanished.",
    "A carpenter remembers where the company sent the door."],
   ["railbox",
-   "The silver wheel on the packet has eleven spokes. The railway adopted a twelve-spoke crest before Blackwood station opened, yet the night train delivers a fresh carton every Friday.",
+   "The silver wheel on the packet has eleven spokes. The railway adopted a twelve-spoke crest before the station opened, yet the night train delivers a fresh carton every Friday.",
    "Read the delivery address beneath the new label."],
   ["tinhelm",
    "A station guard left his helmet on the peg while he fetched tea. The ward in the brim rang so often that the porter finally hung a second coat beneath it. The noise stopped.",

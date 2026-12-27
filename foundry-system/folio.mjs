@@ -246,7 +246,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   el.innerHTML=`<div class="closed-manual">
     <a href="#rules/0" aria-label="Open rulebook" class="manual-cover">
      <span class="cover-frame">
-      <span class="edition">Blackwood　 ◆　 1932</span>
+      <span class="edition">◆</span>
       <img alt="L&amp;G" src="${web?'art/':'assets/'}monogram.svg"/>
       <span class="manual-name">Ladies &amp;<br>Gentlemen</span>
       <span class="manual-subtitle">Official Agent Field Manual</span>
@@ -284,7 +284,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
   if(data.closing)body='<h3>End of the watch</h3>'+plate('watch')
   else if(data.head)body=referenceTable(data)
   else if(data.lab!=null)body=laboratory(n)
-  else if(first)body='<div class="fl-title"><div class="fl-kicker">Ladies &amp; Gentlemen</div><h2>Official Agent Field Manual</h2><div class="fl-flourish">◆</div><div class="fl-inn" role="img" aria-label="An engraving of the manor at Blackwood"></div><p>“At midnight, the foyer clock struck thirteen.”</p><div class="fl-kicker">Blackwood　·　1932</div></div>'
+  else if(first)body='<div class="fl-title"><div class="fl-kicker">Ladies &amp; Gentlemen</div><h2>Official Agent Field Manual</h2><div class="fl-flourish">◆</div><div class="fl-inn" role="img" aria-label="An engraving of a country house"></div><p>For Agents and Game Masters</p></div>'
   else{
    const head=side?'':page?'<h3>'+esc(n?title:'Your first ten minutes')+'</h3>':'<div class="fl-kicker">Chapter '+num(n)+'</div><h2>'+esc(n===12?'Armor & equipment':title)+'</h2>'
    const topic=n===19&&page?['Training credits','Raising a characteristic','New skills & specialties','Talents in the field'][2*(page-1)+side]:null
@@ -292,7 +292,7 @@ export function ledgerBook(el,route,web,{linked,practice,getPref,put,toggle}){
    body=(topic?'<h3>'+topic+'</h3>':head)+copy
    if(n===19&&page){
     const entries=[
-     ['One week at Blackwood','Opening balance 1. Debrief +1. Objective +1. Listen tuition −2. Carry 1 credit into the next case.'],
+     ['One week in the field','Opening balance 1. Debrief +1. Objective +1. Listen tuition −2. Carry 1 credit into the next case.'],
      ['Check the current value','Eight HP out of thirteen leaves five HP to recover. Raising a maximum does not heal an injury.'],
      ['File the contact','Customs House, Pier 4. Mr. Reyes, night clerk. He remembers every ship by its whistle. What did he hear on the night of the disappearance?'],
      ['Before you file','Confirm the check, cost, time and limit with the GM. Save the sheet and export the updated character for your next session.']

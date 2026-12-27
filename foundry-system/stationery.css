@@ -1,4 +1,4 @@
-/* The Blackwood desk. All selectors belong to the system's own UI. */
+/* The Agency desk. All selectors belong to the system's own UI. */
 .lng-window,.lng,.lng-card{
  --book:var(--lg-roman);--sans:var(--lg-sans);--gilt:#efcb86;--old:#dbc79e;
  --hair:1px solid #b58e5266;--rule:#af884d;

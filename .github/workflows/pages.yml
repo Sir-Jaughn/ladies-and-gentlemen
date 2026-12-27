@@ -1,4 +1,4 @@
-name: Release the Blackwood Register
+name: Release Ladies & Gentlemen
 on:
   push:
     branches: [main]

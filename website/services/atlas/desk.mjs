@@ -21,7 +21,7 @@ const watch=[
  'Lima · Signal received from the abandoned mine. Stand by for the second shift.',
  'Elba · Seven visitors ashore. The porter has counted eight shadows at the gate.',
  'Dakar · The lighthouse keeper reports an answering flash from the dunes.',
- 'Blackwood · Send the missing passenger list to Cebu by hand. Keep one copy in the safe.',
+ 'Dispatch office · Send the missing passenger list to Cebu by hand. Keep one copy in the safe.',
  'Cebu · The soundings match a street plan. No more diving until the survey officer arrives.'
 ]
 const reports=[...dispatches.agents,...watch]

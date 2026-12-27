@@ -48,7 +48,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  const change=o=>E({...edit,...o})
  return <section className={press?'press-room':'records'}>
  {cases&&<div className="bar case-switch"><button aria-pressed={!archive} onClick={()=>viewArchive(false)}>Open cases</button><button aria-pressed={archive} onClick={()=>viewArchive(true)}>Closed cases · {rows.filter(closed).length}</button></div>}
- {press&&!!rows.length&&<div className="newshead"><small>International edition · Agency dispatches</small><h2>The Blackwood Gazette</h2></div>}
+ {press&&!!rows.length&&<div className="newshead"><small>International edition · Agency dispatches</small><h2>Ladies &amp; Gentlemen Gazette</h2></div>}
  {create?<button onClick={()=>E({...empty,visibility:options[0]})}>+ New {press?'dispatch':kind}</button>:null}
  {edit&&<form className="panel" onSubmit={e=>{e.preventDefault();run(async()=>{
  if(/^@atlas\//i.test(edit.title))throw Error('Use the World Atlas admin panel to create a transmission.')

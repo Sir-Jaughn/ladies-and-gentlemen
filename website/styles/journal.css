@@ -81,7 +81,7 @@ main[data-page=journal]:has(.j-editor)>.heading{display:none}
 .j-gild:after{top:auto;bottom:-2.3cqw}
 .j-gild>span{font:600 3.1cqw/1.4 var(--lg-sans);letter-spacing:.18em;text-transform:uppercase}
 .j-gild>span:first-child{margin-bottom:auto}
-.j-gild>span:last-child{margin-top:auto}
+.j-gild>i:last-child{margin-bottom:auto}
 .j-gild>.j-crest{width:49%;height:30%;object-fit:contain;filter:drop-shadow(0 2px 2px #130d0b99);flex-shrink:1;min-height:8%}
 .j-gild strong{font:500 9.2cqw/1.05 var(--lg-serif);letter-spacing:-.03em;text-wrap:balance;overflow-wrap:anywhere;max-width:100%}
 .j-gild strong,.j-gild i{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

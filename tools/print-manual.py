@@ -169,7 +169,6 @@ for y in (534,706):
 for x,y,font,size,text in [(219,577,'title',121,'L'),(293,587,'italic',71,'&'),(371,577,'title',121,'G')]:
     label(text,x+2,y-2,font,size,'#7e4b19','mid')
     label(text,x,y,font,size,'#edc579','mid')
-label('B L A C K W O O D      /      1 9 3 2',W/2,772,'caps',12,gold,'mid')
 label('Ladies & Gentlemen',W/2,419,'title',49,'#f1cc82','mid',510)
 line(128,389,467,389)
 label('Official Agent Field Manual',W/2,312,'italic',34,paper,'mid')

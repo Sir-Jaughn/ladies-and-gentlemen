@@ -1,6 +1,6 @@
 import {stockCabinet} from './field-kit.mjs'
 import {tierName,odds,shells,loadName} from './defense.mjs'
-// The Blackwood armory. All values are tabletop ratings, never real equipment specifications.
+// The Agency armory. All values are tabletop ratings, never real equipment specifications.
 export const certified='Ladies & Gentlemen Certified'
 export const ammoFamilies=['Weapon rounds','Tank rounds','Artillery rounds','Rockets']
 

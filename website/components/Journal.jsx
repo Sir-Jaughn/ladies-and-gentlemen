@@ -30,7 +30,7 @@ function Bindery({initial,own,cancel,apply,busy,error}){
  return <dialog ref={dialog} className="j-bindery" aria-labelledby="j-bind-title" onCancel={e=>{e.preventDefault();if(!busy)cancel()}}>
   <form onSubmit={e=>{e.preventDefault();if(title.trim()&&!busy)apply({...draft,title:title.trim()})}}>
    <div className="j-preview"><Binding title={title} binding={b} agent={find(own,character_id)?.sheet.name}/>
-    <div className="j-sample" data-rule={b.rule} style={{'--stock':b.stock,fontFamily:fonts[b.font]}}>Blackwood, 1932</div>
+    <div className="j-sample" data-rule={b.rule} style={{'--stock':b.stock,fontFamily:fonts[b.font]}}>Ladies &amp; Gentlemen</div>
    </div>
    <fieldset disabled={busy}>
     <h2 id="j-bind-title">{initial.id?'Customize journal':'New journal'}</h2>
@@ -302,7 +302,7 @@ export function Journal({roster,uid,open,guard}){
    <button className="j-spine" disabled={busy} aria-label="Design a journal" onClick={()=>bind(newVolume(agent?.id))}>
     <Binding binding={newVolume().binding} title="Field journal" agent={agent?.sheet.name}/>
    </button>
-   <div><small>Personal effects &nbsp; / &nbsp; 1932</small>
+   <div><small>Personal effects</small>
     <h2>{agent?'Start a journal for '+agent.sheet.name:'Bind your first journal'}</h2>
     <p>Sketch a street from memory, paste in a photograph or write down what the witness left unsaid. Choose a cover and paper, then open your first eight pages.</p>
     <button className="gold" disabled={busy} onClick={()=>bind(newVolume(agent?.id))}><Mark name="quill"/>Choose a cover</button>

@@ -1,16 +1,16 @@
 # Ladies & Gentlemen
 
-A 1932 supernatural investigation game for Foundry VTT 14, with a React companion for Agents and their Game Masters.
+A supernatural investigation game for Foundry VTT 14, with a React companion for Agents and their Game Masters.
 
-[Visit the inn](https://sir-jaughn.github.io/ladies-and-gentlemen/) · [Read the field manual](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules) · [System manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/system.json) · [Download the Foundry ZIP](https://sir-jaughn.github.io/ladies-and-gentlemen/ladies-and-gentlemen.zip)
+[Visit Ladies & Gentlemen](https://sir-jaughn.github.io/ladies-and-gentlemen/) · [Read the field manual](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules) · [System manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/system.json) · [Download the Foundry ZIP](https://sir-jaughn.github.io/ladies-and-gentlemen/ladies-and-gentlemen.zip)
 
 The standalone Foundry system runs without a website or Supabase session. The portal supports local dossiers and optional account storage. Move a character between them with schema 1 JSON. Keep a world backup and a character export before any migration.
 
-## Midnight Salon & Token Effects · module 0.12.0
+## Midnight Salon & Token Effects · module 0.12.1
 
 [Play guide](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/guide) · [Midnight weapons](https://sir-jaughn.github.io/ladies-and-gentlemen/#compendium/Weapons/midnight) · [Downloads](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads)
 
-The optional [Midnight Salon module](salon/README.md) adds blackjack, single-zero roulette, five-card draw, GM controls and animated token effects. In Foundry Setup, install the [module manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon/module.json) through Add-on Modules. Enable it in Manage Modules. Choose the wand in **Token Controls** or press **Shift + X**. Use **Animation** to preview built-in effects and optional layers from your Sequencer database (JB2A, Eskie Effects Free and BLFX). Use **Shift + X → Macros & rules → Install or refresh macros** for the GM and player macro folders. [Try the effects](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads/effects/pulse) in your browser. With system 0.23.0, each player can opt into **Sheet effects** for successful public attacks, calling talents, Medium gifts and medical checks. Use **Add to my hotbar** to put a shared macro in a free slot.
+The optional [Midnight Salon module](salon/README.md) adds blackjack, single-zero roulette, five-card draw, GM controls and animated token effects. In Foundry Setup, install the [module manifest](https://sir-jaughn.github.io/ladies-and-gentlemen/lng-salon/module.json) through Add-on Modules. Enable it in Manage Modules. Choose the wand in **Token Controls** or press **Shift + X**. Use **Animation** to preview built-in effects and optional layers from your Sequencer database (JB2A, Eskie Effects Free and BLFX). Use **Shift + X → Macros & rules → Install or refresh macros** for the GM and player macro folders. [Try the effects](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads/effects/pulse) in your browser. With system 0.23.1, each player can opt into **Sheet effects** for successful public attacks, calling talents, Medium gifts and medical checks. Use **Add to my hotbar** to put a shared macro in a free slot.
 
 [See the six class frames](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads/effects/reconstruct). Select **Edit sheet → Token → Square border** to follow the calling, pick another design, choose brass trim or hide the border. The artwork stays separate from the frame. When an existing Foundry dynamic ring is enabled, switch it off on the Token page first.
 
@@ -38,7 +38,7 @@ Start with [Create an Agent](https://sir-jaughn.github.io/ladies-and-gentlemen/#
 
 The companion and system share illustrated reference plates, comparison tables and a 24-chapter field manual. Foundry opens in play mode. Select **Edit** to change ratings and **Done** to return to play. The dashboard has separate Skills, Abilities (when available), Gear and Dice tabs, plus scene and evidence tools for GMs.
 
-## The Blackwood Register · 0.6.0
+## The Agency register · 0.6.0
 
 The website and Foundry use the same brass clock, paper dossiers and resource symbols. On the web, choose **Create an Agent** to compare class talents, or **My Dossiers** to reopen a sheet. In Foundry, open the sheet for a service record, or use the movable dashboard for a quick roll. The five tabs, token settings, play rules and schema 1 files carry over from 0.5.0.
 

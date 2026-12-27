@@ -203,13 +203,13 @@ for(const b of branches)add('Branches',b.code,b.country,b.region+' · '+b.city,'
 for(const [g,k,n,d,t] of [
  ['Rituals','naming','Return of a name','A witness repeats the forgotten name at the threshold.','Agree a Focus cost with the GM. Test Ritual Knowledge. On failure a second name fades.'],
  ['Rituals','boundary','Salt boundary','Lay a line and name the thing that must stay outside.','On success the next crossing leaves a mark. On failure the mark points inward.'],
- ['Organizations','agency','Ladies & Gentlemen','An international network of Agents investigates breaches of the Veil.','Ask the night clerk for a stopped watch.'],
+ ['Organizations','agency','Ladies & Gentlemen','An international network of Agents investigates breaches of the Veil.','Decide how Agents in your branch recognize one another.'],
  ['Organizations','union','The Last Post','An independent circle of couriers trades letters addressed to the dead.','Bring a sealed reply to arrange a meeting.'],
  ['Organizations','chorus','Choir of Glass','A hostile society bargains with reflections.','Watch for a missing face in a crowd.'],
- ['Locations','inn','The Blackwood inn','A Gothic inn opened in 1932. At midnight its foyer clock strikes thirteen.','The carriage drive leads to a fountain where footsteps vanish.'],
- ['Locations','depot','Blackwood station','The last train arrives after the lamps go out.','The ticket desk keeps a second ledger.'],
+ ['Locations','inn','Country inn','A small inn stands at the end of a wooded drive. The desk clerk keeps a key for every room but one.','The carriage drive leads to a fountain where footsteps vanish.'],
+ ['Locations','depot','Railway station','The last train arrives after the lamps go out.','The ticket desk keeps a second ledger.'],
  ['Lore','veil','The Veil','Memories sometimes linger in the objects left behind.','A Medium can draw a moment out of a keepsake.'],
- ['Lore','chime','The Thirteenth Chime','One guest vanished in the time between two strokes of the clock.','Begin with the witness and the register.']
+ ['Lore','chime','The Thirteenth Chime','Sample case · One guest vanished in the time between two strokes of the clock.','Begin with the witness and the register.']
 ])add(g,k,n,'Archive',d,t)
 for(const [kind,d] of Object.entries(designations)){
  const places=zonesOf(kind)

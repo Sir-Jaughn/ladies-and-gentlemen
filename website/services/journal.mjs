@@ -11,7 +11,7 @@ export const fonts={
  Modern:'"Segoe UI",sans-serif'
 }
 export const brushes=['Fountain pen','Pencil','Brush','Highlighter','Eraser']
-export const stamps=['L&G seal','Confidential','Evidence','Case closed','Caution','Blackwood','Telegram','Compass','Moth','Eye']
+export const stamps=['L&G seal','Confidential','Evidence','Case closed','Caution','Manor sketch','Telegram','Compass','Moth','Eye']
 export const maxPages=160, maxBytes=6*1024*1024
 export const defBinding={fabric:'Leather',color:covers.Evergreen,stock:papers.Parchment,rule:'Plain',crest:'Agency',font:'Handwriting'}
 export const blankPage=()=>({text:'',color:'#312c26',size:22,font:'',strokes:[],items:[]})
@@ -59,6 +59,8 @@ export function validate(volume){
   for(const i of p.items){
    expect(num(i.x,0,100)&&num(i.y,0,100)&&num(i.width,10,96)&&num(i.angle,-180,180))
    expect(typeof i.name==='string'&&i.name.length<=120)
+   // Early volumes used the former setting as the ID of this illustration.
+   if(i.kind==='stamp'&&i.name==='Blackwood')i.name='Manor sketch'
    if(i.kind==='photo')expect(typeof i.src==='string'&&/^data:image\/(?:webp|jpeg|png);base64,[a-zA-Z0-9+/]+=*$/.test(i.src))
    else expect(i.kind==='stamp'&&stamps.includes(i.name)||i.kind==='caption')
   }

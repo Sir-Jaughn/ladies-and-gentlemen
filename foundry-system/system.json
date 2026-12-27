@@ -1,8 +1,8 @@
 {
   "id": "ladies-and-gentlemen",
   "title": "Ladies & Gentlemen",
-  "description": "Agents and Mediums investigate a haunted inn in 1932. An original percentile system for mystery and turn-based combat.",
-  "version": "0.23.0",
+  "description": "An original percentile game of supernatural investigation and turn-based combat. Create Agents and build your own cases.",
+  "version": "0.23.1",
   "compatibility": {
     "minimum": "14",
     "verified": "14",

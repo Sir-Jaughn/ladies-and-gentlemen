@@ -104,7 +104,7 @@ test("Midnight equipment and gifts work with the existing schema 1 format",()=>{
   }
   const pkg=JSON.parse(readFileSync(new URL("../salon/module.json",import.meta.url)));
   assert.equal(pkg.id,"lng-salon");
-  assert.equal(pkg.version,"0.12.0");
+  assert.equal(pkg.version,"0.12.1");
   assert.equal(pkg.download.split("/").at(-1),pkg.id+".zip");
   assert(pkg.manifest.endsWith("/lng-salon/module.json"));
   assert(exclusive("eclipse")&&exclusive("rift")&&exclusive("beast")&&exclusive("clear"));

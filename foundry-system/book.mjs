@@ -5,11 +5,11 @@ import {moves} from './exchange.mjs'
 const original=[
 ['Introduction to Ladies & Gentlemen',
 'One player is the Game Master. Everyone else plays an Agent. The GM describes what has changed, asks what each Agent does and calls for a check only when a failure will change the situation. Say what is at stake before rolling. Take turns leading scenes so every player has a stake in the mystery.',
-'The inn keeps two registers. One lists its guests. The other lists the people who will take their places. Decide whose name you would risk writing in the second book.',
+'Choose a mystery together. Each player names someone their Agent would help and one fact that person has kept from them. The GM can use one of those secrets to open the first scene.',
 'Reading the rules · A House rule applies only if your group adopts it. Agree on these options before play and match the Foundry settings to that decision. Examples show one possible ruling. The GM sets the stakes for the actual scene.'],
 ['The World and Setting',
-'Blackwood, October 1932. Telegraph wires sing above a rain-dark road. At the Ladies & Gentlemen Inn, strangers can order a meal, a room or a discreet investigation. A pocket watch stopped at thirteen minutes past twelve identifies an Agent to the night staff.',
-'The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.'],
+'Your group chooses when and where to play. Pick a familiar place, decide what an ordinary day looks like there, then change one detail that only the Agents notice. The Atlas and starter cases offer examples you can adapt or set aside.',
+'Example · The Veil separates a place from its memory of itself. Evidence of a breach comes in pairs. A wedding photograph changes, then a witness remembers the new bride. Let the players decide which account to trust. Agree on boundaries for horror before play.'],
 ['Character Creation',
 'Choose a name, an occupation and a calling. Describe a person you would come back for, a lie you tell at work and one item you refuse to leave behind. The printed Agent starts at 12 HP, 65 Sanity and 10 Focus. Check the kit for your calling before assuming you carry a weapon.',
 'House · In Point buy, distribute 465 points across nine scores from 1 to 99. Manual lets you enter agreed scores. Rolled uses 3d6 × 5 per trait, except Size, Intelligence and Education, which use (2d6 + 6) × 5. Add 20 to two occupational skills and 10 to three other skills. Keep ratings between 1 and 99. Write down the original values. Obtain GM approval before using calculated resource limits.'],
@@ -97,7 +97,7 @@ const original=[
 'Prepare a missing person, an impossible fact and three leads. Keep secrets in GM-only entries. Create a team case with its objective. Reveal evidence only when found. Never put a hidden answer in a public attachment or a player-facing title.',
 'House · Use the six-position midnight clock. At two the telephone rings from an empty room. At four a familiar name vanishes from the register. At six the manifestation enters. A meaningful delay advances one segment. Record what remains unresolved when the case closes.'],
 ['Foundry VTT Instructions',
-'Install on Foundry v14 using the manifest in Downloads. Create a world, then use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review private case material before admitting players.',
+'Install on Foundry v14 using the manifest in Downloads. Create a world. To try the example, use GM → Starter case. Activate a map and grant ownership of an Agent. The starter maps begin fully visible. The GM should review private case material before admitting players.',
 'Shift+L toggles the movable dashboard. Double-click its header to recenter. Star a skill on the sheet or dashboard. Drag pinned buttons to reorder them. The dashboard shows the adjusted target before a check. Use Abilities for talents and gifts. Select a token to focus. Token settings → Change token updates the prototype and linked copies. For unique NPCs leave independent copies alone.',
 'Save your website sheet and choose Export JSON. In Foundry open an owned world Actor of the same type and choose Dossier → Import JSON. Review the comparison. Confirming downloads a backup before replacing the sheet and inventory. Private GM records stay in the world. Use a trusted file and a spare world for your first transfer.'],
 ['Website User Guide',
@@ -115,7 +115,7 @@ export const tables=[
 ]
 export const introduction=[
  "Start Here · Your first ten minutes",
- "01 · Welcome to Blackwood. Your agency investigates the impossible. A guest vanished when the clock struck thirteen.",
+ "01 · Welcome to Ladies & Gentlemen. Your Agents investigate the impossible. Choose a mystery with your GM.",
  "02 · Play is a conversation. Say what your Agent does and discover what happens together. You can speak in your own voice.",
  "03 · Play one Agent. Choose a goal and ask a question. “I look under the clock for a way into the wall.”",
  "04 · The Game Master (GM) plays everyone else and describes the results. Agree which kinds of horror to leave offstage.",
@@ -123,7 +123,7 @@ export const introduction=[
  "06 · Roll at or below your rating. At Spot Hidden 55, a 42 succeeds. A Hard check needs 27 or less. Extreme needs 11 or less.",
  "07 · In My Dossiers, choose Create an Agent. Pick a portrait, office and calling. Assign traits, review your kit and save.",
  "08 · Try Investigator for clues, Physician for care, Scout for travel, Scholar for archives, Enforcer for protection or Medium for spirits.",
- "09 · Follow a lead. Ask the clerk who last wound the clock. Record the answer and compare it to the register. A missed check may cost time.",
+ "09 · Follow a lead. Ask a witness what they saw and compare their account with a second source. A missed check may cost time.",
  "10 · A Medium can spend 2 Focus to try Telekinesis. Name a loose object within 30 feet, then use Abilities in Foundry to test Channeling.",
  "11 · If a monster answers, move a witness to safety. You may flee, study the signs or seal the doorway. Agree on the risk before rolling.",
  "12 · Export JSON from the saved dossier. In Foundry, open an Agent you own. Under Dossier, use Import JSON and review the changes. Select your token and press Shift+L."
@@ -136,12 +136,12 @@ const sections=[
  ],
  [
   "The Organization",
-  "The sign advertises supper and a bed. The clerk recognizes a stopped watch and quietly opens the international register. Your branch can provide equipment, local knowledge and a place to bring a witness.",
+  "Decide who brings cases to your team and how Agents recognize each other in unfamiliar places. Your branch can provide equipment, local knowledge and a place to bring a witness.",
   "Example · A ferry passenger remembers a port that has never existed. Your team in Cebu requests the passenger lists from the last two ports. Which branch can corroborate the date?"
  ],
  [
   "Understanding the Game",
-  "A guest has vanished. The only witness is warming her hands by the fire. Your Agent wants the key she keeps twisting in her fingers. You can speak as your Agent or tell the GM what you do. Both approaches give you the same chance.",
+  "Example · A guest has vanished. The only witness is warming her hands by the fire. Your Agent wants the key she keeps twisting in her fingers. You can speak as your Agent or tell the GM what you do. Both approaches give you the same chance.",
   "Player · “I bring her tea and ask who was singing in the locked room. If she trusts me, I’ll offer to look inside for her.”",
   "GM · “She tells you it was her sister, who died last winter. She is afraid you will tell the porter. What can you promise her?”",
   "Suppose you get the key. It opens the desk. Inside is a plan of the guest room with a sliding latch marked on the inside of the door. From behind that door you hear a gasp."
@@ -231,7 +231,7 @@ const sections=[
  [
   "Character Advancement",
   "Agents improve individual skills through fieldwork. Agree with the GM whether your table uses skill marks, training credits or both. There is no automatic increase to every score.",
-  "Blackwood, case 17 · Ada spots two signatures in the hotel register written by the same hand. Her successful Research check gives the team a lead. She marks Research once. Finding a second match that night gives her evidence but no second mark.",
+  "Example · Ada spots two signatures in the hotel register written by the same hand. Her successful Research check gives the team a lead. She marks Research once. Finding a second match that night gives her evidence but no second mark.",
   24
  ],
  [
@@ -284,8 +284,8 @@ export const curriculum=[
 ]
 const notes={
  2:[
-  'The first register · In 1891 two innkeepers on different continents filed the same missing-person report. Each had watched the traveller board the last train. When the photographs arrived, one showed a man and the other an empty suit.',
-  'The night desk · Ask for the register and lay your stopped watch face down. The clerk enters your alias, your destination and an hour to expect you back. Give the real name of one person to call if you miss that hour.',
+  'Sample lead · Two innkeepers on different continents file the same missing-person report. Each watched the traveller board the last train. When the photographs arrive, one shows a man and the other an empty suit.',
+  'Sample signal · At the night desk, lay a stopped watch face down. The clerk enters your alias, your destination and an hour to expect you back. Give the real name of one person to call if you miss that hour.',
   'In the field · Local offices can offer shelter, an introduction or a sealed parcel. The director can refuse a request that would expose the house. Offer the clerk something in exchange, such as a witness statement or a copy of the missing page.'
  ],
  3:[

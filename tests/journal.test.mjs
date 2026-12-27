@@ -35,6 +35,23 @@ test('Journal front and back remain independent through a backup and relink',()=
  assert.deepEqual(book.spreads.map(s=>[s.left?.number,s.right?.number]),[[undefined,1],[2,3],[4,5],[6,7],[8,undefined]])
 })
 
+test('An early journal keeps the manor illustration and all personal writing',()=>{
+ const v=newVolume()
+ v.title='Blackwood'
+ v.pages[0].text='Blackwood, 1932'
+ const item={kind:'stamp',name:'Blackwood',x:32,y:65,width:33,angle:-6}
+ v.pages[0].items.push(item,{...item,kind:'caption'})
+ const backup=encodeBackup(v)
+ for(const copy of [validate(structuredClone(v)),decodeBackup(backup)]){
+  assert.equal(copy.title,v.title)
+  assert.equal(copy.pages[0].text,v.pages[0].text)
+  assert.deepEqual(copy.pages[0].items,[{...item,name:'Manor sketch'},v.pages[0].items[1]])
+  assert.deepEqual(decodeBackup(encodeBackup(copy)).pages,copy.pages)
+ }
+ item.name='Unknown stamp'
+ assert.throws(()=>validate(v))
+})
+
 test('A damaged backup or an external picture cannot be loaded as a volume',()=>{
  const v=newVolume()
  assert.throws(()=>validate({...v,pages:[blankPage()]}))

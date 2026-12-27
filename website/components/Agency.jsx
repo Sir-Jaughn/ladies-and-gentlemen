@@ -48,7 +48,7 @@ function Directory({nav,close}){
 export function Masthead({page,uid,nav,menu,toggle,search}){
   const current=['create','sheet'].includes(page)?'characters':page
   useEffect(()=>{
-    document.title=page==='home'?'Ladies & Gentlemen · The Blackwood Register':pages[page]+' · Ladies & Gentlemen'
+    document.title=page==='home'?'Ladies & Gentlemen':pages[page]+' · Ladies & Gentlemen'
   },[page])
   return <>
     <a className="skip-main" href="#content" onClick={e=>{

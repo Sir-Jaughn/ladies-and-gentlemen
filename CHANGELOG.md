@@ -1,5 +1,11 @@
 # Version history
 
+## Ladies & Gentlemen · Website 0.25.1 · System 0.23.1 · Midnight Salon 0.12.1 · 27 December 2026
+
+- Leave the setting and opening mystery to each table. The journal, Gazette, Atlas dispatches and field manual use the game name. Starter cases remain optional.
+- Existing journals and backups keep their manor illustration under the name Manor sketch.
+- The GM effects Drifting fog and Requiem keep their original action IDs.
+
 ## Website 0.25.0 · Personal journals · 27 December 2026
 
 - Bind a private journal in leather, linen, velvet or twill. Set its color, emblem, paper and handwriting. Link it to a saved character and reopen it from Notes.
@@ -16,7 +22,7 @@
 ## Website and system 0.23.0 · Midnight Salon 0.12.0 · 27 December 2026
 
 - The nine default tokens now use the original square portraits. Each calling has a separate frame, color and emblem. Change the frame on the Token tab and transfer the choice with the dossier.
-- Play the six calling talents from the sheet or a macro. Each combines a JB2A, Eskie Free and BLFX Free animation when available. The GM can place Blackwood fog on a selected or targeted token.
+- Play the six calling talents from the sheet or a macro. Each combines a JB2A, Eskie Free and BLFX Free animation when available. The GM can place Drifting fog on a selected or targeted token.
 - Live effects use local Sequencer playback for token-attached layers. Directed shots and private previews use the local pack files. Changing packs leaves the gameplay rules alone.
 - Try the calling frames and built-in effects together in Downloads. The GM installer now manages 60 player macros and 16 GM macros.
 
@@ -123,7 +129,7 @@
 - Turn the Field Ledger by dragging or tapping its outer corners. A short pull returns the page. Back, Turn page and the arrow keys use the same paper curl and retain your reading position.
 - The ledger uses local copies of [Turn.js and jQuery](foundry-system/vendor/NOTICES.txt), following [HankTheTank’s flipbook tutorial](https://www.youtube.com/watch?v=HFnzWoGe0so). The reader respects reduced motion and keeps live exercises, text selection and links available.
 
-## 0.13.0 · The Blackwood salon · Website and Foundry system · 23 December 2026
+## 0.13.0 · The Midnight Salon · Website and Foundry system · 23 December 2026
 
 - Enter the salon to create an Agent or open the ledger. Forward and backward turns preserve reading position in both readers, with a wider book and a reduced-motion option through device settings.
 - Read Armor Rating alongside the remaining charges. Shotguns now accept Buckshot, Slug and Dragon’s Breath, with respective half-damage chances of 50%, 35% and 60%. The GM can change each chance.
@@ -158,7 +164,7 @@
 
 - Named the manual download `lng-salon.zip` so the default Windows extraction folder matches the module ID. The module can now ship separately from the Foundry 0.8.0 game system.
 - Added a dedicated Effects button, token wand, Shift + X shortcut and private previews. Scene playback still uses a selected token and optional visible target, with reduced motion support.
-- Added five effects each for Shadow, Vampire, Priest and Gunslinger. GMs can play Blood moon and Blackwood requiem across the scene. Refreshing shortcuts now gives 34 player macros and 12 GM macros.
+- Added five effects each for Shadow, Vampire, Priest and Gunslinger. GMs can play Blood moon and Requiem across the scene. Refreshing shortcuts now gives 34 player macros and 12 GM macros.
 - Added installation troubleshooting and the same 22 previews to Downloads.
 
 ## 0.8.0 · The Midnight Salon · 22 December 2026
@@ -191,7 +197,7 @@
 ## 0.7.0 · The Grand Registry · 20 December 2026
 
 - Six creation chapters preserve existing drafts, with a live preview, service cards, branch seals and cleaner read and edit views. The dashboard now opens a selected dossier. My Dossiers keeps import, search and export.
-- Added the Blackwood Gazette, reversible filing of closed case records, relationship and advancement notes, and a roster on the account page. No new roles or database migration.
+- Added the Ladies & Gentlemen Gazette, reversible filing of closed case records, relationship and advancement notes, and a roster on the account page. No new roles or database migration.
 - Added illustrated equipment categories and branch scenery, comparison tables, Field notes and manual reading progress. Mr... has an unknown threat rating.
 - Foundry sheets now open in play mode with edit controls, named skill thresholds and marked skills in Journal. Dashboard options include pinned skill count, size and idle opacity. Gear shortcuts follow the same checks as inventory.
 - Added private local D100 rolls, roster, atmospheric effects, a shared clue count and a scene evidence journal for GMs. Kept schema 1 exports and existing roll calculations.

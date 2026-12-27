@@ -12,7 +12,7 @@ export const effects={
   watch:["Second sight","eye","#d0b2ff","Ritual",1690,"A violet eye opens in a turning halo."],
   waymark:["Trail mark","target","#aafc82","Ritual",1540,"A four-point compass flares over the chosen token and fades."],
   wave:["Shock wave","lightning","#9cdcff","Strike",1260,"Two concentric ripples burst from the selected point of impact."],
-  fog:["Blackwood fog","invisible","#b0ccd1","Director",8875,"Roll a bank of fog across a token for nine seconds. It obscures no sight lines and leaves no scene changes."],
+  fog:["Drifting fog","invisible","#b0ccd1","Director",8875,"Roll a bank of fog across a token for nine seconds. It obscures no sight lines and leaves no scene changes."],
   punch:["Close strike","icons/skills/melee/unarmed-punch-fist-yellow-red.webp","#ffd098","Strike",810,"A short impact and expanding shock ring for a close hit."],
   arrow:["Bow shot","target","#a3e8fc","Strike",1080,"An arrow follows a shallow arc from the archer to the mark."],
   thread:["Guiding thread","aura","#98edd9","Ritual",1450,"A filament of light ties the two seals together."],

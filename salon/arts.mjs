@@ -24,7 +24,7 @@ export const arts={
   deadeye:["Deadeye","target","#f6c779","Gunslinger",2030,"The sights converge before one precise shot."],
   scatter:["Scattershot",gun+"gun-double-barrel.webp","#ffae67","Gunslinger",1170,"A cone of pellets disperses into a cloud of smoke."],
   bloodmoon:["Blood moon",bats+"bat-giant-tattered-purple.webp","#ff5561","Director",3600,"A crimson moon and a flight of bats fill the scene."],
-  requiem:["Blackwood requiem","sun","#ffdf89","Director",3800,"The agency clock runs backwards across the scene."]
+  requiem:["Requiem","sun","#ffdf89","Director",3800,"The agency clock runs backwards across the scene."]
 };
 const {PI,cos,sin,abs,max,min,pow}=Math,TAU=2*PI;
 const clamp=x=>max(0,min(1,x)),ease=x=>1-pow(1-clamp(x),3), smooth=x=>clamp(x)**2*(3-2*clamp(x));

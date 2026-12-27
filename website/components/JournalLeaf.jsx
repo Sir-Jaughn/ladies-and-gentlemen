@@ -18,7 +18,6 @@ export function Binding({binding,title,agent}){
    <Crest name={binding.crest}/>
    <strong>{title||'Field journal'}</strong>
    <i>{agent||'Personal volume'}</i>
-   <span>Blackwood &nbsp; ◆ &nbsp; 1932</span>
   </div>
  </div>
 }
@@ -144,7 +143,7 @@ function Attachment({item:i,selected,pick,place}){
   }}>
   {i.kind==='photo'?<img src={i.src} draggable="false" alt="Attached photograph"/>:
    i.kind==='caption'?<span>{i.name}</span>:
-   i.name==='Blackwood'?<img src={base+'frontispiece.webp'} alt="Blackwood manor"/>:
+   i.name==='Manor sketch'?<img src={base+'frontispiece.webp'} alt="Manor sketch"/>:
    i.name==='L&G seal'?<b>L&amp;G</b>:
    ['Compass','Moth','Eye'].includes(i.name)?<Crest name={i.name}/>:<span>{i.name}</span>}
  </div>
