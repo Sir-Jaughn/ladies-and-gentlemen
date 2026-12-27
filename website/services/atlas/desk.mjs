@@ -1,6 +1,6 @@
 import {db,request} from '../database.js'
 import {project} from '../../../foundry-system/sky.mjs'
-import {dispatches} from '../../../foundry-system/wire.mjs'
+import {civicPosts,dispatches} from '../../../foundry-system/wire.mjs'
 import {esc} from '../../../foundry-system/rules.mjs'
 import {drawTraffic} from './traffic.mjs'
 import {readDispatches,kinds,marks,colors,position,morse} from './signals.mjs'
@@ -25,6 +25,7 @@ const watch=[
  'Cebu · The soundings match a street plan. No more diving until the survey officer arrives.'
 ]
 const reports=[...dispatches.agents,...watch]
+const civicCountries={'Pearl Harbor':'US',Manila:'PH','Port Said':'EG',Singapore:'SG',London:'GB','New York':'US',Tokyo:'JP','Cape Town':'ZA'}
 function incoming(fleet,n){
  if(n%3!==2)return reports[(n-Math.floor(n/3))%reports.length]
  const u=fleet[(Math.floor(n/3)*5)%fleet.length],{from,to}=u.leg
@@ -196,6 +197,10 @@ export function createDesk(records,admin){
    bandTime=Math.floor(Date.now()/(id==='agents'?9000:20000))
    render()
    transmit(new Date())
+  },
+  station(index){
+   const code=civicCountries[civicPosts[index][0]]
+   if(code)radio.tune(code)
   },
   hit(target){
    const signal=target.closest('[data-publication]')

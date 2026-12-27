@@ -833,6 +833,12 @@ function exercise(){
    await wait(()=>travel()!==position,'Aircraft movement')
    check(!q('[data-pause]'),'Continuous traffic')
    check(q('.transport-row.sea svg')&&q('.transport-row.air svg')&&q('.transport-row .ports').textContent.includes('→'),'Transport icons and live endpoints')
+   q('.manifest').open=true
+   check(getComputedStyle(q('.transport-row .travel-advisory')).position==='static','Advisories stay in the relevant vehicle row')
+   q('[data-fleet=air]').click()
+   check(q('.transport-row.sea').hidden&&!q('.transport-row.air').hidden,'Filter to aircraft')
+   q('[data-fleet=all]').click()
+   q('.manifest').open=false
    check(!q('.map-admin')&&q('.radio-log li')&&q('.radio-log code').textContent.includes(' / '),'Public receiver and wireless log')
    const camera=q('.sphere').getAttribute('transform')
    q('[data-frequency=regular]').click()

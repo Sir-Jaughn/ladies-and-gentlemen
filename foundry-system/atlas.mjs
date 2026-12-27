@@ -182,6 +182,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   if(!narrow()){drawer(true);station.scrollIntoView({block:'nearest'})}
   get('.wire-copy').textContent=note
   if(narrow())drawer(false)
+  desk?.station(i)
  }
  get('.regular-index').onclick=e=>{const b=e.target.closest('button[data-civic]');if(b)civic(b.dataset.civic)}
  const status=b=>files[b.code]?.status??profile(b).status

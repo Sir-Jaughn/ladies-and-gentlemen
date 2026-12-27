@@ -7,7 +7,7 @@ const name=code=>byCode[code]?.country||areas[code]?.name
 const places=Array.from(new Set([...Object.keys(areas),...branches.map(b=>b.code).filter(c=>/^[A-Z]{2}$/.test(c))]))
  .sort((a,b)=>name(a).localeCompare(name(b)))
 
-export function receiver({root,drawer},desk){
+export function receiver({root,drawer,zoomTo},desk){
  const map=document.createElementNS('http://www.w3.org/2000/svg','g')
  map.setAttribute('class','radio-areas')
  map.setAttribute('transform','scale(.1)')
@@ -93,19 +93,25 @@ export function receiver({root,drawer},desk){
   drawer(true)
   panel.parentElement.scrollTop=0
   if(!code){show('idle','');return}
+  const layer=root.querySelector('[data-band=radio]')
+  if(layer.getAttribute('aria-pressed')==='false')layer.click()
   const request=controller=new AbortController()
-  show('loading','Checking local stations in '+name(code)+'…')
+  show('loading','Checking local stations…')
   try{
    const rows=await findStations(code,request.signal,mime=>supported.canPlayType(mime))
    if(request.signal.aborted)return
    list=rows
    index=0
    for(const [i,item] of list.entries())station.add(new Option(item.name+(item.language?' · '+item.language:''),i))
-   if(!list.length){show('empty','No compatible live news or talk station found in '+name(code)+'. Try another country.');return}
+   if(!list.length){show('empty','No compatible live news or talk station found here. Try another country.');return}
    connect(0)
   }catch{if(!request.signal.aborted)show('error','The station directory is offline. Try again in a moment.')}
  }
- country.onchange=()=>tune(country.value)
+ country.onchange=()=>{
+  const place=byCode[country.value]
+  if(place)zoomTo(3,place.x,place.y)
+  tune(country.value)
+ }
  station.onchange=()=>{index=station.selectedIndex;connect(index)}
  play.onclick=()=>{
   if(audio||state==='loading')return stop()
@@ -121,10 +127,16 @@ export function receiver({root,drawer},desk){
   }else if(code&&list.length)show(state,status.textContent)
  }
  const visibility=()=>{if(document.hidden&&(audio||state==='loading'))stop()}
+ const pause=()=>{if(audio||state==='loading')stop()}
+ const layer=root.querySelector('[data-band=radio]')
+ const toggle=()=>{if(layer.getAttribute('aria-pressed')==='false')pause()}
+ layer.addEventListener('click',toggle)
+ window.addEventListener('lng-morse',pause)
  window.addEventListener('lng-receiver-change',volume)
  document.addEventListener('visibilitychange',visibility)
  return {
   panel,
+  tune,
   hit(target){
    const country=target.dataset.country
    if(country)return {hint:name(country)+' · Tune local radio',pick:()=>tune(country)}
@@ -132,6 +144,8 @@ export function receiver({root,drawer},desk){
   reading(){return audio||state==='loading'?name(code)+' · '+status.textContent:''},
   stop,
   dispose(){
+   layer.removeEventListener('click',toggle)
+   window.removeEventListener('lng-morse',pause)
    window.removeEventListener('lng-receiver-change',volume)
    document.removeEventListener('visibilitychange',visibility)
    controller?.abort()

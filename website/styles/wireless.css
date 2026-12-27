@@ -5,6 +5,9 @@
 }
 .reader .command-map .manifest summary svg{display:inline-block;width:24px;vertical-align:middle;fill:currentColor}
 .reader .command-map .manifest>div{display:grid;gap:6px;padding:7px 0 4px}
+.reader .command-map .fleet-filters{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 5px}
+.reader .command-map .fleet-filters button{flex:1 1 auto;font:600 13px/1.3 var(--lg-sans);min-height:34px;padding:5px 7px;margin:0}
+.reader .command-map .atlas-paper .fleet-filters [aria-pressed=true]{background:#f0cf95;color:#241b0f;border-color:#f9d68f}
 .reader .command-map .atlas-paper .transport-row{
  --ink:#c0ecfa;display:grid;grid-template-columns:40px 1fr;align-items:start;width:100%;min-width:0;
  padding:11px 9px;gap:10px;border:1px solid #c3a87344;background:linear-gradient(95deg,#1b2e31c9,#0f191c99);
@@ -18,9 +21,9 @@
  padding:4px;display:block;fill:currentColor;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round
 }
 .reader .command-map .transport-row strong{display:block;font:18px/1.22 var(--lg-serif);color:#ffebc0}
-.reader .command-map .transport-row :is(.ports,small,.notice){display:block;letter-spacing:0;text-transform:none;font:14px/1.42 var(--lg-sans);margin-top:3px;color:#efe7d9}
+.reader .command-map .transport-row :is(.ports,small,.travel-advisory){display:block;letter-spacing:0;text-transform:none;font:14px/1.42 var(--lg-sans);margin-top:3px;color:#efe7d9}
 .reader .command-map .transport-row small{color:var(--ink);font:600 12px/1.4 var(--lg-sans);font-variant-numeric:tabular-nums}
-.reader .command-map .transport-row .notice{color:#ebc598;font-size:13px;padding-top:4px;border-top:1px dotted #c89b5577}
+.reader .command-map .transport-row .travel-advisory{color:#ebc598;font-size:13px;padding-top:4px;border-top:1px dotted #c89b5577}
 .reader .command-map .tracked .track{stroke:#fff4b0!important;stroke-dasharray:none;stroke-width:2}
 .reader .command-map .tracked .vehicle{fill:white;filter:drop-shadow(0 0 3px #ffb54c) drop-shadow(0 0 1px #2b1c0c)}
 .reader .command-map .at-stop .wake{visibility:hidden}

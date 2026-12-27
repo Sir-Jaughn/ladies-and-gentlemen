@@ -34,7 +34,16 @@ export function drawTraffic(group,channel,fleets,locate){
   return '<g data-channel="radio" transform="translate('+x+' '+y+')"><g class="pulse"><circle/><circle/><path d="'+icon('radio')+'"/></g></g>'
  }).join('')
  const pulses=Array.from(group.querySelectorAll('.pulse'))
- panel.innerHTML=''
+ const modes=[['all','All'],['sea','Ships'],['air','Aircraft'],...(channel==='regular'?[['rail','Trains']]:[])]
+ panel.innerHTML='<div class="fleet-filters" role="group" aria-label="Filter transport">'+modes.map(([key,label])=>
+  '<button type="button" data-fleet="'+key+'" aria-pressed="'+(key==='all')+'">'+label+'</button>').join('')+'</div>'
+ const filters=panel.querySelector('.fleet-filters')
+ filters.onclick=e=>{
+  const type=e.target.dataset.fleet
+  if(!type)return
+  for(const button of filters.children)button.setAttribute('aria-pressed',String(button===e.target))
+  for(const s of sprites)s.button.hidden=type!=='all'&&s.unit.type!==type
+ }
  const sprites=fleet.map(unit=>{
   const {type,name}=unit,shape=icon(type)
   const layer=document.createElementNS(ns,'g')
@@ -45,9 +54,9 @@ export function drawTraffic(group,channel,fleets,locate){
   button.className='transport-row '+type
   button.title='Locate '+name
   button.innerHTML='<svg viewBox="-18 -16 36 32" role="img" aria-label="'+labels[type]+'"><path d="'+shape+'"/></svg>'+
-   '<span><strong>'+esc(name)+'</strong><span class="ports"></span><small></small><span class="notice"></span></span>'
+   '<span><strong>'+esc(name)+'</strong><span class="ports"></span><small></small><span class="travel-advisory"></span></span>'
   panel.append(button)
-  const row={button,layer,ports:button.querySelector('.ports'),status:button.querySelector('small'),note:button.querySelector('.notice'),unit}
+  const row={button,layer,ports:button.querySelector('.ports'),status:button.querySelector('small'),note:button.querySelector('.travel-advisory'),unit}
   button.onclick=()=>{
    for(const s of sprites){
     s.layer.classList.toggle('tracked',s===row)
