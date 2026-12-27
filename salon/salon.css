@@ -1,4 +1,8 @@
 #lng-stage-fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+#lng-salon .lng-beats{list-style:none;border-block:1px solid var(--line);margin:9px 0;padding:5px 0;color:var(--ink);font:13px/1.6 system-ui}
+#lng-salon .lng-beats li{display:flex;gap:8px;align-items:baseline;padding:1px 3px;margin:0}
+#lng-salon .lng-beats time{color:var(--brass);font-variant-numeric:tabular-nums}
+#lng-salon .lng-beats span{margin-left:auto;color:#99dfca}
 #lng-salon{box-sizing:border-box;--brass:#e5c381;--line:#846d4375;--felt:#113b33;--ink:#f7ecd2;--bg:#0b1818;isolation:isolate;position:fixed;left:10px;z-index:92;color:var(--ink);font:15px/1.45 Georgia,serif;border:1px solid var(--brass);background:var(--bg);box-shadow:0 9px 35px #0008;pointer-events:auto}
 #lng-salon{top:10px;width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 20px);display:flex;flex-flow:column;animation:lng-arrive .23s ease-out}
 #lng-salon[data-tab=effects]{width:min(404px,calc(100vw - 20px))}

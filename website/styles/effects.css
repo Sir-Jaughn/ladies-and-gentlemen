@@ -24,6 +24,19 @@
 .lng-samples .fx-caption h3{font:25px/1.2 var(--lg-roman);margin:0 0 3px}
 .lng-samples .fx-caption p,.lng-samples .fx-help{max-width:none;color:#ded9cb;font:15px/1.55 system-ui;margin:0}
 .lng-samples .fx-help{border-top:1px solid #b7995c60;margin-top:20px;padding-top:14px}
+.fx-stage{min-width:0;align-self:start}
+.fx-meta,.fx-seek,.fx-macro .copy-row{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.fx-meta{margin:0 0 9px}
+.fx-beats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));padding:0;margin:16px 0;list-style:none;gap:1px;background:#be9e5d66;border:1px solid #be9e5d66}
+.fx-beats li{background:#102621;padding:10px 14px;font:13px/1.4 var(--lg-sans);color:#b6d1c6;min-width:0}
+.fx-beats strong{display:block;color:#f2e5c8;font:18px/1.4 var(--lg-roman);margin:3px 0}
+.fx-beats time{font:13px monospace;color:#dfbe7d}
+.fx-seek{margin:15px 0;color:#e7d8b3;font:14px var(--lg-sans)}
+.lng-samples .fx-seek input{min-width:52px;flex:1;padding:0;accent-color:#d9b575;cursor:ew-resize}
+.fx-seek output{min-width:6ch;text-align:right;font:13px monospace}
+.lng-samples .fx-macro{color:#dfdace;overflow-wrap:anywhere;background:#091b1a;border:1px solid #be9e5d66;padding:12px 14px;font:15px/1.45 var(--lg-sans)}
+.fx-macro summary{cursor:pointer;color:#efd49c}
+.fx-macro .copy-row input{flex:1 1 180px;min-width:0;font:13px monospace}
 @media(max-width:950px){.install.lng-downloads{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){
  .fx-body{grid-template-columns:1fr}

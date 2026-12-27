@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {move,projection,openTable,total,poker,color,wheel,rouletteWin} from "../salon/table.mjs";
 import {layers,variants,selectLayer,createClip} from "../salon/packs.mjs";
+import {routines} from "../salon/routines.mjs";
 import {schools,arts} from "../salon/arts.mjs";
 import {drawSample} from "../salon/preview.mjs";
 import {palette} from "../salon/views.mjs";
@@ -10,6 +11,7 @@ import {effects,exclusive,duration,sceneWide,still} from "../salon/effects.mjs";
 import {midnightArms,itemFor,bookGroups} from "../foundry-system/library.mjs";
 import {character,defaults} from "../foundry-system/ledger.mjs";
 import {powers,powerStatus} from "../foundry-system/rules.mjs";
+import {actingToken,attackCue,playCue} from "../foundry-system/animation.mjs";
 const step=(t,id,action,params={})=>move(t,id,{action,...params});
 function lobby(game,users=["a"]){
   let t=step(openTable("gm"),"gm","switch",{game});
@@ -98,11 +100,11 @@ test("Midnight equipment and gifts work with the existing schema 1 format",()=>{
   }
   const pkg=JSON.parse(readFileSync(new URL("../salon/module.json",import.meta.url)));
   assert.equal(pkg.id,"lng-salon");
-  assert.equal(pkg.version,"0.10.0");
+  assert.equal(pkg.version,"0.11.0");
   assert.equal(pkg.download.split("/").at(-1),pkg.id+".zip");
   assert(pkg.manifest.endsWith("/lng-salon/module.json"));
   assert(exclusive("eclipse")&&exclusive("rift")&&exclusive("beast")&&exclusive("clear"));
-  assert.equal(Object.keys(effects).length,38);
+  assert.equal(Object.keys(effects).length,58);
 });
 
 test("Each style offers five player previews. Only the GM can direct scene effects",()=>{
@@ -141,7 +143,8 @@ test("Every private preview draws finite geometry and balances the canvas stack"
 });
 
 test("Every animated cue has three local pack choices, including indexed JB2A takes",t=>{
-  assert.deepEqual(Object.keys(layers).sort(),Object.keys(effects).filter(k=>k!=="clear").sort());
+  assert.deepEqual([...Object.keys(layers),...Object.keys(routines)].sort(),Object.keys(effects).filter(k=>k!=="clear").sort());
+  assert.deepEqual(Object.keys(routines).filter(k=>effects[k][3]==="Medium").sort(),Object.keys(powers).sort());
   const prev={game:globalThis.game,Sequencer:globalThis.Sequencer,matchMedia:globalThis.matchMedia};
   t.after(()=>Object.assign(globalThis,prev));
   const module={active:true},user={role:1};let permitted=true,enabled=true;
@@ -156,6 +159,17 @@ test("Every animated cue has three local pack choices, including indexed JB2A ta
     assert.equal(selectLayer(list,"base"),undefined);
     assert.equal(selectLayer(list,"jb2a").file.endsWith(".0.webm"),true);
   }
+  for(const [key,r] of Object.entries(routines)){
+    const list=variants(key);
+    assert.deepEqual(list.map(v=>v.pack),["auto","jb2a","eskie-free","blfx"]);
+    assert.deepEqual(selectLayer(list,"auto").parts.map(p=>p.spec.pack),r.parts.map(p=>p.pack));
+    assert.equal(selectLayer(list,"base"),undefined);
+    for(const p of r.parts){
+      assert(Object.hasOwn(layers,p.key)&&(!exclusive(p.key)||exclusive(key)));
+      assert(p.start>=0&&p.ms>0&&p.start+p.ms<=duration(key));
+    }
+    assert.equal(palette(false,key).includes('data-key="'+key+'"'),!exclusive(key));
+  }
   assert.equal(variants("clear").length,0);
   assert.equal(variants("__proto__").length,0);
   module.active=false;assert.equal(variants("sword").length,0);module.active=true;
@@ -163,6 +177,9 @@ test("Every animated cue has three local pack choices, including indexed JB2A ta
   enabled=false;assert.equal(variants("sword").length,0);enabled=true;
   globalThis.matchMedia=()=>({matches:true});assert.deepEqual(variants("sword"),[]);
   globalThis.matchMedia=()=>({matches:false});
+  globalThis.Sequencer.Database.getEntry=k=>k.startsWith("blfx.")?row(k):null;
+  assert.deepEqual(variants("pulse").map(v=>v.pack),["auto","blfx"]);
+  assert(variants("pulse")[0].parts.every(p=>p.spec.pack==="blfx"));
   globalThis.Sequencer.Database.getEntry=k=>[row(k+".unrelated")];
   assert.deepEqual(variants("sword"),[]);
   globalThis.Sequencer.Database.getEntry=k=>({dbPath:k,file:"https://example.invalid/file.webm"});
@@ -185,4 +202,78 @@ test("Releasing an effect stops its video, with no late play or leaked decoder",
   assert.equal(plays,1);assert.equal(frames,2);assert(video.muted);
   clip.close();clip.close();clip.draw(g,.4,-1,0);
   assert.equal(pauses,1);assert.equal(video.src,"");assert.equal(frames,2);
+});
+
+test("Timed clips start in order on their own frames and release together",t=>{
+  const prev=globalThis.document,videos=[],calls=[];
+  t.after(()=>{globalThis.document=prev});
+  globalThis.document={createElement:()=>{
+    const i=videos.length,video={readyState:4,videoWidth:200,videoHeight:200,duration:1,
+      play(){calls.push(i)},pause(){this.paused=true},load(){},removeAttribute(){this.src=""}};
+    videos.push(video);return video;
+  }};
+  const parts=routines.pulse.parts.map(({ms,key})=>({ms,spec:{...layers[key][0],delay:0,file:"modules/pack/test.webm"}}));
+  const clip=createClip({parts},duration("pulse"));
+  assert.equal(clip.count,3);assert(!clip.ready);
+  videos.forEach(v=>v.onloadeddata());assert(clip.ready);
+  const g=new Proxy({canvas:{width:864,height:288}},{get:(o,k)=>o[k]??(()=>({addColorStop(){}}))});
+  for(const [time,expected] of [[100,[0]],[350,[0,1]],[590,[0,1,2]],[870,[0,1,2]]]){
+    drawSample(g,"pulse",time/duration("pulse"),clip);
+    assert.deepEqual(calls,expected);
+  }
+  clip.close();assert(videos.every(v=>v.paused&&!v.src));
+});
+
+test("Sheet effects require an unambiguous actor, public message and active module",t=>{
+  const old={game:globalThis.game,canvas:globalThis.canvas},calls=[];
+  t.after(()=>Object.assign(globalThis,old));
+  const module={active:true,api:{playAction:(...args)=>calls.push(args)}};
+  globalThis.game={modules:new Map([["lng-salon",module]])};
+  const actor={uuid:"A"},a={actor},b={actor},target={actor:{uuid:"B"}};
+  globalThis.canvas={ready:true,tokens:{controlled:[target],placeables:[a,b,target]}};
+  assert.equal(actingToken(actor),undefined);
+  canvas.tokens.controlled=[b];assert.equal(actingToken(actor),b);
+  canvas.tokens.controlled=[];canvas.tokens.placeables=[a,target];assert.equal(actingToken(actor),a);
+  for(const mode of ["blind","self","gm","private",undefined])playCue("tele",a,target,mode,{});
+  for(const msg of [null,{blind:true},{whisper:["gm"]},{whisper:new Set(["gm"])}])playCue("tele",a,target,"public",msg);
+  module.active=false;playCue("tele",a,target,"public",{});assert.equal(calls.length,0);
+  module.active=true;playCue("tele",a,target,"public",{whisper:[]});assert.deepEqual(calls,[["tele",a,target]]);
+  assert.equal(attackCue({kind:"fight",weapon:"Unarmed"}),"punch");
+  assert.equal(attackCue({kind:"fight",weapon:"Claws"}),"claw");
+  assert.equal(attackCue({kind:"shoot",skill:"bow"}),"arrow");
+  assert.equal(attackCue({kind:"shoot",skill:"shotgun"}),"scatter");
+  assert.equal(attackCue({code:"rapid"}),"pair");
+});
+
+test("GM refresh is repeatable, player hotbar adds never replace an existing action",async t=>{
+  const old={game:globalThis.game,ui:globalThis.ui,Hooks:globalThis.Hooks,foundry:globalThis.foundry};
+  t.after(()=>Object.assign(globalThis,old));
+  const macros=[],folders=[],updated=[],assigned=[];
+  globalThis.Hooks={once(){},on(){}};
+  globalThis.ui={notifications:{info(){},warn(){}}};
+  globalThis.game={macros,folders,user:{isGM:true,hotbar:{1:"keep"},async assignHotbarMacro(m,slot){
+    assert.equal(slot,undefined);assigned.push(m.id);this.hotbar[2]=m.id;
+  }}};
+  globalThis.foundry={documents:{
+    Folder:{async create(row){const f={...row,id:"f"+folders.length};folders.push(f);return f;}},
+    Macro:{async createDocuments(rows){
+      for(const row of rows)macros.push({...row,id:"m"+macros.length,folder:{id:row.folder},canExecute:true,getFlag:(id,k)=>row.flags[id][k]});
+    },async updateDocuments(rows){updated.push(...rows)}}
+  }};
+  const {install,addToHotbar,playAction}=await import("../salon/salon.mjs");
+  await install();await install();
+  assert.equal(folders.length,3);assert.equal(macros.length,66);assert.equal(updated.length,66);
+  assert.equal(macros.filter(m=>m.ownership.default===2).length,51);
+  const byKey=k=>macros.find(m=>m.getFlag("lng-salon","key")===k);
+  for(const key of Object.keys(effects)){
+    const m=byKey(key);
+    assert(m.command.endsWith('run("'+key+'")'));assert.equal(m.ownership.default,exclusive(key)?0:2);
+  }
+  game.user.isGM=false;
+  await assert.rejects(install(),/GM/);await assert.rejects(addToHotbar("omen"),/GM/);
+  await playAction("pulse",{},{});
+  await addToHotbar("pulse");await addToHotbar("pulse");
+  assert.deepEqual(assigned,[byKey("pulse").id]);assert.equal(game.user.hotbar[1],"keep");
+  byKey("brace").canExecute=false;await assert.rejects(addToHotbar("brace"),/access/);
+  byKey("rescue").command="custom";await assert.rejects(addToHotbar("rescue"),/refresh/);
 });

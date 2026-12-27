@@ -1,7 +1,8 @@
 import {ledgerBook,leaveBook} from './folio.mjs'
 import {guide} from './guide.mjs'
 import {designations,zonesOf,zones,elba} from './zones.mjs'
-import {catalog,groups,thresholds} from './ledger.mjs'
+import {catalog,groups,thresholds,ranged} from './ledger.mjs'
+import {attackCue} from './animation.mjs'
 import {skillScenes} from './skill-scenes.mjs'
 import {archiveText,caseLabel,filesFor} from './field-archive.mjs'
 import {branches,fold} from './branches.mjs'
@@ -176,6 +177,9 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  entryHash=location.hash
  put('recent',[url(e),...getPref('recent',[]).filter(k=>k!==url(e))].slice(0,24))
  const kit=callInfo(e)?career(e.name):null,p=e.power?powers[e.key]:null
+ const item=e.item?gear[e.key]:null,skillKey=item?.system?.skill
+ const cue=p?e.key:item?.recovery?'rescue':e.group==='Weapons'&&skillKey?
+  attackCue({kind:ranged(skillKey)?'shoot':'fight',weapon:e.name,skill:skillKey}):null
  section.innerHTML=`<div class="item-art">${visual(e,art)}</div><span class="kicker">${esc(e.group)}　/　${esc(e.tag)}</span><h2>${esc(e.name)}</h2>
  <p>${esc(e.description)}</p><div class="hint">${e.relic||e.facts?.Collection===certified?'<b>At the table</b> · ':''}${esc(e.zoneKind?designations[e.zoneKind].detail:e.detail)}</div>
  ${e.item?pick?'<div class="links"><button data-pick>Add to an Agent</button></div>':'<p>On an Agent’s sheet, open Inventory → Add from catalog.</p>':''}
@@ -194,6 +198,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  <div class="links"><button data-star></button><button data-compare></button>${editThreat&&source.facts?.Threat?'<button data-report>Campaign notes</button>':''}</div>
   <div class="links endlinks">${e.zoneKind?'<a class="primary-link" href="#map/'+e.zoneKind+'">Show on the atlas →</a>':''}${e.branch?'<a class="primary-link" href="#map/'+e.key+'">Locate on Earth →</a>':''}
  ${kit&&web?'<a class="primary-link" href="#create/'+e.name+'">Create '+(e.name==='Enforcer'||e.name==='Investigator'?'an ':'a ')+e.name+' →</a>':''}
+ ${web&&cue?'<a class="taglet" href="#downloads/effects/'+esc(cue)+'">Preview animation &amp; macro →</a>':''}
  ${e.item&&gear[e.key]?.recovery||e.group==='Gadgets'?'<a href="#rules/21/'+e.key+'">Practice this item →</a>':''}
  <a href="#rules/'+(e.chapter??(kit?6:p?16:e.group==='Skills'?7:e.item?12:e.branch?20:e.group==='Conditions'?18:e.group==='Rituals'?17:e.group==='Abilities'?6:21))+'">Read related rules →</a></div>`
  const discovery=get('[data-discovery]')

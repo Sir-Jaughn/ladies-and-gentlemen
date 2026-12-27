@@ -65,7 +65,7 @@ function Gifts({s,type}){
     <p>{p.desc} {p.target} · {p.duration} · {p.distance}</p>
     {state.ready&&<p>Focus after cost · {state.after} / {s.focus.max}</p>}
     <p><b>On failure</b> · {p.failure} {p.backlash}</p><p><b>On a critical success</b> · {p.critical}</p>
-    <a target="_blank" href={'#compendium/Abilities/'+k}>Example and rules ↗</a></details>
+    <a target="_blank" href={'#compendium/Abilities/'+k}>Example and rules ↗</a> · <a target="_blank" href={'#downloads/effects/'+k}>Preview effect ↗</a></details>
   })}</>}</>
 }
 function Summary({c,all=false}){

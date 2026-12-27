@@ -130,10 +130,11 @@ for(const type of Object.keys(manifest.documentTypes.Actor)){
  sheet.actor=a
  for(let tab of ['bio','skills','powers','inventory','journal','token']){
  sheet.page=tab;let html=(await sheet._prepareContext({})).body
- assert.equal((html.match(/class="lng-tabs">([\s\S]+?)<\/div>/)?.[1].match(/data-lng="tab"/g)||[]).length,5);assert(!html.includes('>Combat<'));assert(html&&!html.includes('undefined'));all[type+tab]=html
+ assert.equal((html.match(/class="lng-tabs">([\s\S]+?)<\/div>/)?.[1].match(/data-lng="tab"/g)||[]).length,6);assert(!html.includes('>Combat<'));assert(html&&!html.includes('undefined'));all[type+tab]=html
  assert.equal((html.match(/class="lng-track /g)||[]).length,3)
  assert.equal((html.match(/<meter aria-label=/g)||[]).length,3)
- assert(html.includes('data-section="'+tab+'"') && html.includes('class="lng-credentials"'))
+ assert(html.includes('data-section="bio" data-phase="closed"') && html.includes('class="lng-credentials"'))
+ assert(html.includes('data-chapter="'+tab+'"')&&html.includes('data-binding="open"'))
  }
  console.log('Validated',type,a.system.health.value,a.system.dex)
 }
@@ -182,8 +183,15 @@ r=await roll(player,'spot',{mod:-1,quick:true})
 assert.equal(r.n,100);assert.equal(message.at(-1).rolls[0].total,100)
 rollFaces.push(32)
 input={diff:1,mod:0}
+const cues=[],caster={actor:player},mark={id:'mark'}
+game.modules=new Map([['lng-salon',{active:true,api:{playAction:(...args)=>cues.push(args)}}]])
+globalThis.canvas={ready:true,tokens:{controlled:[caster],placeables:[caster]}}
+game.user.targets.add(mark)
 r=await roll(player,'channel',{power:'tele'})
 assert(r.success);assert.equal(player.system.focus.value,8)
+assert.deepEqual(cues.shift(),['tele',caster,mark])
+game.user.targets.clear()
+delete globalThis.canvas
 rollFaces.push(1,6);await roll(player,'',{attack:true,quick:false});assert.equal(dice.Roll.fromJSON(message.at(-1).rolls[1]).total,6)
 rollFaces.push(70);assert.equal((await new dice.Roll(CONFIG.Combat.initiative.formula,player.system).evaluate()).total,55.07)
 console.log("Dice, skill resolution, Medium, attacks, initiative passed")
@@ -300,11 +308,15 @@ await combat.attack(ev,{kind:'shoot',quick:true});assert.equal(ev.system.ammo,fi
 t2.center.x=300
 await combat.attack(ev,{kind:'fight',quick:true});assert.equal(ev.system.ammo,first)
 rollFaces.push(91)
+const beforeMiss=cues.length
 const miss=await combat.attack(ev,{kind:'shoot',quick:true})
+assert.equal(cues.length,beforeMiss)
 assert.equal(miss.hits[0].success,false);assert.equal(ev.system.ammo,5)
 input={move:'rapid',band:'auto',cover:'0',mod:'0'}
 rollFaces.push(5,1,2,4,5,5,6,7)
 const pair=await combat.attack(ev,{kind:'shoot',quick:false})
+assert.equal(cues.length,beforeMiss+1)
+assert.deepEqual(cues.at(-1),['pair',t1,t2])
 assert.deepEqual(pair.hits.map(h=>h.n),[25,65]);assert.equal(ev.system.ammo,3)
 let m=game.messages.at(-1)
 assert.equal(m.rolls.length,4)

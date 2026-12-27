@@ -1,6 +1,5 @@
-// Only catalog keys ever cross the network. Resolve one local, muted video per
-// cue, and composite it inside the existing visibility-checked token renderer.
-// The same frame, scale and timing are used in the private preview.
+// Only catalog keys cross the network. Keep the installed WebMs local.
+import {routines} from "./routines.mjs";
 export const packs={jb2a:"JB2A","eskie-free":"Eskie",blfx:"BLFX"};
 const j=(path,...opts)=>layer("jb2a",path,...opts);
 const e=(path,...opts)=>layer("eskie-free",path,...opts);
@@ -20,6 +19,9 @@ const cure=b("spell.melee.heal1.particles1.glow.green",3.1,.8);
 const bats=j("bats.complete.01.red",3.5,.85);
 const shock=b("spell.melee.radial1.lightning1.shock1.blue",3,.83,.26);
 export const layers={
+  punch:[b("ability.unarmed.strike.punch1.attack1.color1",3.1,.9,0,"swing"),j("unarmed_strike.physical.01.blue",3,.92,0,"swing"),e("damage.force.01.white",2.6,.9,.2)],
+  arrow:[j("arrow.physical.white.01",2.5,.98,0,"flight"),e("attack.ranged.arrow.01.physical.heavy.blue.fast",2.6,.94,0,"flight"),b("weapon.range.snipe.arrow1.physical.impact1.blue",2.9,.92,0,"flight")],
+  thread:[e("star.01.white",2.5,.83,.45),sparkle,b("spell.cast.circles1.energy1.blue",2.6,.85,.56)],
   step:[e("void.01.purple",3,.8,.36),j("misty_step.01.blue",3,.75,.34),mist],
   chains:[j("black_tentacles.dark_purple",3.55,.86),e("void.circle.02.purple",3.4),mist],
   veil:[e("aura.token.ribbon.01.purple",3.25),mist,j("darkness.black",3,.7)],
@@ -59,28 +61,49 @@ export const layers={
   requiem:[b("steampunk.gears1.clockwork1.yellow",2.48,.83),e("symbol.filigree.01.yellow",2.5,.52),sparkle]
 };
 
-// Resolve exact names from the local Sequencer registry. No user flags, chat
-// messages, or macro arguments are ever interpreted as URLs or file names.
-export function variants(key,user=globalThis.game?.user){
-  if(!Object.hasOwn(layers,key)||!user||globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return [];
+export function reduced(){
+  if(globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return true;
+  try{return globalThis.game?.settings.get("core","photosensitiveMode")===true;}catch{return false;}
+}
+export function packIssue(user=globalThis.game?.user){
+  if(reduced())return "Reduced motion or photosensitive mode is on. Effects use still frames.";
   const api=globalThis.Sequencer?.Database,game=globalThis.game;
-  if(!game?.modules?.get("sequencer")?.active||typeof api?.getEntry!=="function")return [];
+  if(!game?.modules?.get("sequencer")?.active)return "Enable Sequencer in Manage Modules for pack animations.";
+  if(typeof api?.getEntry!=="function")return "Sequencer is still loading. Reopen Effects when the scene is ready.";
   try{
-    if(game.settings.get("sequencer","effectsEnabled")===false||
-        user.role<=game.settings.get("sequencer","permissions-effect-create"))return [];
-  }catch{return []}
+    if(game.settings.get("sequencer","effectsEnabled")===false)return "Effects are disabled in Sequencer.";
+    if(!user||user.role<=game.settings.get("sequencer","permissions-effect-create"))return "Sequencer limits effect creation for this role.";
+  }catch{return "Sequencer settings are unavailable.";}
+  return "";
+}
+// Prefix results can include both an exact match and numbered takes.
+function available(key){
+  const api=globalThis.Sequencer.Database;
   return layers[key].flatMap(spec=>{
     try{
       const entry=api.getEntry(spec.key,{softFail:true});
       // Sequencer expands some JB2A lists to indexed leaves. Choose the
       // same first take on every client, never an arbitrary prefix match.
-      const row=Array.isArray(entry)?entry.find(v=>v.dbPath===spec.key+".0"):entry;
+      const row=Array.isArray(entry)?entry.find(v=>v.dbPath===spec.key)??entry.find(v=>v.dbPath===spec.key+".0"):entry;
       if(!row||(row.dbPath!==spec.key&&row.dbPath!==spec.key+".0"))return [];
-      const file=row.getAllFiles?.()?.[0]??row.file;
+      const files=row.getAllFiles?.()??[];
+      const file=spec.position==="flight"?files.find(f=>/_15ft[_.]/i.test(f))??files[0]:files[0]??row.file;
       if(typeof file!=="string"||!/^modules\/[^?#\\]+\.webm$/i.test(file)||file.includes(".."))return [];
       return [{...spec,file}];
     }catch{return []}
   });
+}
+export function variants(key,user=globalThis.game?.user){
+  if(packIssue(user))return [];
+  if(Object.hasOwn(layers,key))return available(key);
+  if(!Object.hasOwn(routines,key))return [];
+  const parts=routines[key].parts.map(p=>({...p,options:available(p.key)}));
+  const plan=pack=>({pack,parts:parts.map(p=>{
+    const spec=p.options.find(s=>s.pack===(pack==="auto"?p.pack:pack))??(pack==="auto"?p.options[0]:null);
+    return {ms:p.ms,spec};
+  })});
+  const choices=Object.keys(packs).map(plan).filter(row=>row.parts.some(p=>p.spec));
+  return choices.length?[plan("auto"),...choices]:[];
 }
 export function selectLayer(available,preference){
   if(preference==="base")return;
@@ -88,6 +111,11 @@ export function selectLayer(available,preference){
 }
 export function createClip(spec,ms,onError){
   if(!spec)return;
+  if(spec.parts){
+    const clips=spec.parts.map(p=>createClip(p.spec,p.ms,onError));
+    return {clips,count:clips.filter(Boolean).length,get ready(){return clips.every(c=>!c||c.ready);},
+      close(){for(const c of clips)c?.close();}};
+  }
   let video,stopped=false,started=false,ready=false;
   function close(){
     if(stopped)return;
@@ -109,7 +137,7 @@ export function createClip(spec,ms,onError){
     if(stopped||!ready||p<delay||p>=1)return;
     if(!started){
       // Never restart a finished shot for a late download.
-      if(p>delay+(1-delay)*.57){close();return;}
+      if(p>delay+(1-delay)*.57){fail();return;}
       started=true;
       try{
         const seconds=(1-p)*ms/1000;
@@ -131,8 +159,14 @@ export function createClip(spec,ms,onError){
       }
       if(position==="swing"){g.rotate(theta);g.translate(-.55,0);}
       if(position==="cut")g.rotate(theta-.59);
+      if(position==="flight"){
+        const distance=Math.hypot(x,y)||3;
+        g.rotate(theta);g.translate(-distance/2,0);
+        const factor=(distance+2.1)/width;
+        g.scale(factor,Math.min(2.3,factor));
+      }
       g.drawImage(video,-width/2,-h/2,width,h);
     }catch{fail();}finally{g.restore();}
   }
-  return {draw,close};
+  return {draw,close,count:1,get ready(){return ready||stopped;}};
 }

@@ -1,10 +1,16 @@
-import {variants,selectLayer,createClip} from "./packs.mjs";
+import {variants,selectLayer,createClip,reduced} from "./packs.mjs";
+import {routines,routineEntries} from "./routines.mjs";
 import {arts,renderArt} from "./arts.mjs";
 export const ID="lng-salon";
+export const commandFor=key=>'return game.modules.get("lng-salon")?.api?.run("'+key+'")';
 const wolf="icons/creatures/mammals/wolf-shadow-black.webp";
 const moon="icons/creatures/abilities/wolf-howl-moon-purple.webp";
 export const effects={
   ...arts,
+  ...routineEntries,
+  punch:["Close strike","icons/skills/melee/unarmed-punch-fist-yellow-red.webp","#ffd098","Strike",810,"A short impact and expanding shock ring for a close hit."],
+  arrow:["Bow shot","target","#a3e8fc","Strike",1080,"An arrow follows a shallow arc from the archer to the mark."],
+  thread:["Guiding thread","aura","#98edd9","Ritual",1450,"A filament of light ties the two seals together."],
   bullet:["Bullet trail","icons/weapons/guns/gun-pistol-brass.webp","#ffc36b","Strike"],
   sword:["Sword arc","icons/skills/melee/strike-sword-slashing-red.webp","#d9eeff","Strike"],
   claw:["Claw rake","icons/skills/melee/strike-slashes-red.webp","#ff624d","Strike"],
@@ -26,17 +32,22 @@ export const image=icon=>icon.includes("/")?icon:"icons/svg/"+icon+".svg";
 const forms={wolf,beast:moon};
 export const exclusive=k=>effects[k]?.[3]==="Director";
 const transforming=k=>Object.hasOwn(forms,k)||k==="restore";
-export const sceneWide=k=>["bloodmoon","requiem","eclipse","clear"].includes(k);
+export const sceneWide=k=>["bloodmoon","requiem","eclipse","clear","omen"].includes(k);
+export const selfOnly=k=>transforming(k)||["rift","breach","ward","sight","lantern","echo"].includes(k);
+export const families=[...new Set(Object.values(effects).map(e=>e[3]).filter(g=>g!=="Director")),"Director"];
 export const duration=k=>effects[k][4]??(k==="bullet"?560:k==="eclipse"?3000:effects[k][3]==="Strike"?820:1900);
 export const still=k=>({step:.47,flock:.58,lance:.42,quickdraw:.26,volley:.43,ricochet:.36,deadeye:.64,scatter:.28,bullet:.36,bloodmoon:.43})[k]??.52;
 const owns=(token,user)=>user.isGM||!!token?.actor?.testUserPermission(user,"OWNER");
-export async function cast(k,preference){
+export async function cast(k,preference,action){
   if(typeof k!=="string"||!Object.hasOwn(effects,k)||exclusive(k)&&!game.user.isGM)throw Error("GM effect only.");
   if(!globalThis.canvas?.ready)throw Error("View a scene first.");
-  const src=canvas.tokens.controlled[0];
+  const src=action?action.source:canvas.tokens.controlled[0];
+  if(!sceneWide(k)&&!action&&canvas.tokens.controlled.length>1)throw Error("Select one acting token.");
   if(!sceneWide(k)&&(!src||!owns(src,game.user)))throw Error("Select a token you own.");
-  const dest=transforming(k)||k==="rift"?src:[...game.user.targets][0]||src;
-  if(!sceneWide(k)&&!dest?.visible)throw Error("Choose a visible target.");
+  const targets=action?[action.target]:[...game.user.targets];
+  if(!selfOnly(k)&&!sceneWide(k)&&targets.length>1)throw Error("Choose one visible target.");
+  const dest=selfOnly(k)?src:targets[0]||src;
+  if(!sceneWide(k)&&[src,dest].some(t=>!t?.visible||t.destroyed||canvas.tokens.get(t.id)!==t))throw Error("Choose visible tokens on this scene.");
   if(transforming(k)){
     const d=src.document, before=d.getFlag(ID,"form");
     if(k==="restore"&&!before)throw Error("No saved form on this token.");
@@ -68,13 +79,16 @@ export function receive(user,event){
   if(seen&&(seen.id===event.id||now-seen.when<180))return;
   recent.set(user.id,{id:event.id,when:now});
   if(playing.length>=14)playing.shift().clip?.close();
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce=reduced();
   const ms=reduce?450:duration(k);
   // Keep a bounded number of active decoders. Basic effects always render,
   // even when the optional pack is missing, disabled, late or incompatible.
-  const spec=!reduce&&event.pack!=="base"&&playing.filter(v=>v.clip).length<4?
+  const used=playing.reduce((n,v)=>n+(v.clip?.count||0),0);
+  const spec=!reduce&&event.pack!=="base"&&used<6?
     selectLayer(variants(k,user),event.pack):undefined;
-  playing.push({src,dst,k,now,reduce,duration:ms,clip:createClip(spec,ms)});
+  const needed=spec?.parts?.filter(p=>p.spec).length??1;
+  const clip=used+needed<=6?createClip(spec,ms):undefined;
+  playing.push({src,dst,k,now,reduce,duration:ms,clip});
   if(!layer){
     layer=document.createElement("canvas");layer.id="lng-stage-fx";layer.setAttribute("aria-hidden","true");
     document.body.append(layer);frame=requestAnimationFrame(tick);
@@ -90,7 +104,11 @@ function tick(ts){
     return [rect.left+p.x*rect.width/screen.width,rect.top+p.y*rect.height/screen.height];
   };
   for(let i=playing.length-1;i>=0;i--){
-    const {src,dst,k,now,duration,reduce,clip}=playing[i],u=Math.max(0,(ts-now)/duration);
+    const fx=playing[i],{src,dst,k,now,duration,reduce,clip}=fx;
+    // A bounded warm-up keeps the first muzzle flash from being skipped on a cold cache.
+    if(!fx.start&&clip&&!clip.ready&&ts-now<240)continue;
+    fx.start??=ts;
+    const u=Math.max(0,(ts-fx.start)/duration);
     if(u>=1||!sceneWide(k)&&(!src?.visible||!dst?.visible||dst.destroyed||src.destroyed)){clip?.close();playing.splice(i,1);continue;}
     const [x,y]=sceneWide(k)?[innerWidth/2,innerHeight/2]:point(dst);
     const [a,b]=sceneWide(k)?[x,y]:point(src);
@@ -104,6 +122,17 @@ function tick(ts){
 const tau=2*Math.PI;
 const sat=x=>Math.min(1,Math.max(0,x));
 export function composite(g,k,p,x,y,clip,opacity=1){
+  if(Object.hasOwn(routines,k)){
+    const time=p*duration(k);
+    routines[k].parts.forEach(({key,start,ms,origin},i)=>{
+      if(time<start||time>start+ms)return;
+      g.save();
+      if(origin)g.translate(x,y);
+      composite(g,key,(time-start)/ms,origin?0:x,origin?0:y,clip?.clips[i],opacity);
+      g.restore();
+    });
+    return;
+  }
   const overlay=k==="bloodmoon"||k==="eclipse";
   if(!overlay)clip?.draw(g,p,x,y);
   g.save();paint(g,k,p,x,y,opacity);g.restore();
@@ -123,6 +152,35 @@ export function paint(g,k,p,dx,dy,opacity=1){
     g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,tau);g.fill();
   }
   function radial(n,r,start,step=1){return Array.from({length:n+1},(_,i)=>[Math.cos(start+i*step*tau/n)*r,Math.sin(start+i*step*tau/n)*r]);}
+  if(k==="thread"||k==="arrow"){
+    if(Math.hypot(dx,dy)<.1){dx=-2.75;dy=.3;}
+    const arrow=k==="arrow",u=sat(p/(arrow?.58:.72)),height=Math.min(1.1,Math.hypot(dx,dy)*.08);
+    const at=t=>[dx*(1-t),dy*(1-t)-height*4*t*(1-t)];
+    const tail=arrow?Math.max(0,u-.22):sat((p-.55)*2.25);
+    if(u<1||!arrow){
+      path(Array.from({length:27},(_,i)=>at(tail+(u-tail)*i/26)),arrow?.036:.022);
+      const [x,y]=at(u);gem(x,y,.072,"#fffbe6");
+      if(arrow){
+        g.save();g.translate(x,y);g.rotate(Math.atan2(-dy+height*(8*u-4),-dx));
+        path([[-.62,0],[0,0],[-.14,-.08],[0,0],[-.14,.08]],.033,"#fff");
+        g.restore();
+      }else for(let i=0;i<8;i++)gem(...at(tail+(u-tail)*i/8),.036);
+    }
+    if(p>.49){ring(.12+(p-.49)*1.7);ring(.09+(p-.49)*1.22);}
+    return;
+  }
+  if(k==="punch"){
+    const q=sat((p-.12)*1.3);
+    g.rotate(Math.atan2(-dy,-dx));
+    for(let i=-1;i<2;i++)path([[-1.36+q,i*.18],[-.12+q*.38,i*.11]],.052);
+    ring(.06+q*.92);
+    for(let i=0;i<13;i++){
+      g.rotate(tau/13);
+      const d=q*(1.12+(i%3)*.24);
+      path([[d*.72,0],[d+.12,0]],.038,i%2?hue:"#fff");
+    }
+    return;
+  }
   if(k==="bullet"||k==="arc"){
     if(Math.hypot(dx,dy)<.1){dx=-2.6;dy=1.2;}
     const f=sat(1-p*2.6),a=sat(1.77-p*2.6);

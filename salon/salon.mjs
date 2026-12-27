@@ -1,10 +1,16 @@
-import {ID,effects,exclusive,cast,receive,image,stop} from "./effects.mjs";
+import {ID,effects,exclusive,cast,receive,image,stop,commandFor} from "./effects.mjs";
 import {move,openTable,projection,cardName} from "./table.mjs";
 import {tableView,palette,kit} from "./views.mjs";
 import {preview} from "./preview.mjs";
 import {schools} from "./arts.mjs";
-import {variants,selectLayer} from "./packs.mjs";
+import {variants,selectLayer,reduced,packs} from "./packs.mjs";
 const preferences=new Map();
+let automatic=false;
+const preferenceKey=()=>"lng-salon.effects."+game.world.id+"."+game.user.id;
+function savePreferences(){
+  try{localStorage.setItem(preferenceKey(),JSON.stringify({automatic,choices:Object.fromEntries(preferences)}));}
+  catch{notify("Preferences apply for this session only.");}
+}
 let choice="step",cancelPreview,returnFocus,pinned=false,position;
 let secret,drawer,view="table",queue=Promise.resolve();
 const lastRequests=new Map(),picks=new Set();
@@ -20,12 +26,30 @@ const confirmAction=(title,content)=>foundry.applications.api.DialogV2.confirm({
 const shortcut=[
   ["table","Visit the salon","icons/sundries/gaming/dice-pair-white-green.webp"],
   ["effects","Effects palette","aura"],
-  ...Object.entries(effects).map(([key,[title,icon,,family]])=>[key,schools.includes(family)?family+" · "+title:title,icon,exclusive(key)]),
+  ...Object.entries(effects).map(([key,[title,icon,,family]])=>[key,[...schools,"Medium","Party"].includes(family)?family+" · "+title:title,icon,exclusive(key)]),
   ["host","Dealer seat","castle",true],["shuffle","Shuffle cards","daze",true],
   ["deal","Deal or spin","dice-target",true],["reveal","Reveal hands","eye",true],
   ["next","Next round","upgrade",true],["reset","Reset round","regen",true]
 ];
 let installing=false;
+let assigning=false;
+export async function addToHotbar(key){
+  if(!Object.hasOwn(effects,key)||exclusive(key)&&!game.user.isGM)throw Error("GM effect only.");
+  if(assigning)return;
+  assigning=true;
+  try{
+    const macro=game.macros.find(m=>m.getFlag(ID,"key")===key&&m.type==="script"&&m.command===commandFor(key));
+    if(!macro)throw Error("Ask the GM to install or refresh macros in Macros & rules.");
+    if(!macro.canExecute)throw Error("Your GM needs to review access to this macro. You can still use Play on scene.");
+    const slot=Object.keys(game.user.hotbar).find(n=>game.user.hotbar[n]===macro.id);
+    if(slot)return ui.notifications.info("Already on your hotbar in slot "+slot+".");
+    // Let Foundry pick the first free slot. Never replace another action.
+    await game.user.assignHotbarMacro(macro);
+    const next=Object.keys(game.user.hotbar).find(n=>game.user.hotbar[n]===macro.id);
+    if(!next)throw Error("Foundry did not assign the macro. Check for a free hotbar slot.");
+    ui.notifications.info(effects[key][0]+" · Hotbar page "+Math.ceil(+next/10)+", slot "+((+next-1)%10+1)+".");
+  }finally{assigning=false;}
+}
 export async function install(){
   if(!game.user.isGM||installing)throw Error("Only the GM can install macros, one set at a time.");
   installing=true;
@@ -37,7 +61,7 @@ export async function install(){
     const make=[],updates=[];
     for(const [key,title,icon,priv] of shortcut){
       const row={name:"L&G · "+title,type:"script",folder:(priv?gm:player).id,img:image(icon),
-        command:'return game.modules.get("lng-salon")?.api?.run("'+key+'")',
+        command:commandFor(key),
         ownership:{default:priv?0:2},flags:{[ID]:{key}}};
       const existing=game.macros.find(m=>m.getFlag(ID,"key")===key&&[gm.id,player.id].includes(m.folder?.id));
       if(existing)updates.push({...row,_id:existing.id});
@@ -129,8 +153,8 @@ function replay(){
   const spec=selectLayer(variants(choice),preferences.get(choice));
   const stage=drawer.querySelector(".lng-demo canvas");
   cancelPreview=preview(stage,choice,spec,()=>{
-    if(stage?.isConnected)drawer.querySelector(".lng-demo-title span").textContent="Built-in fallback";
-  });
+    if(stage?.isConnected)drawer.querySelector(".lng-demo-title span").textContent="Clip unavailable · built-in";
+  },reduced());
 }
 function refresh(){
   if(!drawer||drawer.hidden)return;
@@ -141,7 +165,7 @@ function refresh(){
   const y=content.scrollTop;
   const previous=content.querySelector("[data-wager]")?.value;
   drawer.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.view===view)));
-  content.innerHTML=view==="table"?tableView(t,game.user,host(t),claim(t),privateHand(t)):view==="effects"?palette(game.user.isGM,choice,preferences.get(choice)):kit(game.user.isGM);
+  content.innerHTML=view==="table"?tableView(t,game.user,host(t),claim(t),privateHand(t)):view==="effects"?palette(game.user.isGM,choice,preferences.get(choice),automatic):kit(game.user.isGM);
   if(view==="effects")replay();
   content.scrollTop=y;
   const wager=content.querySelector("[data-wager]");
@@ -203,7 +227,19 @@ export async function run(key){
     return send({action:key});
   });
 }
+// Only the rolling client calls this. Never run a form change or GM command.
+export async function playAction(key,source,target){
+  if(!automatic||!Object.hasOwn(effects,key)||exclusive(key)||effects[key][3]==="Form")return;
+  return cast(key,preferences.get(key),{source,target});
+}
 function init(){
+  try{
+    const saved=read(localStorage.getItem(preferenceKey()));
+    automatic=saved.automatic===true;
+    for(const [key,pref] of Object.entries(saved.choices||{})){
+      if(Object.hasOwn(effects,key)&&["auto","base",...Object.keys(packs)].includes(pref))preferences.set(key,pref);
+    }
+  }catch{/* Use session defaults in a browser without storage. */}
   drawer=document.createElement("aside");drawer.id="lng-salon";drawer.hidden=true;drawer.setAttribute("aria-label","Ladies & Gentlemen · Midnight Salon");
   drawer.innerHTML=`<header><span title="Drag to move · Double-click to reset">Ladies &amp; Gentlemen</span>
     <button data-action="pin" title="Keep Effects open after playing" aria-label="Keep Effects open after playing" aria-pressed="false"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Pin</button>
@@ -214,8 +250,8 @@ function init(){
   drawer.onchange=e=>{
     if(e.target.hasAttribute("data-game"))handle(()=>send({action:"switch",game:e.target.value}));
     if(e.target.hasAttribute("data-variant")){
-      preferences.set(choice,e.target.value);
-      drawer.querySelector(".lng-demo-title span").textContent="Private preview";replay();
+      preferences.set(choice,e.target.value);savePreferences();refresh();
+      drawer.querySelector("[data-variant]")?.focus({preventScroll:true});
     }
   };
   drawer.onclick=e=>handle(async()=>{
@@ -225,6 +261,12 @@ function init(){
     if(action==="hide")return show(null);
     if(action==="pin"){pinned=!pinned;b.setAttribute("aria-pressed",String(pinned));return;}
     if(action==="install")return install();
+    if(action==="hotbar")return addToHotbar(key);
+    if(action==="automatic"){
+      automatic=!automatic;savePreferences();
+      b.setAttribute("aria-pressed",String(automatic));b.textContent=automatic?"Sheet effects on":"Sheet effects off";
+      return;
+    }
     if(action==="sample")return replay();
     if(action==="family"||action==="preview"){
       const next=action==="family"?Object.keys(effects).find(k=>effects[k][3]===b.dataset.family):key;
@@ -258,7 +300,7 @@ Hooks.once("init",()=>{
   game.settings.register(ID,"table",{scope:"world",config:false,restricted:true,type:String,default:"",onChange:refreshTable});
   game.keybindings.register(ID,"open",{name:"Ladies & Gentlemen · Midnight Salon",editable:[{key:"KeyG",modifiers:["Shift"]}],onDown:()=>toggle("table")});
   game.keybindings.register(ID,"effects",{name:"Ladies & Gentlemen · Token effects",editable:[{key:"KeyX",modifiers:["Shift"]}],onDown:()=>toggle("effects")});
-  game.modules.get(ID).api={run,install:()=>handle(install)};
+  game.modules.get(ID).api={run,playAction,install:()=>handle(install)};
 });
 Hooks.on("getSceneControlButtons",controls=>{
   const tools=controls.tokens?.tools;

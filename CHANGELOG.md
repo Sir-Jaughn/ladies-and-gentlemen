@@ -1,5 +1,12 @@
 # Version history
 
+## Website and system 0.22.0 · Midnight Salon 0.11.0 · 27 December 2026
+
+- Preview all 57 animated effects in Downloads, inspect a frame and copy a Foundry macro. The site shows the built-in artwork with the suggested pack timings.
+- Combine local Sequencer clips from JB2A, Eskie Effects Free and BLFX for all ten Medium gifts, four party signals and three GM sequences. Added bow, close strike and guiding thread artwork.
+- Check pack availability and refresh the 51 player and 15 GM shortcuts under Macros & rules. Add an effect directly to a free hotbar slot.
+- Enable Sheet effects per player for successful public attacks, gifts and medical checks. Rolls, costs and damage remain independent of playback. Healing rolls now keep the casting roll’s privacy mode.
+
 ## Website 0.20.2 · Turning character sheets · 23 December 2026
 
 - Drag a corner diagonally to lift a character sheet, or pull across its text or portrait. The paper follows your hand and uses the Field Manual’s page turn on release.

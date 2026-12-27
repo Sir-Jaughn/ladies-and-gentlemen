@@ -41,12 +41,14 @@ export const lessons=[
    ['Check the transfer','Compare current and maximum tracks, skills, notes, ammunition and item forms. Actor notes travel in the file. Keep it private. Local Foundry artwork paths require access to those same files. Transfers are manual snapshots.']
  ],'Equipment'],
  ['salon','Midnight Salon','Run the optional module',23,[
-   ['Open the doors','The GM installs the Midnight Salon under Add-on Modules and enables it in the world. Use Shift + G or ♠ Salon. In Macros & rules, install the folders once. Players can drag their shortcuts to a hotbar.'],
+   ['Open the doors','Enable Midnight Salon under Manage Modules and reload. Press Shift + G for the table or Shift + X for Effects. As GM, choose Macros & rules → Install or refresh macros. Players can then select an effect and press Add to my hotbar.'],
    ['Take the dealer seat','The GM picks the game before bets. Each guest receives 500 fictional chips. Choose one chip to set the total bet. The dealer can shuffle, deal, reveal and open another round. Reset returns pending bets. Close table clears the session.'],
    ['Blackjack','Hit, stand or double on the first two cards. The dealer draws below 17 and stands on soft 17. A natural pays 3 to 2. A tie returns the wager.'],
    ['Single-zero roulette','Choose a pocket or an outside bet, then choose a chip. A single number pays 35 to 1. Even-money bets lose on zero. The GM spins.'],
    ['Five-card draw','Ante 10 chips. Read your GM whisper, choose up to three cards to replace once, hold or fold. Highest hand takes the pot. Ties split by seat order. A solo player faces a dealer who stands pat.'],
-   ['Play an effect','Select your token and optionally target one visible token. Choose Effects or run a macro. A transformation replaces art on the selected token only. Use Restore form before disabling the module. The GM controls scene effects. Dice and damage stay on the sheet.']
+   ['Play an effect','Select your token and optionally target one visible token. Choose Effects or run a macro. A transformation replaces art on the selected token only. Use Restore form before disabling the module. The GM controls scene effects. Dice and damage stay on the sheet.'],
+   ['Combine clips','Enable Sequencer with JB2A, Eskie Effects Free or BLFX. Check clip counts in Macros & rules. In Effects, try Medium → Kinetic Pulse on Auto. Replay is private. Play on scene shares the effect.'],
+   ['Link your sheet','Turn on Sheet effects to play successful public attacks, gifts and medical checks. Leave it off if Automated Animations already handles those rolls. The choice is saved for you in this world on this device.']
  ],'Abilities']
 ]
 export function outcome(skill,roll,die){

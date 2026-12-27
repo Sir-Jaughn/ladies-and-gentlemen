@@ -3,6 +3,7 @@ import {relicOf,relicRule,formPatch,ammoPatch,loaded} from './relics.mjs'
 import {derive,injuries} from './ledger.mjs'
 import {ID,esc,clamp,icon,options,warn,dialogs,safe,flag,damageOK,input,statsFor,button as b} from './rules.mjs'
 import {LngPercentile,roll as skillRoll} from './actions.mjs'
+import {attackCue,playCue} from './animation.mjs'
 import {moves,bandNames,bandFor,plan,settle,rank,checkOutcome,resourceChange,loadout,reloadCount} from './exchange.mjs'
 
 const running=new Set()
@@ -287,6 +288,7 @@ export async function attack(a,{kind,id,quick=pace()==='quick'}={}){
  try{
  const result=await post(a,ctx.source,batch,mode,attackCard(packet),{exchange:packet})
  if(!result)throw Error('Attack message was not saved.')
+ if(ctx.target&&hits.some(hit=>hit.success))playCue(attackCue(p),ctx.source,ctx.target,mode,result)
  }catch(e){
  if(doc&&Object.entries(ammo).every(([k,v])=>doc.system[k.slice(7)]===v))await doc.update({...before,'system.jammed':false})
  throw e

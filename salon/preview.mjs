@@ -1,7 +1,9 @@
 import {effects,duration,composite,still,sceneWide} from "./effects.mjs";
 import {createClip} from "./packs.mjs";
+import {routines} from "./routines.mjs";
 
-const travel=new Set(["bullet","arc","step","lance","siphon","flock","quickdraw","volley","ricochet","deadeye","scatter"]);
+const travel=new Set(["bullet","arc","step","lance","siphon","flock","quickdraw","volley","ricochet","deadeye","scatter","arrow","thread"]);
+for(const [key,{parts}] of Object.entries(routines))if(parts.some(p=>p.origin||travel.has(p.key)))travel.add(key);
 
 // The stage never calls cast or modifies a token. Both clients render the same
 // animation against a pair of stand-in brass seals instead of live scene data.
@@ -59,8 +61,12 @@ export function preview(canvas,key,spec,onError,reduced=globalThis.matchMedia?.(
   if(!canvas||!Object.hasOwn(effects,key)||key==="clear")return;
   const g=canvas.getContext("2d");if(!g)return;
   let frame,start;
+  const queued=performance.now();
   const clip=reduced?undefined:createClip(spec,duration(key),onError);
   function draw(time){
+    if(start==null&&clip&&!clip.ready&&time-queued<420){
+      drawSample(g,key,0);frame=requestAnimationFrame(draw);return;
+    }
     start??=time;
     const p=Math.max(0,(time-start)/duration(key));
     if(reduced||p>=1){clip?.close();drawSample(g,key,still(key));return;}

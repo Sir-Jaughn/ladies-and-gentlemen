@@ -2,6 +2,7 @@ import {catalog} from './ledger.mjs'
 import {gear,talentFor,keyFor,reserveTransfer} from './library.mjs'
 import {effect} from './operations.mjs'
 import {attack,invokeTestament} from './combat.mjs'
+import {actingToken,playCue} from './animation.mjs'
 import {ID,skills,powers,gifted,powerStatus,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
 const busy=new Set(),transfers=new Set()
 async function supply(a,packet){
@@ -62,7 +63,8 @@ export async function roll(a,key,params={}){
  const [name,rating]=statsFor(a)[key],title=talent?.name||power?.name||item?.name||name
  if(damage&&!damageOK(damage))return warn('Use a damage formula such as 1d6+2.')
  if(cost>s.focus.value)return warn('Not enough Focus for this power.')
- const target=Array.from(game.user.targets||[])[0]
+ const targets=Array.from(game.user.targets||[]),target=targets[0]
+ const source=targets.length<=1&&(power||kit?.recovery)?actingToken(a):null
  const config=params.quick?params:await input(title+' · '+rating+'%',`<p>${esc(a.name)} · ${esc(name)} ${damage?' · '+esc(damage):''}</p>
  ${target?'<p>Target · '+esc(target.name)+'</p>':''}
  ${talent?'<p>'+esc(talent.description)+'</p><p>'+esc(talent.detail)+'</p>':''}
@@ -78,8 +80,9 @@ export async function roll(a,key,params={}){
  if(power)config.diff=Math.max(+config.diff||1,power.difficulty||1)
  const mod=clamp(Math.trunc(+config.mod||0),-2,2),diff=[1,2,5].includes(+config.diff)?+config.diff:1
  if(cost){if(a.system.focus.value<cost)return warn('Not enough Focus.');await a.update({'system.focus.value':a.system.focus.value-cost})}
+ const mode=game.settings.get('core','messageMode')
  const Roll=foundry.dice.Roll,roll=mod?new LngPercentile((2+Math.abs(mod))+'d10',{},{penalty:mod<0}):new Roll('1d100')
- await roll.evaluate({allowInteractive:game.settings.get('core','messageMode')!=='blind'})
+ await roll.evaluate({allowInteractive:mode!=='blind'})
  const values=mod?roll.outcomes:[roll.total]
  const r=resolve(rating,diff,mod,values)
  if(power){
@@ -89,9 +92,9 @@ export async function roll(a,key,params={}){
   if(power.cooldown&&game.combat?.started)patch['system.effects.cool'+code]=effect('Cooldown · '+power.name,power.cooldown)
   if(r.success&&(power.rounds||params.power==='sight'))patch['system.effects.'+code]=effect(power.name,power.rounds||0)
   if(Object.keys(patch).length)await a.update(patch)
-  if(r.success&&power.healing){const healing=await new Roll(power.healing).evaluate();await healing.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor:a}),flavor:'Healing · GM applies'})}
+  if(r.success&&power.healing){const healing=await new Roll(power.healing).evaluate({allowInteractive:mode!=='blind'});await healing.toMessage({speaker:foundry.documents.ChatMessage.getSpeaker({actor:a}),flavor:'Healing · GM applies'},{messageMode:mode})}
  }
- const mode=game.settings.get('core','messageMode'),speaker=foundry.documents.ChatMessage.getSpeaker({actor:a})
+ const speaker=foundry.documents.ChatMessage.getSpeaker({actor:a})
  const recovery=kit?.recovery||(!damage&&kit?.rollEffect)
  const signal=r.n===100?'fumble':!r.success?'failure':r.n===1?'critical':'success'
  const card=`<div class="lng-card lng-signal" data-result="${signal}"><small>${esc(a.name)} · ${esc(name)}</small><h3>${esc(title)}</h3><strong class="${r.success?'pass':'miss'}">${r.n} / ${r.target} · ${r.label}</strong>
@@ -102,7 +105,7 @@ export async function roll(a,key,params={}){
  ${item?.type==='gear'?'<p>'+esc(r.success?(kit?.recovery||kit?.category==='Gadgets'?kit.system.desc:item.system.desc):kit?.facts.Failure||'No effect.')+'</p>':''}
  ${power&&r.success?'<p>'+esc(power.desc)+'</p>':''}
  ${r.success&&damage?'<p>Damage follows. Resolve defenses before applying it.</p>':''}</div>`
- await roll.toMessage({speaker,content:card,flags:{[ID]:{check:{...r,key,values,...(talent?{talent:talent.key}:{})}}}},{messageMode:mode})
+ const message=await roll.toMessage({speaker,content:card,flags:{[ID]:{check:{...r,key,values,...(talent?{talent:talent.key}:{})}}}},{messageMode:mode})
  if(r.success&&recovery){
   const gain=await new Roll(recovery.dice).evaluate({allowInteractive:mode!=='blind'})
   r.recovery={...recovery,total:gain.total}
@@ -112,6 +115,10 @@ export async function roll(a,key,params={}){
  if(r.success&&damage){
  const wound=await new Roll(damage).evaluate({allowInteractive:mode!=='blind'})
  await wound.toMessage({speaker,flavor:esc(title)+(kit?.rollEffect?' · Energy damage':' · Damage')+(target?' · '+esc(target.name):'')},{messageMode:mode})
+ }
+ if(r.success&&source){
+  const cue=params.power||(kit?.recovery?'rescue':power?.healing?'mending':'enchant')
+  playCue(cue,source,target,mode,message)
  }
  return r
  }finally{busy.delete(a.uuid)}
