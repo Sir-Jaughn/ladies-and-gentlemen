@@ -63,6 +63,7 @@ function DeskBook({file,choice,onPick,own,open,run,exportFile}){
       </div>
       <div className="desk-actions">
         {file?<><button className="gold" onClick={()=>run(()=>open(file))}><Mark name="folder"/>Open dossier</button>
+          <a className="btn" href={'#journal/'+file.id}><Mark name="quill"/>Journals</a>
           <button onClick={()=>run(()=>exportFile(c))}><Mark name="export"/>Export JSON</button></>:
           <><a className="gold btn" href={'#create/'+choice}><Mark name="quill"/>Create {['Investigator','Enforcer'].includes(choice)?'an':'a'} {choice}</a>
           <a href="#compendium/Callings">All classes <Mark name="arrow"/></a></>}

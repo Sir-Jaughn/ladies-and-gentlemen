@@ -2,6 +2,8 @@ import React from 'react'
 import {emblem} from '../../foundry-system/insignia.mjs'
 
 const lines={
+  brush:'M7 15 19 3q3-2 2 2L11 17M7 15c-4 0-1 5-5 6 5 1 10 0 9-4z',
+  clip:'M8 13 15 6a2 2 0 0 1 3 3L9 18a4 4 0 0 1-6-6l9-9a6 6 0 0 1 9 9l-9 9',
   quill:'M3 21 17 7M6 18C5 7 14 3 22 2c-.4 4-1.4 7-3.5 10l-4 .5 2 1.6C14 17 10 18 6 18Z',
   folder:'M2 18V5h8l2 3h9v3M2 19l2.5-8h18L20 19z',
   arrow:'M3 12h18M15 6l6 6-6 6',

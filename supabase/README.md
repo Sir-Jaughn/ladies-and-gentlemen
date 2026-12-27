@@ -9,6 +9,7 @@ Apply migrations in order only to a dedicated project. See [Installation](../doc
 | characters | Versioned, owner-scoped schema 1 sheet with optional campaign assignment |
 | attributes, skills, inventory | Security-invoker projections of sheet attributes, skill marks, equipment, weapons and powers |
 | backups | Prior character versions, visible only to their owner |
+| journals | Owner-only volumes with an optional link to an owned character. A deleted dossier leaves the journal intact. |
 | records | Typed case files, evidence links, encounter notes, personal and shared journals, rolls, lore, rule additions, bestiary and compendium entries, announcements and notices |
 | activity | Protected write log for roles, characters, campaigns and records |
 | dossier-art | Private bucket partitioned by authenticated account UUID |

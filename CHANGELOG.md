@@ -1,5 +1,11 @@
 # Version history
 
+## Website 0.25.0 · Personal journals · 27 December 2026
+
+- Bind a private journal in leather, linen, velvet or twill. Set its color, emblem, paper and handwriting. Link it to a saved character and reopen it from Notes.
+- Turn a double-sided sheet by dragging the edge. Add sheets, bookmark a page, sketch with pressure-sensitive tools, and arrange photos, stamps and captions.
+- Journals save to the signed-in player's account or the guest browser. A journal backup keeps all pages and pictures outside the Foundry export. The old loose notebook remains available.
+
 ## Website 0.24.0 · World Atlas · 27 December 2026
 
 - Follow 36 simulated ships, aircraft and trains across two radio channels. Select an icon in the transport register to locate the vehicle. Ships and planes receive onward destinations after each stop.

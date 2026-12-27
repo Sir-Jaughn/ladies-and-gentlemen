@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {randomUUID} from 'node:crypto'
 import {once} from 'node:events'
 import {moderation} from './admin-browser.mjs'
+import {journals} from './journal-browser.mjs'
 
 if(process.argv.includes('--ci')&&!process.env.GITHUB_ACTIONS)process.exit(0)
 const chrome=[process.env.CHROME_PATH,process.env.CHROME_BIN,
@@ -930,9 +931,9 @@ function exercise(){
    await route('compendium/Abilities/pulse','dialog[open] a[href="#downloads/effects/pulse"]')
    q('dialog[open] a[href="#downloads/effects/pulse"]').click()
    await wait(()=>q('.fx-caption h3')?.textContent==='Kinetic Pulse','Compendium to exact effect')
-   check(!q('[href="#journal"]'),'No Journal navigation')
-   await route('journal','.hero')
-   check(!q('.journal-volume,[href="#journal"]'),'Retired Journal address falls back to Home')
+   check(q('[href="#journal"]'),'Journal navigation')
+   await route('journal','.j-library')
+   check(q('.j-shelf-links [href="#notebook"]'),'Loose notes remain available')
    await route('home','.hero')
    check(q('.welcome-back')?.textContent.includes('Agent Vale'),'Return to the last saved dossier')
    fits('Home page')
@@ -944,7 +945,7 @@ function exercise(){
 }
 async function run(width,test=exercise){
  const dir=mkdtempSync(join(tmpdir(),'registry-')),id=randomUUID()
- const start=test===moderation?'#admin':'#create/Medium/PH'
+ const start=test===moderation?'#admin':test===journals?'#journal':'#create/Medium/PH'
  const entry=readFileSync(join(root,'index.html'),'utf8').replace('<head>','<head><script>('+test.toString()+')()</script>')
  let receive,timer,browser,stalled,checkpoint='browser startup'
  const complete=new Promise((resolve,reject)=>{
@@ -990,6 +991,7 @@ async function run(width,test=exercise){
   browser=spawn(chrome,['--headless','--disable-gpu','--disable-background-networking','--disable-background-timer-throttling','--no-first-run','--no-default-browser-check','--user-data-dir='+dir,'--window-size=1500,1000','http://127.0.0.1:'+server.address().port+'/'],{stdio:'ignore'})
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
+  if(test===journals)return console.log('Passed at '+width+'px · journal creation, ink, curls, photos, saves and character link')
   if(test===moderation)return console.log('Passed at '+width+'px · admin publication and item workflow, cancel, visibility, access checks')
   console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, visible drags in both motion modes, flicks and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
@@ -1000,5 +1002,8 @@ async function run(width,test=exercise){
   try{rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch{console.warn('Chrome profile still closing in the temporary directory.')}
  }
 }
-for(const width of [375,1366])await run(width,moderation)
-for(const width of [375,1366])await run(width)
+for(const width of [375,1366])await run(width,journals)
+if(!process.argv.includes('--journals')){
+ for(const width of [375,1366])await run(width,moderation)
+ for(const width of [375,1366])await run(width)
+}

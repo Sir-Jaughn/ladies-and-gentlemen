@@ -9,9 +9,9 @@ import {roles} from '../../foundry-system/rules.mjs'
 import {image} from '../services/database.js'
 import {artFile,pages} from '../pages/Library.jsx'
 
-const primary=['home','dashboard','characters','rules','compendium','map']
+const primary=['home','dashboard','characters','journal','rules','compendium','map']
 const sections=[
-  ['Agent desk',['dashboard','characters','create','notebook']],
+  ['Agent desk',['dashboard','characters','create','journal','notebook']],
   ['Field library',['rules','compendium','map','archive']],
   ['Cases',['case','evidence','gm','admin']],
   ['At the table',['downloads','bulletin','news']]
@@ -97,7 +97,7 @@ export function Register({roster,uid,run,open,refresh,exportFile,shelfPosition})
       </div>
       <div className="register-buttons">
         <a className="btn gold" href="#create"><Mark name="quill"/>Create an Agent</a>
-        <a className="btn" href="#notebook"><Mark name="quill"/>Field notebook</a>
+        <a className="btn" href="#journal"><Mark name="quill"/>My journals</a>
         <ImportButton {...{roster,uid,open,run}}/>
         <button className="reload" title="Refresh dossiers" aria-label="Refresh dossiers" onClick={()=>run(()=>refresh())}><Mark name="refresh"/></button>
       </div>

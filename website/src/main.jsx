@@ -29,6 +29,7 @@ import '../styles/gilt.css'
 import '../styles/binder.css'
 import '../styles/chart.css'
 import {Notebook} from '../components/Notebook.jsx'
+import {Journal} from '../components/Journal.jsx'
 
 const nonce=/^#link-([A-Za-z0-9]{32})$/.exec(location.hash)?.[1]
 const route=()=>Object.hasOwn(pages,location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:'home'
@@ -37,7 +38,7 @@ const initial={roster:[],records:[],campaigns:[],role:'guest',people:[],logs:[],
 function App(){
  const [user,U]=useState(null),[ready,Ready]=useState(false),[page,P]=useState(nonce?'dashboard':route),[recover,Rec]=useState(location.hash.includes('type=recovery')),[data,A]=useState(initial),[selected,S]=useState(''),[row,F]=useState(null),[notice,N]=useState(''),[menu,H]=useState(false),[versions,V]=useState([]),[dirty,G]=useState(false),[busy,W]=useState(false)
  const [peer,Peer]=useState(''),[connected,Connected]=useState(false)
- const closingFile=useRef(false),shelfPosition=useRef(null)
+ const closingFile=useRef(false),shelfPosition=useRef(null),journalGuard=useRef(null)
  const closeFile=()=>{closingFile.current=true;location.hash='characters'}
  const [finding,Find]=useState(false)
  useEffect(()=>{
@@ -84,6 +85,7 @@ function App(){
  },[uid,ready])
  useEffect(()=>{
  const move=event=>{
+ if(page==='journal'&&route()!=='journal'&&journalGuard.current&&!journalGuard.current()){location.replace(event.oldURL);return}
  if(page==='sheet'&&dirty&&!closingFile.current&&route()!=='sheet'&&!confirm('Leave without saving your changes?')){location.hash='sheet';return}
  if(!['sheet','characters'].includes(route()))shelfPosition.current=null
  if(route()!=='sheet'){closingFile.current=false;F(null);V([]);G(false)}
@@ -158,6 +160,7 @@ function App(){
  if(role==='suspended')return <p>Account access is suspended.</p>
  if(page==='dashboard')return <>{link}<FieldDesk key={uid||'guest'} {...{roster,open,user,run,exportFile}}/>{record('announcement')}{record('settings')}</>
  if(page==='characters')return desk
+ if(page==='journal')return <Journal key={uid||'guest'} {...{uid,roster,open}} guard={journalGuard}/>
  if(page==='notebook')return <Notebook key={uid||'guest'} {...{uid,roster,open,run}}/>
  if(page==='bulletin')return <><Reference page={page}/>{record('announcement')}</>
  if(page==='create')return <Builder key={uid||'guest'} {...{manager,user,run}} open={r=>open(r,true)}/>
@@ -170,8 +173,8 @@ function App(){
  {finding&&<Finder close={()=>Find(false)}/>}
  {notice&&page!=='sheet'&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
  {!recover&&page==='home'?<Home draft={ready&&draftFor(uid)} active={ready&&activeFile(uid,roster).file} resume={r=>run(()=>open(r))} announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main key={page} tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>
- <div className="crumbs"><a href="#home">Home</a>{['create','sheet'].includes(page)&&<a href="#characters">My Dossiers</a>}<span>{pages[page]}</span></div>{!collection&&!(page==='sheet'&&row)&&<h1 className="lg-rule">{page==='sheet'&&!row?pages.characters:pages[page]}</h1>}{page==='sheet'&&row&&dirty&&<span className="unsaved" role="status">Unsaved changes</span>}</div>
- {!(page==='sheet'&&row)&&campaignPicker}</div>
+ <div className="crumbs"><a href="#home">Home</a>{['create','sheet'].includes(page)&&<a href="#characters">My Dossiers</a>}<span>{pages[page]}</span></div>{page!=='journal'&&!collection&&!(page==='sheet'&&row)&&<h1 className="lg-rule">{page==='sheet'&&!row?pages.characters:pages[page]}</h1>}{page==='sheet'&&row&&dirty&&<span className="unsaved" role="status">Unsaved changes</span>}</div>
+ {page!=='journal'&&!(page==='sheet'&&row)&&campaignPicker}</div>
  {notice&&page==='sheet'&&<div className={'sheet-message'+(/^(Saved |Export started)/.test(notice)?' saved':'')} role={/^(Saved |Export started)/.test(notice)?'status':'alert'}>{notice}<button aria-label="Dismiss message" onClick={()=>N('')}>×</button></div>}
  {ready?portal():<p role="status">Opening the register…</p>}</main>}
  <footer><a className="footer-brand" href="#home">Ladies <i>&amp;</i> Gentlemen</a><span className="foot-line"/>
