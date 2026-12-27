@@ -19,6 +19,23 @@ export const newVolume=(character_id=null)=>({title:'Field journal',character_id
 export const number=n=>String(n).padStart(2,'0')
 export const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
 export const hasInk=page=>page.text.length||page.items.length||page.strokes.length
+// Continue only onto an unused face. Existing entries never reflow when a
+// reader changes font, opens a phone, or adds a photograph.
+export function continuePage(pages,n,cut){
+ const page=pages[n-1]
+ if(cut<=0||cut>=page.text.length)return null
+ const result=pages.slice()
+ let index=result.findIndex((p,i)=>i>=n&&!hasInk(p))
+ if(index<0){
+  if(result.length>=maxPages)throw Error('No blank page remains. Start another volume to continue.')
+  index=result.length
+  result.push(blankPage(),blankPage())
+ }
+ const {font,color,size,text}=page
+ result[n-1]={...page,text:text.slice(0,cut)}
+ result[index]={...blankPage(),font,color,size,text:text.slice(cut)}
+ return {pages:result,to:index+1}
+}
 export const byteSize=pages=>new TextEncoder().encode(JSON.stringify(pages)).byteLength
 export function writable({title,binding,pages,bookmark,character_id}){
  return {title:title.trim(),binding,pages,bookmark,character_id:character_id||null}

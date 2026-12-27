@@ -150,7 +150,28 @@ function Attachment({item:i,selected,pick,place}){
  </div>
 }
 
-export function Leaf({page:p,n,binding,tool,brush,active,select,change,selected,pick,report}){
+// Measure inside the actual page container so the handwriting, paper width
+// and line height match. Never edit the live value while probing for a fit.
+function lastLine(field){
+ const probe=field.cloneNode(false)
+ probe.style.cssText='position:absolute;inset:0;visibility:hidden;overflow:hidden'
+ field.parentNode.append(probe)
+ const text=field.value
+ let lo=0,hi=text.length
+ while(lo<hi){
+  const mid=Math.ceil((lo+hi)/2)
+  probe.value=text.slice(0,mid)
+  if(probe.scrollHeight>probe.clientHeight+1)hi=mid-1
+  else lo=mid
+ }
+ probe.remove()
+ if(lo===text.length)return lo
+ if(/[\ud800-\udbff]/.test(text[lo-1]))lo--
+ const boundary=text.slice(0,lo).search(/\S+$/)
+ return boundary>lo*.7?boundary:lo
+}
+
+export function Leaf({page:p,n,binding,tool,brush,active,select,change,selected,pick,report,carry}){
  const area=useRef(null)
  const [full,fullPage]=useState(false)
  const write=tool==='Write',arrange=tool==='Attach'
@@ -177,7 +198,8 @@ export function Leaf({page:p,n,binding,tool,brush,active,select,change,selected,
    change({strokes:[...p.strokes,line]});return true
   }:null}/>
   <div className="j-number"><span>◆</span> {number(n)} <span>◆</span></div>
-  {full&&<div className="j-full">More text below · scroll in Write</div>}
+  {full&&(write?<button className="j-continue" onClick={()=>carry(lastLine(area.current))}>Continue on a blank page ›</button>:
+   <div className="j-full">More text below · scroll in Write</div>)}
  </div>
 }
 function hasMarks(p){return p.strokes.length||p.items.length}

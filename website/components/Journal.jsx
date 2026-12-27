@@ -3,7 +3,7 @@ import {Mark} from './Mark.jsx'
 import {Binding} from './JournalLeaf.jsx'
 import {JournalBook} from './JournalBook.jsx'
 import {backup,deleteJournal,getJournal,listJournals,photograph,saveJournal} from '../services/journal-store.js'
-import {blankPage,brushes,byteSize,covers,crests,decodeBackup,fabrics,fonts,hasInk,maxBytes,maxPages,newVolume,number,papers,rules,saveQueue,stamps} from '../services/journal.mjs'
+import {blankPage,brushes,byteSize,continuePage,covers,crests,decodeBackup,fabrics,fonts,hasInk,maxBytes,maxPages,newVolume,number,papers,rules,saveQueue,stamps} from '../services/journal.mjs'
 import '@fontsource/caveat/latin-400.css'
 import '../styles/journal.css'
 
@@ -89,24 +89,37 @@ function Volume({initial,own,uid,leave,guard}){
   report('');setVolume(v);queue.change(v)
  }
  function focus(n){if(n!==current){select(n);pick(null)}}
- function change(n,delta,group){
+ function remember(n,group,also){
   const h=history.current,now=Date.now()
   if(!group||group!==h.group||h.n!==n||now-h.at>800){
-   h.past.push({page:pages[n-1],n})
+   h.past.push({page:pages[n-1],n,also,other:also?pages[also-1]||blankPage():null})
    if(h.past.length>60)h.past.shift()
   }
   Object.assign(h,{future:[],group,n,at:now})
+ }
+ function change(n,delta,group){
+  remember(n,group)
   commit({...volume,pages:pages.map((p,i)=>i===n-1?{...p,...delta}:p)})
+ }
+ function carry(n,cut){
+  try{
+   const result=continuePage(pages,n,cut)
+   if(!result)return
+   remember(n,null,result.to)
+   commit({...volume,pages:result.pages})
+   ref.current.go(result.to)
+  }catch(error){report(error.message)}
  }
  function undo(redo){
   const h=history.current
   const target=(redo?h.future:h.past).pop()
   if(!target)return
-  const {n,page}=target
-  ;(redo?h.past:h.future).push({page:pages[n-1],n})
+  const {n,page,also,other}=target
+  const opposite=redo?h.past:h.future
+  opposite.push({page:pages[n-1],n,also,other:pages[also-1]})
   h.group=null
   pick(null);ref.current.go(n)
-  commit({...volume,pages:pages.map((p,i)=>i===n-1?page:p)})
+  commit({...volume,pages:pages.map((p,i)=>i===n-1?page:i===also-1?other:p)})
  }
  useEffect(()=>{
   function keys(e){
@@ -150,7 +163,7 @@ function Volume({initial,own,uid,leave,guard}){
  }
  const leafProps=(n,show)=>({
   tool:show?tool:'Read',brush,active:current===n,select:()=>focus(n),report,
-  change:(delta,key)=>change(n,delta,key),selected,pick
+  change:(delta,key)=>change(n,delta,key),carry:cut=>carry(n,cut),selected,pick
  })
  const {past,future}=history.current
  return <section className="j-editor" aria-label="Open journal">

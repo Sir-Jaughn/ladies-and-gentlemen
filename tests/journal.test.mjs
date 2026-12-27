@@ -1,6 +1,22 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newVolume,validate,encodeBackup,decodeBackup,saveQueue,blankPage} from '../website/services/journal.mjs'
+import {newVolume,validate,encodeBackup,decodeBackup,saveQueue,blankPage,continuePage} from '../website/services/journal.mjs'
+
+test('Continuations keep illustrations intact and use a fresh sheet when necessary',()=>{
+ const pages=[blankPage(),blankPage(),blankPage(),blankPage()]
+ pages[0].text='One. Two.'
+ pages[0].font='Book'
+ pages[1].items.push({name:'Evidence'})
+ const first=continuePage(pages,1,5)
+ assert.equal(first.to,3)
+ assert.equal(first.pages[1],pages[1])
+ assert.equal(first.pages[2].font,'Book')
+ assert.equal(first.pages[0].text+first.pages[2].text,pages[0].text)
+ pages[3].text='Last. More.'
+ const next=continuePage(pages,4,6)
+ assert.equal(next.pages.length,6)
+ assert.equal(next.pages[4].text,'More.')
+})
 import {bindPages} from '../foundry-system/binder-pages.mjs'
 
 test('Journal front and back remain independent through a backup and relink',()=>{

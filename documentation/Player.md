@@ -14,7 +14,7 @@ In the Compendium, choose **Compare +** in two entries, close the entry and choo
 
 Choose **Journal → New journal**, or start under **Notes → Linked journals** in a saved dossier. Choose a fabric, emblem, paper and font. **Customize** can change these later, including which character the journal belongs to. To keep a single field note on the exported sheet, choose **Loose page** instead.
 
-- Click either page to write. The font, size and ink apply to the active page. A little red page number marks your selection.
+- Click either page to write. The font, size and ink apply to the active page. A red page number marks your selection. When you reach the bottom, choose **Continue on a blank page** to move the extra text past any pages already in use.
 - Choose **Draw** for pen, pencil, brush, highlighter or eraser. The eraser leaves typed text and attachments alone.
 - Choose **Attach**, then click the page. Stamp the paper, add a caption or select a picture from your device. Drag it into place and adjust its size or tilt.
 - Pull an outer edge, use the navigation controls or press the left and right arrows outside the writing area. **+ Sheet** adds two sides. **Bookmark** marks a page to revisit.

@@ -20,6 +20,7 @@ export function printed(source){
  text.style.transform='translateY(-'+textarea.scrollTop+'px)'
  copy.querySelector('textarea').replaceWith(text)
  copy.querySelector('.picked')?.classList.remove('picked')
+ copy.querySelector('.j-continue')?.remove()
  copy.removeAttribute('data-active')
  return copy
 }
