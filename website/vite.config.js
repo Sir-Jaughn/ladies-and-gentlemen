@@ -15,6 +15,7 @@ export default defineConfig({
   cpSync('../foundry-system/maps','dist/maps',{recursive:true})
   copyFileSync('../foundry-system/Field-Manual.pdf','dist/Field-Manual.pdf')
   copyFileSync('../foundry-system/vendor/NOTICES.txt','dist/ledger-notices.txt')
+  copyFileSync('node_modules/@fontsource/caveat/LICENSE','dist/caveat-license.txt')
   cpSync('../foundry-system/assets','dist/art',{recursive:true})
   copyFileSync('../foundry-system/system.json','dist/system.json')
   const {version}=JSON.parse(readFileSync('../foundry-system/system.json','utf8'))

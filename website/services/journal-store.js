@@ -44,7 +44,7 @@ export async function saveJournal(uid,volume,version){
   const op=version?table.update({...data,version:version+1}).eq('owner',uid).eq('id',volume.id).eq('version',version):
    table.insert({...data,owner:uid})
   const row=await request(op.select(fields).maybeSingle())
-  if(!row)throw Error(conflict)
+  if(!row?.id||!Number.isInteger(row.version))throw Error(conflict)
   return {...data,...row}
  }
  const row={...data,id:version?volume.id:id(),version:(version||0)+1,updated_at:new Date().toISOString()}

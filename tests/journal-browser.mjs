@@ -16,19 +16,23 @@ export function journals(){
   if(table==='roles')return Response.json({role:'player'})
   if(table==='characters')return Response.json([row])
   if(table!=='journals')return Response.json([])
+  const reply=()=>{
+   const single=new Headers(options.headers).get('Accept')==='application/vnd.pgrst.object+json'
+   return Response.json(single?rows[0]:rows)
+  }
   if(options.method==='POST'){
    const data=JSON.parse(options.body)
-   if(data.owner!==who)throw Error('No journal owner')
+   if(data.owner!==who||rows.length)throw Error('Unowned or duplicate insert')
    rows.push({...data,id:'case-1',version:1,updated_at:new Date().toISOString()})
-   return Response.json(rows)
+   return reply()
   }
   if(url.searchParams.get('owner')!=='eq.'+who)throw Error('Missing journal scope')
   if(options.method==='PATCH'){
    if('eq.'+rows[0].version!==url.searchParams.get('version'))throw Error('Stale journal')
    Object.assign(rows[0],JSON.parse(options.body))
-   return Response.json(rows)
+   return reply()
   }
-  return Response.json(url.searchParams.has('id')?rows[0]:rows)
+  return reply()
  }
  const q=s=>document.querySelector(s)
  const button=name=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===name)
@@ -129,6 +133,7 @@ export function journals(){
    await click('Close journal')
    await wait(()=>q('.j-window[data-phase=closing] .j-hinge'))
    await wait(()=>q('.j-books [aria-label="Open Baker Street"]'))
+   if(cloud)check(rows.length===1&&rows[0].version>1&&rows[0].bookmark===9,'Single versioned cloud volume')
    set(q('.j-shelf-links select'),'casebook')
    await wait(()=>q('.j-head h1').textContent.includes('Agent Vale'))
    q('.j-books .j-spine').click()
