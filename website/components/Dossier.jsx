@@ -1,3 +1,5 @@
+import {designs,frameOptions,framePref,frameKey,frameImage} from '../../foundry-system/frames.mjs'
+import {talentCue} from '../../foundry-system/animation.mjs'
 import {defenses,pools,poolName,gearPool,tierName,loadsFor,loadName} from '../../foundry-system/defense.mjs'
 import {IDCard,Preview,Review,serial} from './Service.jsx'
 import {Training} from './Training.jsx'
@@ -47,13 +49,20 @@ function InventoryPlate({item,items,editing,changed}){
 }
 const portrait=n=>paths[n][5]
 const art=(index,k='portrait')=>ROOT+'assets/'+k+'-'+index+'.png'
+function TokenArt({actor,small=false}){
+ const key=frameKey(actor),plate=frameImage(key)
+ return <span className={'square-token '+(small?'mini':'preview')} data-frame={key}>
+  <img src={image(actor.token)||image(actor.img)||image(art(0))} alt="Token"/>
+  {plate&&<img className="frame-ink" src={plate} alt=""/>}
+ </span>
+}
 const fields={background:'Personal history',motivation:'Motivation',fears:'Fears',people:'Relationships',experience:'Encounter with the Veil'}
 function Gifts({s,type}){
  const [ready,filter]=useState(false)
  const actor={type,system:s},talent=talentFor(actor)
  return <>{talent&&<section><h3>{talent.name} · {s.calling}</h3>
   <p><b>{catalog[talent.skill].name} {talent.rating}%</b> · {talent.description}</p>
-  <p>{talent.detail} <a target="_blank" href={'#compendium/Abilities/'+s.calling}>Read talent ↗</a></p>
+  <p>{talent.detail} <a target="_blank" href={'#compendium/Abilities/'+s.calling}>Read talent ↗</a> · <a target="_blank" href={'#downloads/effects/'+talentCue(s.calling)}>Preview effect ↗</a></p>
   <p>Passive · {talent.facts.Passive}</p></section>}
  {gifted(actor)&&<><h3>Gifts · {s.focus.value} / {s.focus.max} Focus</h3>
   <p>Roll Channeling to use a gift. Each attempt costs Focus, even on a failure.</p>
@@ -174,7 +183,7 @@ export function Builder({manager,user,run,open}){
  <label>Occupation<input value={d.occupation} onChange={e=>patch({occupation:e.target.value})}/></label><Location value={d.bio.location} change={v=>bio('location',v)}/>
    <Branch value={d.bio.branch} change={v=>bio('branch',v)}/></div>
  <h3>Choose a portrait</h3><div className="portraits">{Array.from({length:9},(_,j)=><button key={j} aria-label={'Portrait '+(j+1)} className={d.idx===j&&!d.img?'chosen':''} onClick={()=>patch({idx:j,portraitChosen:true,img:'',token:''})}><img src={image(art(j))} alt=""/></button>)}</div>
- <details><summary>Custom portrait and token</summary><div className="fields">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="avatar" src={image(c[k])} alt=""/><input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>{const f=e.target.files[0];if(f)run(async()=>patch({[k]:await artwork(f,null)}))}}/></label>)}</div></details></>}
+ <details><summary>Custom portrait and token</summary><div className="fields">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}{k==='token'?<TokenArt actor={c} small/>:<img className="avatar" src={image(c[k])} alt=""/>}<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>{const f=e.target.files[0];if(f)run(async()=>patch({[k]:await artwork(f,null)}))}}/></label>)}</div></details></>}
  {i===1&&(agent?<><p>Choose your approach. Changing calling replaces suggested training and kit.</p><div className="cards">{calls.map(n=><button className={'call-card '+(job===n?'active':'')} aria-pressed={job===n} key={n} onClick={()=>{if(job!==n){patch(chooseJob(n));dismiss(true)}}}><span className="call-name"><img className="avatar" src={image(art(portrait(n)))} alt=""/><span><small>{professions[n][6]}</small><strong>{n}</strong></span>{job===n&&<span className="selected-mark" aria-hidden="true">✓</span>}</span><span>{paths[n][1]}</span><span className="call-talent"><b>Talent</b> · {professions[n][2]}<br/><b>Challenge</b> · {professions[n][5]}</span></button>)}</div><label>Specialization · {spec[1]}<input key={job} value={d.bio.specialty||''} onChange={e=>bio('specialty',e.target.value)}/></label></>:<p>{roles[d.type]} · Customize this supporting character after review.</p>)}
  {i===1&&<><h3 className="lg-rule">Assignment</h3><Branch value={d.bio.branch} change={v=>bio('branch',v)}/>{b&&<p>{b.city} · {b.desk}. {b.lead} <a target="_blank" href={'#map/'+b.code}>View office ↗</a></p>}<label>Department<select value={d.bio.department} onChange={e=>bio('department',e.target.value)}>{['Investigations','Containment','Research','Field medicine','Spirit liaison','Operations'].map(v=><option key={v}>{v}</option>)}</select></label><label>How did you join?<textarea value={d.bio.assignment||''} onChange={e=>bio('assignment',e.target.value)}/></label></>}
  {i===2&&<><Characteristics d={d} patch={patch}/><h3 className="lg-rule">Calculated values</h3>
@@ -443,7 +452,18 @@ export function Sheet({row,dirty,closeFile,update,save,backup,restore,user,run,c
  {tab==='Abilities'&&<><Gifts s={s} type={c.type}/>{c.items.filter(i=>i.type==='power').map((v,j)=><p key={j}>{v.name} · {v.system.desc}</p>)}<p>Use Foundry to activate abilities at the table.</p></>}
  {tab==='Notes'&&<FiledNotes s={s} changed={changed} current={noteDraft} edit={writeNote}/>}
  {tab==='Notes'&&!noteDraft&&<><Review c={c} field={field}/><h3 className="entry-heading">Case notes & contacts</h3><div className="fields case-fields">{field(s,'notes','Notes',null)}{Object.entries({...history,...fields,clues:'Evidence',links:'Contacts',allies:'Allies',rivals:'Rivals',affiliations:'Affiliations',psyche:'Condition history',assignment:'Assignment'}).map(([k,n])=>field(s.bio,k,n,null))}</div></>}
- {tab==='Token'&&<><h3 className="entry-heading">Portrait &amp; token</h3><div className="fields token-pair">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}<img className="preview" src={image(c[k])||image(art(0))} alt={k}/>{editing&&<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/>}</label>)}</div><div className="fields token-pref">{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}</div>{editing&&<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button>}</>}
+ {tab==='Token'&&<>
+  <h3 className="entry-heading">Portrait &amp; token</h3>
+  <div className="fields token-pair">{['img','token'].map(k=><label key={k}>{k==='img'?'Portrait':'Token'}
+   {k==='token'?<TokenArt actor={c}/>:<img className="preview" src={image(c.img)||image(art(0))} alt="Portrait"/>}
+   {editing&&<input type="file" accept=".png,.jpg,.jpeg,.webp,.gif" onChange={e=>setImage(k,e.target.files[0])}/>}
+  </label>)}</div>
+  {editing?<label>Square border<select value={framePref(s.tokenPrefs.frame)} onChange={e=>edit(s.tokenPrefs,'frame',e.target.value)}>
+   {frameOptions.map(([id,name])=><option key={id} value={id}>{name}</option>)}
+  </select></label>:<p>Square border · {designs[frameKey(c)]?.[0]||'Off'}</p>}
+  <div className="fields token-pref">{field(s.tokenPrefs,'separate','Separate token art',false)}{field(s.tokenPrefs,'auto','Automatic sync in Foundry',true)}</div>
+  {editing&&<button onClick={()=>edit(c,'token',c.img)}>Use portrait as token</button>}
+ </>}
  </>}
  </FlipPage>
  <details className="lng-transfer"><summary>Transfer between the website and Foundry VTT</summary>

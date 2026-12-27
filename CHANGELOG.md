@@ -1,5 +1,12 @@
 # Version history
 
+## Website and system 0.23.0 · Midnight Salon 0.12.0 · 27 December 2026
+
+- The nine default tokens now use the original square portraits. Each calling has a separate frame, color and emblem. Change the frame on the Token tab and transfer the choice with the dossier.
+- Play the six calling talents from the sheet or a macro. Each combines a JB2A, Eskie Free and BLFX Free animation when available. The GM can place Blackwood fog on a selected or targeted token.
+- Live effects use local Sequencer playback for token-attached layers. Directed shots and private previews use the local pack files. Changing packs leaves the gameplay rules alone.
+- Try the calling frames and built-in effects together in Downloads. The GM installer now manages 60 player macros and 16 GM macros.
+
 ## Website and system 0.22.0 · Midnight Salon 0.11.0 · 27 December 2026
 
 - Preview all 57 animated effects in Downloads, inspect a frame and copy a Foundry macro. The site shows the built-in artwork with the suggested pack timings.

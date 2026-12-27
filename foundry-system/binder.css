@@ -158,6 +158,10 @@
 .lng-bound .lng-ink .lng-token{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .lng-bound .lng-ink .lng-token img{max-height:105px;max-width:100%;object-fit:contain}
 .lng-bound .lng-ink .lng-token>div:last-child{grid-column:1/-1}
+.lng-square-art{position:relative;display:block;width:min(100%,105px);aspect-ratio:1;margin:auto;overflow:hidden;background:#151616;border-radius:0}
+.lng-square-dialog .lng-square-art{width:min(100%,55vh)}
+:is(.lng-bound .lng-ink .lng-token,.lng-token,.lng-square-dialog) .lng-square-art img{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;max-width:none;object-fit:cover;border:0;border-radius:0;margin:0}
+.lng-square-art .lng-plate{pointer-events:none}
 .lng-bound .lng-ink img{-webkit-user-drag:none}
 .lng-bound .lng-ink .lng-parameters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .lng-reader .lng-turn{z-index:4;pointer-events:none;transform-style:preserve-3d}

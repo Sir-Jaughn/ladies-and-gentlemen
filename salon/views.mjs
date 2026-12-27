@@ -103,7 +103,7 @@ export function palette(gm,choice="step",preference="auto",automatic=false){
     <div class="lng-play">${btn("fx",go,`data-key="${choice}" ${primary}`)}<p class="lng-notes">${how}</p></div>
     <div class="lng-bar">${btn("hotbar","Add to my hotbar",`data-key="${choice}"`)}
       ${btn("automatic",automatic?"Sheet effects on":"Sheet effects off",`aria-pressed="${automatic}"`)}</div>
-    <p class="lng-notes">Sheet effects play on successful public attacks, gifts and treatments. Leave off if another module handles those rolls.</p>`;
+    <p class="lng-notes">Sheet effects play on successful public attacks, class talents, gifts and treatments. Leave off if another module handles those rolls.</p>`;
 }
 export function kit(gm){
   return `<h2>At the table</h2><p>Open the wand in Token Controls or press Shift + X. Preview an effect, then use Play on scene to share it. Pin the panel to keep it open after a cast. Press Shift + G for the Salon. Drag installed macros from the Macro Directory to your hotbar.</p>

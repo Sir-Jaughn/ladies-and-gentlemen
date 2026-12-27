@@ -3,10 +3,13 @@ import {effects,families,exclusive,duration,sceneWide,selfOnly,commandFor,still}
 import {routines} from '../../salon/routines.mjs'
 import {packs} from '../../salon/packs.mjs'
 import {drawSample,preview} from '../../salon/preview.mjs'
+import {designs,frameImage} from '../../foundry-system/frames.mjs'
+import {talentCue} from '../../foundry-system/animation.mjs'
 import {useQuiet} from '../services/motion.js'
 import '../styles/effects.css'
 
 const keys=Object.keys(effects).filter(k=>k!=='clear')
+const callings=new Map(Object.keys(designs).filter(c=>talentCue(c)).map(c=>[talentCue(c),c]))
 const choices=family=>keys.filter(k=>effects[k][3]===family)
 const requested=()=>keys.find(k=>location.hash==='#downloads/effects/'+k)
 const label=name=>name==='Director'?'GM only':name
@@ -59,11 +62,20 @@ export function EffectPreview(){
    </div>
    <div className="fx-body">
      <div className="fx-picks" role="group" aria-label="Choose an animation">
-       {choices(group).map((k,i)=><button type="button" key={k} aria-pressed={k===key} onClick={()=>choose(k)}><span>{String(i+1).padStart(2,'0')}</span>{effects[k][0]}</button>)}
+       {choices(group).map((k,i)=>{
+         const role=callings.get(k)
+         return <button type="button" key={k} aria-pressed={k===key} onClick={()=>choose(k)}>
+          {role?<><i className="fx-badge" data-frame={role}>
+           <img alt="" src={import.meta.env.BASE_URL+'art/portrait-'+i+'.png'}/>
+           <img alt="" src={frameImage(role)}/>
+          </i><b><em>{role}</em>{effects[k][0]}</b></>:<><span>{String(i+1).padStart(2,'0')}</span>{effects[k][0]}</>}
+         </button>
+       })}
      </div>
      <div className="fx-stage">
        <div className="fx-meta"><small>{exclusive(key)?'GM only':'Players & GM'}　·　{target}</small><small>{seconds(duration(key))}</small></div>
        <canvas width="1152" height="384" ref={screen} aria-label={title+' animation preview'} role="img" />
+       {group==='Callings'&&<p className="fx-border-note"><strong>{designs[callings.get(key)][0]}</strong> · In your dossier, choose Edit sheet → Token → Square border to change the frame.</p>}
        <div className="fx-caption"><div aria-live="polite"><h3 style={{color}}>{title}</h3><p>{hint||(form?'Changes the selected token’s art in Foundry. Restore form returns the saved image.':'A visual cue for your table. Resolve the roll on the character sheet.')}</p></div>
          {reduced?<button type="button" onClick={()=>window.dispatchEvent(new Event('lng-mixer'))}>Motion settings</button>:<button type="button" onClick={()=>choose(key)}>↻ Replay</button>}
        </div>

@@ -92,9 +92,14 @@ export async function exerciseTable(sheet,check,wait){
  const {archive}=await import('/systems/ladies-and-gentlemen/operations.mjs')
  const {character}=await import('/systems/ladies-and-gentlemen/ledger.mjs')
  const skills={surveillance:44,triage:67,signals:74,instrument:26,armorer:41,wardcraft:82}
- const sample={...actor.system,recordID:sheet.uid,armorSpent:4,shieldSpent:3,ammoType:'AP',skills:{...actor.system.skills,...skills}}
+ const sample={...actor.system,recordID:sheet.uid,tokenPrefs:{...actor.system.tokenPrefs,frame:'Scout'},armorSpent:4,shieldSpent:3,ammoType:'AP',skills:{...actor.system.skills,...skills}}
  const exported=archive({...actor,system:{toObject:()=>structuredClone(sample)},items:actor.items.map(i=>({...i,system:{toObject:()=>structuredClone(i.system)}}))})
  const imported=character(JSON.parse(JSON.stringify(exported)))
+ check(imported.system.tokenPrefs.frame==='Scout','Custom border survives Foundry export')
+ const {tokenPage}=await import('/systems/ladies-and-gentlemen/tokens.mjs')
+ const preview=document.createElement('div')
+ preview.innerHTML=tokenPage({...actor,system:sample})
+ check(preview.querySelector('select[data-prop=frame]').value==='Scout'&&preview.querySelector('.lng-square-art[data-frame=Scout] .lng-plate')?.src.startsWith('data:image/png'),'Matching Foundry border and control')
  check(imported.system.armorSpent===4&&imported.system.shieldSpent===3&&imported.system.ammoType==='AP'&&
   Object.keys(skills).every(k=>imported.system.skills[k]===skills[k])&&imported.items.length===actor.items.length,'New skills, defenses and ammo round trip')
  check(field('.lng-title').readOnly&&!field('[data-action=editImage]'),'Play mode locks identity')

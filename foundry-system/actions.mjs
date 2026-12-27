@@ -2,7 +2,7 @@ import {catalog} from './ledger.mjs'
 import {gear,talentFor,keyFor,reserveTransfer} from './library.mjs'
 import {effect} from './operations.mjs'
 import {attack,invokeTestament} from './combat.mjs'
-import {actingToken,playCue} from './animation.mjs'
+import {actingToken,playCue,talentCue} from './animation.mjs'
 import {ID,skills,powers,gifted,powerStatus,resolve,faces,damageOK,clamp,esc,options,warn,input,statsFor,dialogs} from './rules.mjs'
 const busy=new Set(),transfers=new Set()
 async function supply(a,packet){
@@ -64,7 +64,7 @@ export async function roll(a,key,params={}){
  if(damage&&!damageOK(damage))return warn('Use a damage formula such as 1d6+2.')
  if(cost>s.focus.value)return warn('Not enough Focus for this power.')
  const targets=Array.from(game.user.targets||[]),target=targets[0]
- const source=targets.length<=1&&(power||kit?.recovery)?actingToken(a):null
+ const source=targets.length<=1&&(talent||power||kit?.recovery)?actingToken(a):null
  const config=params.quick?params:await input(title+' · '+rating+'%',`<p>${esc(a.name)} · ${esc(name)} ${damage?' · '+esc(damage):''}</p>
  ${target?'<p>Target · '+esc(target.name)+'</p>':''}
  ${talent?'<p>'+esc(talent.description)+'</p><p>'+esc(talent.detail)+'</p>':''}
@@ -117,7 +117,7 @@ export async function roll(a,key,params={}){
  await wound.toMessage({speaker,flavor:esc(title)+(kit?.rollEffect?' · Energy damage':' · Damage')+(target?' · '+esc(target.name):'')},{messageMode:mode})
  }
  if(r.success&&source){
-  const cue=params.power||(kit?.recovery?'rescue':power?.healing?'mending':'enchant')
+  const cue=talent?talentCue(talent.key):params.power||(kit?.recovery?'rescue':power?.healing?'mending':'enchant')
   playCue(cue,source,target,mode,message)
  }
  return r

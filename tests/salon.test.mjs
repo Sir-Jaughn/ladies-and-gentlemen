@@ -4,6 +4,10 @@ import {readFileSync} from "node:fs";
 import {move,projection,openTable,total,poker,color,wheel,rouletteWin} from "../salon/table.mjs";
 import {layers,variants,selectLayer,createClip} from "../salon/packs.mjs";
 import {routines} from "../salon/routines.mjs";
+import {sceneClip} from "../salon/stage.mjs";
+import {frameKey,framePref} from "../foundry-system/frames.mjs";
+import {refreshFrame,registerFrames} from "../foundry-system/token-frames.mjs";
+import {prop} from "../foundry-system/tokens.mjs";
 import {schools,arts} from "../salon/arts.mjs";
 import {drawSample} from "../salon/preview.mjs";
 import {palette} from "../salon/views.mjs";
@@ -100,11 +104,11 @@ test("Midnight equipment and gifts work with the existing schema 1 format",()=>{
   }
   const pkg=JSON.parse(readFileSync(new URL("../salon/module.json",import.meta.url)));
   assert.equal(pkg.id,"lng-salon");
-  assert.equal(pkg.version,"0.11.0");
+  assert.equal(pkg.version,"0.12.0");
   assert.equal(pkg.download.split("/").at(-1),pkg.id+".zip");
   assert(pkg.manifest.endsWith("/lng-salon/module.json"));
   assert(exclusive("eclipse")&&exclusive("rift")&&exclusive("beast")&&exclusive("clear"));
-  assert.equal(Object.keys(effects).length,58);
+  assert.equal(Object.keys(effects).length,68);
 });
 
 test("Each style offers five player previews. Only the GM can direct scene effects",()=>{
@@ -130,7 +134,7 @@ test("Every private preview draws finite geometry and balances the canvas stack"
       return obj[key]??((...args)=>{
         for(const a of args)if(typeof a==="number")assert(Number.isFinite(a),String(key));
         if(key==="arc"||key==="ellipse")assert(args[2]>=0);
-        if(key==="fill"||key==="stroke")draws++;
+        if(key==="fill"||key==="stroke"||key==="fillRect")draws++;
         if(String(key).endsWith("Gradient"))return {addColorStop(){}};
       });
     }
@@ -204,6 +208,81 @@ test("Releasing an effect stops its video, with no late play or leaked decoder",
   assert.equal(pauses,1);assert.equal(video.src,"");assert.equal(frames,2);
 });
 
+test("Each calling has a distinct, square class frame and an optional preference that survives a transfer",async()=>{
+  const keys=new Set();
+  for(const {key} of bookGroups.Callings){
+    const system={...defaults(),calling:key},a={type:"agent",system};
+    assert.equal(frameKey(a),key);keys.add(frameKey(a));
+    const bytes=readFileSync(new URL("../foundry-system/assets/token-"+(keys.size-1)+".png",import.meta.url));
+    assert.equal(bytes.readUInt32BE(16),bytes.readUInt32BE(20));
+    assert.deepEqual(bytes,readFileSync(new URL("../foundry-system/assets/portrait-"+(keys.size-1)+".png",import.meta.url)));
+    system.tokenPrefs.frame="brass";
+    const round=character({...a,name:"Agent",format:"lng-agent",schema:1,uid:"agent-00001",items:[]});
+    assert.equal(frameKey(round),"brass");
+    system.tokenPrefs.frame="none";assert.equal(frameKey(a),"none");
+    system.tokenPrefs.frame="__proto__";assert.equal(frameKey(a),key);
+  }
+  assert.equal(keys.size,6);assert.equal(framePref("malformed"),"auto");
+  const actor={isOwner:true,update:x=>x};
+  assert.deepEqual(await prop(actor,{dataset:{prop:"frame"},value:"Scout",checkValidity:()=>true}),{"system.tokenPrefs.frame":"Scout"});
+});
+
+test("A token gets one noninteractive plate below its bars, follows rotation and never exposes secret tokens",t=>{
+  const old={document:globalThis.document,Path2D:globalThis.Path2D,PIXI:globalThis.PIXI,Hooks:globalThis.Hooks,canvas:globalThis.canvas};
+  t.after(()=>Object.assign(globalThis,old));
+  const g=new Proxy({},{get:(o,k)=>o[k]??(()=>({addColorStop(){}}))});
+  globalThis.document={createElement:()=>({getContext:()=>g})};
+  globalThis.Path2D=class {};
+  let disposed=0;
+  globalThis.PIXI={Texture:{from:()=>({destroy(){disposed++}})},Sprite:class{
+    constructor(){this.anchor=this.position={set(){}}}destroy(){this.destroyed=true}
+  }};
+  const actor={id:"actor",type:"agent",system:{calling:"Medium",tokenPrefs:{}}};
+  const bars={},token={actor,bars,w:120,h:120,document:{alpha:.7,texture:{},rotation:35},mesh:{visible:true},children:[bars],
+    addChildAt(s,i){s.parent=this;this.children.splice(i,0,s)},removeChild(s){this.children.splice(this.children.indexOf(s),1)}};
+  const hooks={};globalThis.Hooks={on:(k,f)=>hooks[k]=f};registerFrames();
+  globalThis.canvas={tokens:{placeables:[token]}};
+  hooks.drawToken(token);refreshFrame(token);
+  const plate=token.children[0];assert.equal(token.children.length,2);
+  assert.equal(plate.frameKey,"Medium");assert.equal(plate.eventMode,"none");assert.equal(plate.angle,35);
+  assert.equal(plate.width,120);assert.equal(plate.height,120);assert.equal(plate.alpha,.7);
+  actor.system.calling="Scout";hooks.updateActor(actor,{system:{calling:"Scout"}});
+  assert(plate.destroyed);assert.equal(token.children[0].frameKey,"Scout");
+  token.document.isSecret=true;refreshFrame(token);assert.deepEqual(token.children,[bars]);
+  token.document.isSecret=false;token.document.ring={enabled:true};refreshFrame(token);assert.deepEqual(token.children,[bars]);
+  token.document.ring.enabled=false;refreshFrame(token);hooks.canvasTearDown();assert.deepEqual(token.children,[bars]);assert.equal(disposed,2);
+});
+
+test("Sequencer receives timed class cues on their correct tokens, once per local viewer",async t=>{
+  const prev={game:globalThis.game,Sequence:globalThis.Sequence,Sequencer:globalThis.Sequencer,matchMedia:globalThis.matchMedia};
+  t.after(()=>Object.assign(globalThis,prev));
+  const plays=[],ends=[],source={visible:true},target={visible:true};
+  globalThis.game={user:{role:1},modules:new Map([["sequencer",{active:true}]]),settings:{get:(_,k)=>k==="effectsEnabled"?true:0}};
+  globalThis.matchMedia=()=>({matches:false});
+  globalThis.Sequencer={Database:{getEntry:key=>({dbPath:key,file:"modules/pack/art.webm"})},EffectManager:{endEffects:(name,push)=>ends.push([name,push])}};
+  globalThis.Sequence=class {
+    effect(){return new Proxy(this,{get:(o,k)=>(v)=>{o[k]=v;return new Proxy(o,{get:this.chain})}})}
+    chain(o,k){return v=>{o[k]=v;return new Proxy(o,{get:o.chain})}}
+    play(options){plays.push({file:this.file,token:this.attachTo,options,duration:this.duration,name:this.name})}
+  };
+  for(const [key,r] of Object.entries(routines).filter(([,r])=>r.entry[3]==="Callings")){
+    const spec=variants(key)[0],fx=sceneClip(spec,duration(key),key,source,target);
+    assert.equal(new Set(spec.parts.map(p=>p.spec.pack)).size,3);
+    for(const [i,c] of fx.clips.entries()){
+      c.draw(null,.76);c.draw(null,.88);
+      const v=plays.at(-1);
+      assert.equal(v.file,spec.parts[i].spec.dbPath);
+      assert.equal(v.token,r.parts[i].origin?source:target);
+      assert.deepEqual(v.options,{local:true});assert(v.duration>0);
+    }
+    await Promise.resolve();fx.close();fx.close();
+  }
+  assert.equal(plays.length,18);assert.equal(ends.length,18);
+  assert.deepEqual(ends.map(([{name},push])=>[name,push]),plays.map(p=>[p.name,false]));
+  assert(exclusive("fog"));assert.equal(duration("fog"),8875);
+  assert.equal(variants("fog")[0].dbPath,"jb2a.ambient_fog.001.complete.large.white");
+});
+
 test("Timed clips start in order on their own frames and release together",t=>{
   const prev=globalThis.document,videos=[],calls=[];
   t.after(()=>{globalThis.document=prev});
@@ -262,8 +341,8 @@ test("GM refresh is repeatable, player hotbar adds never replace an existing act
   }};
   const {install,addToHotbar,playAction}=await import("../salon/salon.mjs");
   await install();await install();
-  assert.equal(folders.length,3);assert.equal(macros.length,66);assert.equal(updated.length,66);
-  assert.equal(macros.filter(m=>m.ownership.default===2).length,51);
+  assert.equal(folders.length,3);assert.equal(macros.length,76);assert.equal(updated.length,76);
+  assert.equal(macros.filter(m=>m.ownership.default===2).length,60);
   const byKey=k=>macros.find(m=>m.getFlag("lng-salon","key")===k);
   for(const key of Object.keys(effects)){
     const m=byKey(key);

@@ -2,7 +2,7 @@ import {ledgerBook,leaveBook} from './folio.mjs'
 import {guide} from './guide.mjs'
 import {designations,zonesOf,zones,elba} from './zones.mjs'
 import {catalog,groups,thresholds,ranged} from './ledger.mjs'
-import {attackCue} from './animation.mjs'
+import {attackCue,talentCue} from './animation.mjs'
 import {skillScenes} from './skill-scenes.mjs'
 import {archiveText,caseLabel,filesFor} from './field-archive.mjs'
 import {branches,fold} from './branches.mjs'
@@ -178,7 +178,7 @@ export function compendium(el,route,{web=false,art='assets/',pick,reports={},edi
  put('recent',[url(e),...getPref('recent',[]).filter(k=>k!==url(e))].slice(0,24))
  const kit=callInfo(e)?career(e.name):null,p=e.power?powers[e.key]:null
  const item=e.item?gear[e.key]:null,skillKey=item?.system?.skill
- const cue=p?e.key:item?.recovery?'rescue':e.group==='Weapons'&&skillKey?
+ const cue=p?e.key:e.group==='Abilities'||e.group==='Callings'?talentCue(e.key):item?.recovery?'rescue':e.group==='Weapons'&&skillKey?
   attackCue({kind:ranged(skillKey)?'shoot':'fight',weapon:e.name,skill:skillKey}):null
  section.innerHTML=`<div class="item-art">${visual(e,art)}</div><span class="kicker">${esc(e.group)}　/　${esc(e.tag)}</span><h2>${esc(e.name)}</h2>
  <p>${esc(e.description)}</p><div class="hint">${e.relic||e.facts?.Collection===certified?'<b>At the table</b> · ':''}${esc(e.zoneKind?designations[e.zoneKind].detail:e.detail)}</div>

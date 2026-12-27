@@ -188,7 +188,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
    else t.disabled=true
   })
   el.querySelectorAll('[data-cargo]').forEach(row=>row.draggable=false)
-  for(const cmd of ['create','open','delete','addSkill','delSkill','stack','stats','adopt','portrait','token','resetToken','art','sync','syncAll']){
+  for(const cmd of ['create','open','delete','addSkill','delSkill','stack','stats','adopt','portrait','token','resetToken','square','art','sync','syncAll']){
    el.querySelectorAll('[data-lng="'+cmd+'"]').forEach(t=>t.hidden=true)
   }
  }
@@ -264,7 +264,7 @@ export class Dossier extends api.HandlebarsApplicationMixin(sheets.ActorSheetV2)
  return item.update(cmd==='pin'?{'system.favorite':!s.favorite}:cmd==='dress'?{'system.equipped':!s.equipped}:{'system.quantity':Math.min(999,s.quantity+1)})}
  if(cmd==='bridge')return bridge(a)
  if(cmd==='book')return book()
- if(['art','portrait','token','preview','resetToken','sync','syncAll'].includes(cmd))return tokenAction(a,cmd)
+ if(['art','portrait','token','preview','resetToken','square','sync','syncAll'].includes(cmd))return tokenAction(a,cmd)
  if(cmd==='private')return confidential(a)
  if(['group','recover','psyche'].includes(cmd))return psyche(a,cmd==='group',cmd==='recover')
  if(cmd==='tactical')return tactical(a,k)

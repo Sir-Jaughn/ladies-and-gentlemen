@@ -26,7 +26,7 @@ const confirmAction=(title,content)=>foundry.applications.api.DialogV2.confirm({
 const shortcut=[
   ["table","Visit the salon","icons/sundries/gaming/dice-pair-white-green.webp"],
   ["effects","Effects palette","aura"],
-  ...Object.entries(effects).map(([key,[title,icon,,family]])=>[key,[...schools,"Medium","Party"].includes(family)?family+" · "+title:title,icon,exclusive(key)]),
+  ...Object.entries(effects).map(([key,[title,icon,,family,,hint]])=>[key,family==="Callings"?hint.split(" · ")[0]+" · "+title:[...schools,"Medium","Party"].includes(family)?family+" · "+title:title,icon,exclusive(key)]),
   ["host","Dealer seat","castle",true],["shuffle","Shuffle cards","daze",true],
   ["deal","Deal or spin","dice-target",true],["reveal","Reveal hands","eye",true],
   ["next","Next round","upgrade",true],["reset","Reset round","regen",true]

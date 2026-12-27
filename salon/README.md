@@ -1,4 +1,4 @@
-# Ladies & Gentlemen · Midnight Salon & Token Effects · 0.11.0
+# Ladies & Gentlemen · Midnight Salon & Token Effects · 0.12.0
 
 An optional Foundry VTT 14 module. All chips are fictional. No payments, wallets, actor funds or external service are involved.
 
@@ -10,18 +10,20 @@ Drag the panel by its title bar or double-click the title to return it beside th
 
 ## Add your own pack layers
 
-1. In Setup, update Midnight Salon under **Add-on Modules**. For optional effects from your character sheet, update Ladies & Gentlemen to 0.22.0 or later under **Game Systems**.
+1. In Setup, update Midnight Salon under **Add-on Modules**. For optional effects from your character sheet, update Ladies & Gentlemen to 0.23.0 or later under **Game Systems**.
 2. In **Manage Modules**, enable Sequencer plus any of JB2A, Eskie Effects Free or BLFX. Reload. These packs are optional, installed separately and provided by their authors.
 3. Open **Macros & rules** to see which clips are available. **Effects → Animation → Auto** combines the preferred sources for each stage. Pick a single pack to use its clips or **Built-in** for the original artwork alone. Each preference is saved per world and user on this device.
 4. Try **Medium → Kinetic Pulse** or **Party → Hold the line**. **Replay** is private. Select your own token, target a visible token and choose **Play on scene** to share the cue with viewers who can see both.
 
-There are 40 individual effects with three compatible packs each and 17 sequences that combine them. A muted WebM from the local Sequencer database is composited with the original artwork in the same token coordinates as the private preview. Only registered local module paths are supported. The file stays in the installed pack. Missing clips, disabled effects, insufficient Sequencer permissions or reduced motion fall back to built-in artwork. **Clear effects** removes the Salon’s live overlays and releases their players.
+The 44 individual effects each have three pack choices. Another 23 sequences combine these effects. Native Sequencer effects follow their tokens and respect visibility. Directional attacks and private previews use the same local WebMs on the Salon canvas. Each client plays the shared cue once. Built-in artwork remains available without packs. No third-party animation files are included in either ZIP.
 
-[Preview all 57 animations in Downloads](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads/effects/pulse). The website uses the original artwork and shows the preferred timing for each source. The clips stay on your Foundry server.
+Choose **Callings** to play an Agent’s talent. With all three packs enabled, Auto uses a layer from each pack. For **GM only → Blackwood fog**, select a token, optionally target another visible token and press Play on scene. The JB2A version uses the complete large white fog clip and disperses after 8.875 seconds. It leaves visibility, movement and lighting unchanged.
+
+[Preview all 67 animations in Downloads](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads/effects/reconstruct). The website uses the original artwork and shows the preferred timing for each source. The clips stay on your Foundry server.
 
 ## Link your sheet
 
-Each player can toggle **Sheet effects** in **Shift + X**. Successful public attacks against a target, Medium gifts and medical checks can then play their effect. Choose a single acting token if you have several copies on the scene. Private rolls, misses and cancelled actions stay quiet. The switch starts off so that you can keep using Automated Animations without playing two effects for one action.
+Each player can toggle **Sheet effects** in **Shift + X**. Successful public attacks against a target, calling talents, Medium gifts and medical checks can then play their effect. Choose a single acting token if you have several copies on the scene. Private rolls, misses and cancelled actions stay quiet. The switch starts off so that you can keep using Automated Animations without playing two effects for one action.
 
 For one-click cues after the GM installs the shortcuts, choose an effect and press **Add to my hotbar**. Foundry uses the first available slot. If the macro is already there, the panel tells you where to look. You can always play a cue directly from the panel.
 
@@ -62,9 +64,10 @@ Select one owned token in an active scene. Optionally target a visible token for
 | Players · Gunslinger | Quick draw, fan the hammer, ricochet, deadeye, scattershot |
 | Players · Medium | Telekinesis, Kinetic Pulse, Psychometry, Spirit Sight, Veil Ward, Lantern of Salt, White Thread, Hush of Velvet, Black Glass Hex, Binding Thread |
 | Players · Party | Hold the line, field rescue, double tap, search the scene |
-| Players · Classic | Salon, effects palette, bullet, bow shot, guiding thread, close strike, sword, claw, storm bolt, incantation, enchantment, field medicine, magic circle, shield, curse, wolf form and restore |
-| GM only · 15 | Blood moon, Blackwood requiem, dealer seat, shuffle, deal or spin, reveal, next round, reset, eclipse, rift, moon beast, thirteenth stroke, the breach, the hunt and clear effects |
+| Players · Callings | Investigator · Reconstruct, Enforcer · Intercept, Medium · Afterimage, Scholar · Cross-reference, Physician · Triage, Scout · Backtrack |
+| Players · Classic | Salon, effects palette, bullet, second sight, trail mark, shock wave, bow shot, guiding thread, close strike, sword, claw, storm bolt, incantation, enchantment, field medicine, magic circle, shield, curse, wolf form and restore |
+| GM only · 16 | Blackwood fog, blood moon, Blackwood requiem, dealer seat, shuffle, deal or spin, reveal, next round, reset, eclipse, rift, moon beast, thirteenth stroke, the breach, the hunt and clear effects |
 
-The GM installer creates 51 player macros and 15 GM macros. Running it again refreshes its existing entries. Roll and apply game outcomes on the sheet. Visual cues do not change damage, HP, Focus or conditions. Forms change only the selected token’s artwork and need permission to update that token. Use **Restore form** before removing the module or changing a transformed token’s art. **Clear effects** stops current animation overlays.
+The GM installer creates 60 player macros and 16 GM macros. Running it again refreshes its existing entries. Roll and apply game outcomes on the sheet. Visual cues do not change damage, HP, Focus or conditions. Forms change only the selected token’s artwork and need permission to update that token. Use **Restore form** before removing the module or changing a transformed token’s art. **Clear effects** stops current animation overlays.
 
 [Play guide](https://sir-jaughn.github.io/ladies-and-gentlemen/#rules/guide/salon) · [Game system](https://sir-jaughn.github.io/ladies-and-gentlemen/#downloads)

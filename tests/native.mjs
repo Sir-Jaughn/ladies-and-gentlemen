@@ -155,9 +155,17 @@ for(let u=1;u<=10;u++)for(let a=1;a<=10;a++)for(let b=1;b<=10;b++){
 assert.equal(combos.size,100)
 const player={name:"Vivian",uuid:"A1",id:"abc",type:"agent",isOwner:true,system:new Actor({name:'Vivian',type:'agent',system:{calling:'Medium'}},{strict:true}).system,update:async function(o){for(const [k,v] of Object.entries(o))foundry.utils.setProperty(this,k,v)}}
 const {calls,talentFor}=await systemImport('library.mjs')
+const {talentCue}=await systemImport('animation.mjs')
+const {frameKey}=await systemImport('frames.mjs')
+const cues=[],caster={actor:player},mark={id:'mark'}
+game.modules=new Map([['lng-salon',{active:true,api:{playAction:(...args)=>cues.push(args)}}]])
+globalThis.canvas={ready:true,tokens:{controlled:[caster],placeables:[caster]}}
+game.user.targets.add(mark)
 for(const calling of calls){
  const system=new Actor({name:'Agent',type:'agent',system:{calling}},{strict:true}).system
  const agent={...player,system,items:[]},t=talentFor(agent)
+ caster.actor=agent
+ assert.equal(frameKey(agent),calling)
  const sheet=new sheets.agent()
  sheet.actor=agent
  sheet.page='powers'
@@ -165,9 +173,12 @@ for(const calling of calls){
  assert(html.includes('data-lng="talent"')&&html.includes(t.name))
  assert.equal(html.includes('data-lng="power"'),calling==='Medium')
  input={diff:2,mod:0}
- rollFaces.push(10)
+ rollFaces.push(1)
  const before=system.focus.value
  const check=await roll(agent,null,{talent:true})
+ assert(check.success)
+ assert.equal(effects[talentCue(calling)][0],t.name)
+ assert.deepEqual(cues.shift(),[talentCue(calling),caster,mark])
  assert.equal(check.target,Math.floor(t.rating/2))
  assert(lastDialog.window.title.includes(t.name))
  assert(message.at(-1).content.includes(t.name))
@@ -183,10 +194,7 @@ r=await roll(player,'spot',{mod:-1,quick:true})
 assert.equal(r.n,100);assert.equal(message.at(-1).rolls[0].total,100)
 rollFaces.push(32)
 input={diff:1,mod:0}
-const cues=[],caster={actor:player},mark={id:'mark'}
-game.modules=new Map([['lng-salon',{active:true,api:{playAction:(...args)=>cues.push(args)}}]])
-globalThis.canvas={ready:true,tokens:{controlled:[caster],placeables:[caster]}}
-game.user.targets.add(mark)
+caster.actor=player
 r=await roll(player,'channel',{power:'tele'})
 assert(r.success);assert.equal(player.system.focus.value,8)
 assert.deepEqual(cues.shift(),['tele',caster,mark])

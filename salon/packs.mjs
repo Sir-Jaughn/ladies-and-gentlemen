@@ -19,6 +19,10 @@ const cure=b("spell.melee.heal1.particles1.glow.green",3.1,.8);
 const bats=j("bats.complete.01.red",3.5,.85);
 const shock=b("spell.melee.radial1.lightning1.shock1.blue",3,.83,.26);
 export const layers={
+  fog:[j("ambient_fog.001.complete.large.white",6.1,.74),e("environment.fog.rolling.01.blue.few",5.9,.66),b("spell.template.circle.wave3.shockwave1.ring.smoke.azure",5.7,.68)],
+  watch:[e("symbol.eye.01.purple",2.65,.92),j("detect_magic.circle.blue",3.75,.8),b("steampunk.gears1.clockwork1.yellow",3.2,.83)],
+  waymark:[j("hunters_mark.pulse.01.green",2.85,.92),e("symbol.constellation.complete.01.balance.blue",3.4,.89),b("misc.flare2.star1.blue",2.85,.95)],
+  wave:[b("spell.template.circle.wave1.energy1.white",4.6,.86),j("impact.004.blue",3.5,.88),e("damage.thunder.01.lightpurple",3.7,.78)],
   punch:[b("ability.unarmed.strike.punch1.attack1.color1",3.1,.9,0,"swing"),j("unarmed_strike.physical.01.blue",3,.92,0,"swing"),e("damage.force.01.white",2.6,.9,.2)],
   arrow:[j("arrow.physical.white.01",2.5,.98,0,"flight"),e("attack.ranged.arrow.01.physical.heavy.blue.fast",2.6,.94,0,"flight"),b("weapon.range.snipe.arrow1.physical.impact1.blue",2.9,.92,0,"flight")],
   thread:[e("star.01.white",2.5,.83,.45),sparkle,b("spell.cast.circles1.energy1.blue",2.6,.85,.56)],
@@ -89,7 +93,7 @@ function available(key){
       const files=row.getAllFiles?.()??[];
       const file=spec.position==="flight"?files.find(f=>/_15ft[_.]/i.test(f))??files[0]:files[0]??row.file;
       if(typeof file!=="string"||!/^modules\/[^?#\\]+\.webm$/i.test(file)||file.includes(".."))return [];
-      return [{...spec,file}];
+      return [{...spec,file,dbPath:row.dbPath}];
     }catch{return []}
   });
 }

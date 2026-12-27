@@ -1,4 +1,5 @@
 import {variants,selectLayer,createClip,reduced} from "./packs.mjs";
+import {sceneClip} from "./stage.mjs";
 import {routines,routineEntries} from "./routines.mjs";
 import {arts,renderArt} from "./arts.mjs";
 export const ID="lng-salon";
@@ -8,6 +9,10 @@ const moon="icons/creatures/abilities/wolf-howl-moon-purple.webp";
 export const effects={
   ...arts,
   ...routineEntries,
+  watch:["Second sight","eye","#d0b2ff","Ritual",1690,"A violet eye opens in a turning halo."],
+  waymark:["Trail mark","target","#aafc82","Ritual",1540,"A four-point compass flares over the chosen token and fades."],
+  wave:["Shock wave","lightning","#9cdcff","Strike",1260,"Two concentric ripples burst from the selected point of impact."],
+  fog:["Blackwood fog","invisible","#b0ccd1","Director",8875,"Roll a bank of fog across a token for nine seconds. It obscures no sight lines and leaves no scene changes."],
   punch:["Close strike","icons/skills/melee/unarmed-punch-fist-yellow-red.webp","#ffd098","Strike",810,"A short impact and expanding shock ring for a close hit."],
   arrow:["Bow shot","target","#a3e8fc","Strike",1080,"An arrow follows a shallow arc from the archer to the mark."],
   thread:["Guiding thread","aura","#98edd9","Ritual",1450,"A filament of light ties the two seals together."],
@@ -87,7 +92,7 @@ export function receive(user,event){
   const spec=!reduce&&event.pack!=="base"&&used<6?
     selectLayer(variants(k,user),event.pack):undefined;
   const needed=spec?.parts?.filter(p=>p.spec).length??1;
-  const clip=used+needed<=6?createClip(spec,ms):undefined;
+  const clip=used+needed<=6?(sceneWide(k)?createClip(spec,ms):sceneClip(spec,ms,k,src,dst)):undefined;
   playing.push({src,dst,k,now,reduce,duration:ms,clip});
   if(!layer){
     layer=document.createElement("canvas");layer.id="lng-stage-fx";layer.setAttribute("aria-hidden","true");
@@ -152,6 +157,38 @@ export function paint(g,k,p,dx,dy,opacity=1){
     g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,tau);g.fill();
   }
   function radial(n,r,start,step=1){return Array.from({length:n+1},(_,i)=>[Math.cos(start+i*step*tau/n)*r,Math.sin(start+i*step*tau/n)*r]);}
+  if(k==="fog"){
+    g.shadowBlur=0;
+    for(let i=0;i<23;i++){
+      const angle=i*2.4+p*1.5,dist=(.25+i%6*.35)*Math.sin(p*Math.PI*.87);
+      const x=Math.cos(angle)*dist+(p-.5)*1.4,y=Math.sin(angle)*dist*.69,r=.56+.55*Math.sin(Math.PI*p);
+      const cloud=g.createRadialGradient(x,y,0,x,y,r);
+      cloud.addColorStop(0,i%2?"#6c909b4a":"#d4e7ef48");cloud.addColorStop(1,"#789daa00");
+      g.fillStyle=cloud;g.fillRect(x-r,y-r,2*r,2*r);
+    }
+    return;
+  }
+  if(k==="wave"){
+    for(let i=0;i<3;i++){
+      const u=sat((p-i*.12)*1.4);
+      g.globalAlpha=fade*(1-u);g.lineWidth=.1*(1-u)+.016;ring(.1+2*Math.sqrt(u));
+    }
+    return;
+  }
+  if(k==="watch"||k==="waymark"){
+    const u=Math.sin(sat(p*2)*Math.PI/2);
+    g.rotate(.4*(1-u));
+    for(let i=0;i<4;i++)ring(.98*u,i*tau/4+p,i*tau/4+p+1.17);
+    if(k==="waymark"){
+      for(let i=0;i<4;i++){g.rotate(Math.PI/2);path([[-.18,.17],[0,1.32*u],[.18,.17]],.058);}
+      gem(0,0,.1,"#fff9cb");
+    }else{
+      g.scale(1,Math.max(.03,Math.sin(Math.PI*p)**.5));
+      path(Array.from({length:49},(_,i)=>[Math.cos(i*tau/48)*.87,Math.sin(i*tau/48)*.47]),.049);
+      ring(.32);gem(0,0,.14);gem(.1,-.09,.057,"#ffffff");
+    }
+    return;
+  }
   if(k==="thread"||k==="arrow"){
     if(Math.hypot(dx,dy)<.1){dx=-2.75;dy=.3;}
     const arrow=k==="arrow",u=sat(p/(arrow?.58:.72)),height=Math.min(1.1,Math.hypot(dx,dy)*.08);

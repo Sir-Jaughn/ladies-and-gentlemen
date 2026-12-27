@@ -11,6 +11,11 @@ export function actingToken(actor){
  if(candidates.length===1)return candidates[0]
 }
 
+export function talentCue(calling){
+ const cues={Investigator:'reconstruct',Enforcer:'intercept',Medium:'afterimage',Scholar:'reference',Physician:'triage',Scout:'backtrack'}
+ return Object.hasOwn(cues,calling)?cues[calling]:undefined
+}
+
 export function attackCue(plan){
  if(plan.code==='grapple')return 'bind'
  if(plan.code==='disarm')return 'punch'

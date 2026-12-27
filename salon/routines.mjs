@@ -9,6 +9,7 @@ const routine=(name,icon,color,group,hint,...parts)=>({
 const gift=(name,icon,hint,...parts)=>routine(name,icon,"#9dddec","Medium",hint,...parts);
 const party=(name,icon,hint,...parts)=>routine(name,icon,"#f0d391","Party",hint,...parts);
 const director=(name,icon,hint,...parts)=>routine(name,icon,"#f69a82","Director",hint,...parts);
+const calling=(name,icon,color,hint,...parts)=>routine(name,icon,color,"Callings",hint,...parts);
 
 export const routines={
   tele:gift("Telekinesis","aura","A blue arc draws a lifting circle around the target. Move objects separately.",
@@ -39,6 +40,18 @@ export const routines={
     part("quickdraw",0,850,j),part("quickdraw",260,850,e)),
   sweep:party("Search the scene","eye","A search light crosses the scene and marks a point of interest for the team.",
     source("enchant",970,j),part("thread",290,1200,e),part("circle",1030,1540,b)),
+  reconstruct:calling("Reconstruct","eye","#ffcf72","Investigator · Clockwork winds back at the scene of the clue. A spectral thread and a green mark pick out the missing moment.",
+    source("watch",1570,b),part("thread",550,1300,e),part("waymark",1340,1450,j)),
+  intercept:calling("Intercept","mage-shield","#ff927c","Enforcer · A challenge flashes over the guardian. A shock wave gives way to a blue shield over the ally. Move the tokens separately.",
+    source("enchant",930,e),part("wave",340,1120,b),part("shield",850,1740,j)),
+  afterimage:calling("Afterimage","invisible","#daafff","Medium · A blue detection circle parts the veil. A violet eye opens where the spirit crossed.",
+    source("circle",1470,b),part("veil",520,1850,j),part("watch",1400,1460,e)),
+  reference:calling("Cross-reference","book","#93caff","Scholar · A gilt seal opens over the notes. A thread of light connects it to a constellation at the second source.",
+    source("circle",1560,j),part("thread",440,1370,b),part("waymark",1250,1590,e)),
+  triage:calling("Triage","heal","#76efce","Physician · A pulse leaves the physician’s hands and marks the casualty. The green flare signals the priority for treatment.",
+    source("medicine",1030,e),part("thread",260,1230,j),part("absolve",980,1530,b)),
+  backtrack:calling("Backtrack","target","#baee89","Scout · Mark the last reliable position. Follow the trail of sparks to a blue beacon at the trailhead.",
+    source("waymark",1070,j),part("thread",260,1460,e),part("waymark",1200,1520,b)),
   omen:director("Thirteenth stroke","sun","A clock winds backwards as the sun disappears over the scene.",
     part("requiem",0,3120,b),part("eclipse",1530,2650,e)),
   breach:director("The breach","eye","Open a rift under the selected token. A silhouette rises and dissolves without changing its art.",
