@@ -105,7 +105,13 @@ export function journals(){
    pointer('pointerdown',9);pointer('pointermove',143)
    await wait(()=>q('.j-turn .paper-turn.held'))
    check(q('.j-turn .paper-turn').dataset.back==='2'&&q('.j-turn .paper-turn').dataset.front==='1','Paired printed sides')
-   check(q('.j-turn .j-print')?.textContent==='An imprint of wet ink.'&&q('.j-turn canvas').toDataURL()!==empty,'Ink and typing travel with paper')
+   // Turn.js re-parents the reverse into a separate fold, so the first DOM
+   // child is not necessarily the side lifted from the right.
+   const lifted=q('.j-turn .j-paper[data-n="1"]')
+   check(lifted,'Page one was lifted')
+   check(lifted.querySelector('.j-print')?.textContent==='An imprint of wet ink.','Typed line on page one, original length '+face(1)?.querySelector('textarea').value.length)
+   check(lifted.querySelector('canvas').toDataURL()!==empty,'Ink on the front of the moving sheet')
+   check(q('.j-turn .j-paper[data-n="2"] .j-print')?.textContent==='','Independent reverse of the moving sheet')
    pointer('pointerup',200)
    await wait(()=>face(2))
    check(!face(1)&&!!face(3)===!narrow,'Second spread')

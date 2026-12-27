@@ -4,11 +4,23 @@
 
 **Dashboard** lets you switch assignments and resume a draft. **My Dossiers** holds the searchable register, JSON import and export. Character creation saves a draft as you go. Finish all six chapters and use **Save sheet** to file the dossier. Until then, keep the same browser and account.
 
-The website opens a saved sheet for reading. **Edit sheet** changes its fields. Stars pin skills and checks mark them for a GM review. The Journal records agreed changes, talents, allies and rivals. Save before leaving. **More → Service card** creates a printable keepsake with your character portrait and branch. **Export JSON** includes notes and inventory for Foundry.
+The website opens a saved sheet for reading. **Edit sheet** changes its fields. Stars pin skills and checks mark them for a GM review. **Notes** holds agreed changes, field notes, allies and rivals. Save before leaving. **More → Service card** creates a printable keepsake with your character portrait and branch. **Export JSON** includes notes and inventory for Foundry.
 
 On the Foundry sheet use **Edit** to change fields and **Done** to return to play. Roll by clicking a skill name. Selecting **Gear** on the dashboard gives access to ready weapons, ammunition and favorite items. The sliders adjust dashboard size, opacity and how many pinned skills appear. Drag a pin to change its order.
 
 In the Compendium, choose **Compare +** in two entries, close the entry and choose **Compare entries**. In the Bestiary use **Field notes** to track discoveries. The full public catalogue remains accessible in Browse. Reading progress, bookmarks and personal discoveries stay in the current browser.
+
+## Player journals
+
+Choose **Journal → New journal**, or start under **Notes → Linked journals** in a saved dossier. Choose a fabric, emblem, paper and font. **Customize** can change these later, including which character the journal belongs to. To keep a single field note on the exported sheet, choose **Loose page** instead.
+
+- Click either page to write. The font, size and ink apply to the active page. A little red page number marks your selection.
+- Choose **Draw** for pen, pencil, brush, highlighter or eraser. The eraser leaves typed text and attachments alone.
+- Choose **Attach**, then click the page. Stamp the paper, add a caption or select a picture from your device. Drag it into place and adjust its size or tilt.
+- Pull an outer edge, use the navigation controls or press the left and right arrows outside the writing area. **+ Sheet** adds two sides. **Bookmark** marks a page to revisit.
+- **Close journal** finishes saving before folding the cover shut. Signed-in journals stay in your account. Guest volumes stay in the current browser. Use **Back up** and **Import backup** to move a copy between them.
+
+Linking a journal does not share it with your GM or include it in a Foundry export. A backup contains the writing, drawings and pictures. Treat it as a private file.
 
 ## The Reliquary
 
