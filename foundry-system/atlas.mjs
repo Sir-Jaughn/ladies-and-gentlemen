@@ -46,7 +46,7 @@ function zoneFile(z,scope,signal){
  return '<div class="zone-seal '+z.kind+'">'+zoneIcon(z)+'</div><div class="zone-file '+z.kind+'"><span class="kicker">'+kind.label+'</span><h3>'+esc(z.name)+'</h3><span class="zone-area">'+esc(z.area)+'</span>'+localClock(office.code)+'<small>Reporting office · '+esc(office.city)+'</small>'+
   '<p>'+esc(z.note)+'</p>'+zoneReport(z)+'<p>'+esc(scope===z.kind?kind.detail:zoneText(z.kind))+'</p>'+(z.key==='antarctica'?signals(signal):'')+'<div class="links"><a href="#compendium/Locations/'+z.kind+'-zones">'+kind.title+' ↗</a><a href="#map/'+office.code+'">Branch file · '+esc(office.city)+' ↗</a></div></div>'
 }
-export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='assets/'}={}){
+export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='assets/',desk}={}){
  const echo=anomalies.find(a=>a.id===code)
  const startZone=zoneByKey(echo?'antarctica':code)
  const scope=startZone?'zones':modes.some(([id])=>id===code)?code:'branches'
@@ -102,7 +102,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  ${zoning?'<p class="zone-key">Shading marks whole territories. Pins for islands and regions show approximate locations.</p>':''}
  </div>
  <details class="manifest"><summary>Transport register</summary><div></div></details>
- <details class="provenance"><summary>Chart notes</summary><p class="credit">Fictional agency · approximate October 1932 geography adapted from <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a> (1930 with selected corrections) and Natural Earth. Traffic and radio signals are simulated. City names use modern references. Sunlight follows the real UTC date. Period boundaries and political labels are approximate.</p></details>
+ <details class="provenance"><summary>Chart notes</summary><p class="credit">Fictional agency · approximate October 1932 geography adapted from <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a> (1930 with selected corrections) and Natural Earth. Traffic and agency reports are simulated. City names use modern references. Sunlight follows the real UTC date. Period boundaries and political labels are approximate.</p></details>
  </aside></div></div>`
  const get=s=>el.querySelector(s),root=get('.atlas'),paper=get('.atlas-paper')
  const svg=get('.planet'),sphere=get('.sphere'),q=get('input'),region=get('select'),list=get('.branchlist'),hover=get('.hover'),highlight=get('.highlight')
@@ -114,7 +114,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   // Keep the readout in the visible viewport even when the chart overfills it.
   viewport.append(hover)
  }
- const chart=livingChart(el,()=>{if(!zoning&&q.value)searchExtras(fold(q.value))},timeZone)
+ const chart=livingChart(el,()=>{if(!zoning&&q.value)searchExtras(fold(q.value))},timeZone,desk)
  const shown=i=>get('[data-layer="'+i+'"]').checked
  const sound=detail=>window.dispatchEvent(new CustomEvent('lng-sound',{detail}))
  const narrow=()=>matchMedia('(max-width:850px)').matches
@@ -156,7 +156,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   get('.agency-index').hidden=regular
   get('.regular-index').hidden=!regular
   get('.regular-index').innerHTML=regular?'<div class="count">Public service · October 1932</div><h3>Ports &amp; stations</h3>'+civicPosts.map(([place,note],i)=>'<button data-civic="'+i+'"><b>'+place+'</b><span>'+note+'</span></button>').join(''):''
-  get('.manifest div').innerHTML=['sea','air','rail'].flatMap(type=>timetables[id][type].map(([name])=>{
+  if(!desk)get('.manifest div').innerHTML=['sea','air','rail'].flatMap(type=>timetables[id][type].map(([name])=>{
    const warning=routeNotice(name,id)
    return '<p><b>'+type+'</b> · '+esc(name)+(warning?'<br><small class="route-advisory">'+esc(warning)+'</small>':'')+'</p>'
   })).join('')
@@ -165,6 +165,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
    return '<g transform="translate('+x+' '+y+')" data-civic="'+i+'"><g class="marker"><rect x="-6" y="-6" width="12" height="12" fill="#ffdb84" stroke="#173448"/><title>'+place+'</title></g></g>'
   }).join(''):''
   chart.network(id)
+  desk?.tune(id)
   for(const [i,b] of el.querySelectorAll('[data-band]').entries())if((states[id]?.[i]||'true')!==b.getAttribute('aria-pressed'))b.click()
   overlays()
   camera()
@@ -182,7 +183,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   get('.wire-copy').textContent=note
   if(narrow())drawer(false)
  }
- get('.regular-index').onclick=e=>{const b=e.target.closest('button');if(b)civic(b.dataset.civic)}
+ get('.regular-index').onclick=e=>{const b=e.target.closest('button[data-civic]');if(b)civic(b.dataset.civic)}
  const status=b=>files[b.code]?.status??profile(b).status
  const plotting=()=>{
  get('.echoes').style.display=(zoning?matched.some(z=>z.key==='antarctica'):shown(8))?'':'none'
@@ -333,6 +334,8 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}
  }
  function hit(target){
+ const item=desk?.hit(target)
+ if(item)return item
  if(network==='regular'){
   const id=target.closest('[data-civic]')?.dataset.civic
   return id!=null?{civic:id}:null
@@ -368,7 +371,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  }else{
  const b=hit(e.target)
  hover.hidden=!b
- if(b){hover.textContent=b.civic!=null?civicPosts[b.civic][0]:b.id?b.name+' · Unknown anomaly':zoning?b.name+' · '+designations[b.kind].label:(e.target.dataset.name||profile(b).period)+' · '+profile(b).city+' · '+statuses[status(b)]}
+ if(b){hover.textContent=b.hint||(b.civic!=null?civicPosts[b.civic][0]:b.id?b.name+' · Unknown anomaly':zoning?b.name+' · '+designations[b.kind].label:(e.target.dataset.name||profile(b).period)+' · '+profile(b).city+' · '+statuses[status(b)])}
  }}
  svg.onpointerleave=()=>hover.hidden=true
  svg.onpointerup=e=>{
@@ -376,6 +379,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   const b=drag&&!drag.moved&&drag.point
   drag=null
   if(!b)return
+  if(b.pick){b.pick();return}
   if(b.civic!=null){civic(b.civic);return}
   if(b.id){location.hash='#map/'+b.id;return}
   if(!matched.includes(b)){q.value='';region.value='';filter()}
@@ -388,6 +392,7 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
   const oval=x=>'<ellipse cx="'+x+'" cy="'+z.y+'" rx="'+rx+'" ry="'+ry+'" stroke="'+c+'" fill="'+c+'" fill-opacity=".13" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>'
   return oval(z.x)+(z.x<rx?oval(z.x+1200):'')
  }).join('')
+ desk?.attach({root,drawer,zoomTo,narrow})
  tune('agents')
  filter()
  if(signal){cx=signal.x;cy=signal.y;zoom=4;camera()}
@@ -396,6 +401,6 @@ export function atlas(el,code,{web=false,timeZone,files={},editBranch,art='asset
  const resize=new ResizeObserver(()=>camera())
  resize.observe(svg)
  if(web)resize.observe(viewport)
- return ()=>{resize.disconnect();chart.dispose();cancelAnimationFrame(frame)}
+ return ()=>{resize.disconnect();chart.dispose();desk?.dispose();cancelAnimationFrame(frame)}
 }
 

@@ -3,10 +3,12 @@ import {db} from '../services/database.js'
 import {itemProblem} from '../services/intake.mjs'
 import {ItemFields,Proposal,useRequests} from './Requests.jsx'
 import {Mark} from './Mark.jsx'
+import {AtlasEditor} from './AtlasEditor.jsx'
+import {reserved} from '../services/atlas/signals.mjs'
 import '../styles/administration.css'
 
 const sections={announcement:'Gazette post',settings:'Site notice',rule:'Rulebook addition',compendium:'Compendium entry',archive:'Archive entry',bestiary:'Bestiary entry'}
-const names={content:'Site content',items:'Item requests',accounts:'Accounts',activity:'Activity'}
+const names={content:'Site content',items:'Item requests',atlas:'World Atlas',accounts:'Accounts',activity:'Activity'}
 const today=value=>new Date(value).toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})
 const title=r=>r.name||r.title
 const status=r=>r.hidden?'hidden':r.status||'published'
@@ -54,7 +56,7 @@ function Editor({action,row,items,commit,close,busy,error}){
    data.title=form.title.trim()
    data.body=form.body.trim()
    if(!data.title||!data.body)return warn('Enter a title and the text you want readers to see.')
-   if(/^@(office|threat)\//i.test(data.title))return warn('That title is reserved for campaign records.')
+   if(/^@(office|threat|atlas)\//i.test(data.title))return warn('That title is reserved for the Atlas or campaign records.')
    const intent=e.nativeEvent.submitter?.value
    data.hidden=intent==='hidden'||(intent!=='publish'&&!!row.hidden)
    if(adding)Object.assign(data,{kind:form.kind,visibility:'public'})
@@ -98,11 +100,11 @@ function Editor({action,row,items,commit,close,busy,error}){
 
 export function Administration({uid,records,logs,people,write,refresh,children}){
  const queue=useRequests(uid,true)
- const [tab,setTab]=useState('content'),[filter,setFilter]=useState('all'),[query,search]=useState('')
+ const [tab,setTab]=useState(location.hash==='#admin/atlas'?'atlas':'content'),[filter,setFilter]=useState('all'),[query,search]=useState('')
  const [editor,show]=useState(null),[busy,setBusy]=useState(false),[error,report]=useState('')
  const saving=useRef(false)
  const roster=new Map(people.map(p=>[p.id,p.nickname]))
- const publications=records.filter(r=>r.visibility==='public'&&!r.campaign&&Object.hasOwn(sections,r.kind))
+ const publications=records.filter(r=>r.visibility==='public'&&!r.campaign&&!reserved(r)&&Object.hasOwn(sections,r.kind))
  const items=tab==='items'
  const rows=items?queue.rows:publications
  const statuses=items?['pending','approved','rejected','hidden']:['published','hidden']
@@ -113,6 +115,7 @@ export function Administration({uid,records,logs,people,write,refresh,children})
  const open=(action,row)=>{report('');show({action,row})}
  const close=()=>{show(null);report('')}
  function switchTo(key){
+  if(key==='atlas'||tab==='atlas')history.replaceState(null,'',key==='atlas'?'#admin/atlas':'#admin')
   setTab(key);setFilter('all');search('');report('')
  }
  async function submit(operation){
@@ -128,14 +131,14 @@ export function Administration({uid,records,logs,people,write,refresh,children})
     {k==='items'&&<span aria-label={pending+' awaiting review'}>{pending}</span>}</button>)}
   </nav>
   <div className="admin-heading">
-   <h2>{items?'Custom items':tab==='content'?'Publications':tab==='activity'?'Recent activity':'Member roles'}</h2>
+   <h2>{items?'Custom items':tab==='content'?'Publications':tab==='atlas'?'World Atlas':tab==='activity'?'Recent activity':'Member roles'}</h2>
    <div className="bar">
     <button type="button" disabled={busy} onClick={()=>submit(()=>Promise.all([refresh(),queue.refresh()]))}>Refresh</button>
     {tab==='content'&&<button type="button" className="gold" onClick={()=>open('Edit',blank)}>+ New post</button>}
    </div>
   </div>
   {!editor&&(error||items&&queue.error)&&<p role="alert">{error||queue.error}</p>}
-  {tab==='accounts'?children:tab==='activity'?<section className="admin-log">
+  {tab==='atlas'?<AtlasEditor {...{records,write,submit,busy}}/>:tab==='accounts'?children:tab==='activity'?<section className="admin-log">
    {logs.length===0&&<p>No activity recorded yet.</p>}
    {logs.map(r=><div key={r.id}><time>{today(r.event_time)}</time><strong>{roster.get(r.actor)||'System'}</strong><span>{r.operation.toLowerCase()} · {r.collection.replaceAll('_',' ')}</span></div>)}
   </section>:<>

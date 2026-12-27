@@ -1,5 +1,6 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {followMotion,useQuiet} from '../services/motion.js'
+import {keySignal} from '../services/atlas/telegraph.mjs'
 
 const key='lng.listening-room.1'
 const levels={master:'Master volume',music:'Noir jazz',ambient:'Rain',interface:'Interface effects',radio:'Radio communications'}
@@ -21,6 +22,13 @@ const cues={
  regular:[13.94,2.45,3.5],distress:[16.66,.72,3],branch:[2.33,.54,4],clock:[19.46,3.14,23]
 }
 function player(report){
+ let playing=null,receiving=false
+ function stopKey(){
+  const item=playing
+  playing=null
+  item?.cancel?.()
+  item?.done()
+ }
  let ctx,master,foreground,serial=0,settings=restore(),page='',disposed=false
  const stems={},loads={}
  const load=name=>loads[name]??=fetch(import.meta.env.BASE_URL+'audio/'+name+'.mp3')
@@ -37,9 +45,9 @@ function player(report){
   ramp(master,off?0:volume('master'),.04)
   for(const [id,gain] of Object.entries(stems)){
    const factor=page==='map'?.45:page==='rules'?.6:page==='create'?.74:1
-   ramp(gain,volume(id)*(id==='music'?factor:.86))
+   ramp(gain,receiving?0:volume(id)*(id==='music'?factor:.86))
   }
-  if(off){serial++;foreground?.stop()}
+  if(off){serial++;foreground?.stop();stopKey()}
  }
  async function start(){
   if(settings.mute||disposed)return
@@ -71,7 +79,7 @@ function player(report){
   load('office')
  }
  async function cue(id){
-  if(!ctx||settings.mute||disposed||document.hidden)return
+  if(!ctx||settings.mute||disposed||document.hidden||playing||receiving)return
   const network=document.querySelector('.atlas')?.dataset.network
   if(id==='radio'){
    if(!network||document.querySelector('.wire-line')?.hidden||document.querySelector('.without-incidents'))return
@@ -97,8 +105,27 @@ function player(report){
   source.start(begin,offset,duration)
  }
  return {
-  start,cue,mix,
-  settings(value){settings=value;mix()},
+  start,cue,mix,stopKey,
+  unmute(){this.settings({...settings,mute:false});start()},
+  levels(e){Object.assign(e.detail,{mute:settings.mute,volume:volume('master')*volume('radio')})},
+  reception(e){receiving=e.detail;if(receiving){stopKey();foreground?.stop();serial++}mix()},
+  async key(e){
+   stopKey()
+   const item=playing=e.detail
+   serial++;foreground?.stop()
+   try{
+    await start()
+    if(playing!==item)return
+    if(!ctx||disposed||document.hidden||settings.mute||!volume('radio'))return stopKey()
+    item.cancel=keySignal(ctx,master,item.code,volume('radio'),()=>{
+     if(playing===item){playing=null;item.done()}
+    })
+   }catch{if(playing===item)stopKey();report('Unable to play Morse. Check your sound settings.')}
+  },
+  settings(value){
+   if(settings.radio!==value.radio)stopKey()
+   settings=value;mix();window.dispatchEvent(new Event('lng-receiver-change'))
+  },
   scene(name){
    page=name;mix()
    if(page==='sheet')cue('folder')
@@ -108,7 +135,7 @@ function player(report){
    else if(page==='dashboard')cue('clock')
    else if(page==='bestiary')cue('distress')
   },
-  dispose(){disposed=true;serial++;ctx?.close()}
+  dispose(){disposed=true;serial++;stopKey();ctx?.close()}
  }
 }
 export function ListeningRoom({page}){
@@ -121,6 +148,9 @@ export function ListeningRoom({page}){
  useEffect(()=>{
   const show=()=>{if(!dialog.current.open)dialog.current.showModal()}
   const sound=e=>mix.cue(e.detail)
+  const resume=()=>{update(previous=>({...previous,mute:false}));mix.unmute()}
+  const listeners={'lng-enable-sound':resume,'lng-receiver-levels':mix.levels,'lng-morse':mix.key,'lng-stop-morse':mix.stopKey,'lng-reception':mix.reception}
+  for(const [name,fn] of Object.entries(listeners))window.addEventListener(name,fn)
   const wake=()=>{mix.start();document.removeEventListener('pointerdown',wake);document.removeEventListener('keydown',wake)}
   const button=e=>{
    const b=e.target.closest('button,summary')
@@ -138,6 +168,7 @@ export function ListeningRoom({page}){
    document.removeEventListener('click',button,true)
    document.removeEventListener('visibilitychange',mix.mix)
    window.removeEventListener('lng-sound',sound);window.removeEventListener('lng-mixer',show)
+   for(const [name,fn] of Object.entries(listeners))window.removeEventListener(name,fn)
    mix.dispose()
   }
  },[mix])

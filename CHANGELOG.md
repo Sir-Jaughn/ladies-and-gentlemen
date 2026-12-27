@@ -1,5 +1,12 @@
 # Version history
 
+## Website 0.24.0 · World Atlas · 27 December 2026
+
+- Follow 36 simulated ships, aircraft and trains across two radio channels. Select an icon in the transport register to locate the vehicle. Ships and planes receive onward destinations after each stop.
+- The Agents Channel keeps eight recent reports with text and playable Morse. Select a country on the Regular Channel for present-day local news and talk radio, where a compatible HTTPS broadcast is listed.
+- In Admin → World Atlas, place a pin, enter an anomaly, issue, announcement or message, then choose the channels and publish or save hidden. Both channels are public. Open maps check for changes every 18 seconds.
+- The website uses modern Natural Earth outlines for station selection and Radio Browser for station metadata. Third-party availability and regional restrictions apply. The Foundry system and add-on versions are unchanged.
+
 ## Website and system 0.23.0 · Midnight Salon 0.12.0 · 27 December 2026
 
 - The nine default tokens now use the original square portraits. Each calling has a separate frame, color and emblem. Change the frame on the Token tab and transfer the choice with the dossier.

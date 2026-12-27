@@ -1,5 +1,5 @@
 .admin-office{--edge:1px solid #c0985d61;--ink:#f2dfbb;--hint:#c6cabc;max-width:1060px;margin:0 auto 48px;line-height:1.45}
-.admin-office nav{display:grid;grid-template-columns:repeat(4,1fr);border:var(--edge);background:linear-gradient(#201a13,#100e0c)}
+.admin-office nav{display:grid;grid-template-columns:repeat(5,1fr);border:var(--edge);background:linear-gradient(#201a13,#100e0c)}
 .admin-office nav button{border:0;border-right:var(--edge);background:none;font:19px var(--lg-serif);min-height:54px;color:var(--ink);padding:9px 4px}
 .admin-office nav button:last-child{border-right:none}
 .admin-office nav button:is([aria-pressed=true],:hover){background:linear-gradient(#863e28,#572416);box-shadow:inset 0 -3px var(--gold);color:#fff5db}
@@ -41,7 +41,26 @@
 .editor-window .fields label:first-child{grid-column:1/-1}
 .editor-window textarea{resize:vertical;max-height:43vh}
 .editor-window .editor-actions{justify-content:flex-end;padding-top:12px;border-top:var(--edge)}
+.atlas-editor form{scroll-margin-top:78px}
+.atlas-editor fieldset{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;border:var(--edge);min-width:0;margin:0;padding:clamp(12px,2vw,24px);background:#17140fc9}
+.atlas-editor :is(.atlas-locator,section,label,fieldset .atlas-fields){min-width:0}
+.atlas-editor fieldset section{padding:0;border:none;background:transparent}
+.atlas-editor fieldset label{display:grid;gap:4px;margin:0 0 10px;color:#ebcf9c;font:600 14px var(--lg-sans)}
+.atlas-editor fieldset :is(select,input,textarea){width:100%;min-width:0;max-width:none;margin:0;padding:9px;font:16px/1.45 var(--lg-sans);box-sizing:border-box}
+.atlas-editor h3{font:25px var(--lg-serif);color:var(--ink);margin:0 0 12px}
+.atlas-editor fieldset p,.atlas-editor small{color:#c9c5b8;font:14px/1.5 var(--lg-sans);margin:6px 0 12px}
+.atlas-editor .atlas-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.atlas-editor .atlas-locator strong{margin-right:auto;color:#ffdea0;font:600 14px monospace}
+.atlas-editor .placement-map{display:block;width:100%;aspect-ratio:1200/580;background:#152c36;touch-action:none;cursor:crosshair;outline:1px solid #ae915d99;margin:12px 0}
+.atlas-editor .code-preview{display:flex;align-items:center;flex-wrap:wrap;gap:10px;color:#f4d08b;background:#0e211e;padding:8px;margin:10px 0}
+.atlas-editor .code-preview code{overflow:auto;max-height:82px;flex:1 1 160px;letter-spacing:1.3px;word-spacing:3px;font-weight:700}
+.atlas-editor .code-preview button{font-size:14px;padding:6px 8px}
+.atlas-editor [role=status]{color:#bde3d4}
+@media(max-width:850px){
+ .atlas-editor fieldset{grid-template-columns:minmax(0,1fr)}
+}
 @media(max-width:660px){
+ .admin-office nav button:last-child{grid-column:1/-1}
  .admin-office nav{grid-template-columns:1fr 1fr}
  .admin-office nav button{font-size:16px;min-height:43px}
  .admin-office .admin-heading{margin-top:17px}

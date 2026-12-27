@@ -179,11 +179,12 @@ export const echoPins=anomalies.map(({x,y,id,name})=>`<g transform="translate(${
  <path d="M0 -14L14 0L0 14L-14 0Z" fill="#751f32" stroke="#ffcc98" stroke-width="1.8"/>
  <text text-anchor="middle" y="6" fill="#fff7e2" font-size="18" font-weight="bold">?</text></g></g>`).join('')
 
-export function livingChart(el,ready,timeZone){
+export function livingChart(el,ready,timeZone,desk){
  const get=s=>el.querySelector(s),canvas=get('.chart-ground'),clock=get('.chart-clock')
  const ctx=canvas.getContext('2d'),terrain=new Image(),lamp=glow()
  const zone=clockZone(timeZone)
- let network='agents',animate=transport(get('.routes'),network)
+ const build=desk?.traffic||transport
+ let network='agents',animate=build(get('.routes'),network)
  const enabled=new Set(tools.map(([id])=>id))
  let towns=[],shadow,sun,minute,position,scale=1,frame=0,visible=true,disposed=false
  let elapsed=0,last=0
@@ -210,7 +211,8 @@ export function livingChart(el,ready,timeZone){
   clock.dataset.zone=zone
   for(const local of el.querySelectorAll('[data-local]'))local.textContent=stampTime(now,local.dataset.local)
   const wire=get('.wire-copy'),message=dispatches[network][Math.floor(now.getTime()/20000)%dispatches[network].length]
-  if(wire&&wire.textContent!==message){
+  if(desk)desk.transmit(now)
+  else if(wire&&wire.textContent!==message){
    if(wire.textContent)window.dispatchEvent(new CustomEvent('lng-sound',{detail:'radio'}))
    wire.textContent=message
   }
@@ -268,9 +270,9 @@ export function livingChart(el,ready,timeZone){
   network(id){
    if(id!==network){
     network=id
-    animate=transport(get('.routes'),id)
+    animate=build(get('.routes'),id)
     for(const group of el.querySelectorAll('[data-channel]'))group.style.display=enabled.has(group.dataset.channel)?'':'none'
-    get('.wire-copy').textContent=''
+    if(!desk)get('.wire-copy').textContent=''
     updateTime()
    }
   },

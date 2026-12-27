@@ -34,7 +34,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  const [edit,E]=useState(null),[archive,viewArchive]=useState(false)
  const personal=kind==='roll',publish=['announcement','settings','bestiary','archive','rule','compendium'].includes(kind)
  const options=personal?['personal',...(cid?['team']:[])]:[...(canManage?['gm','team']:[]),...(publish&&admin?['public']:[])]
- const rows=records.filter(x=>!/^@(office|threat)\//.test(x.title)&&x.kind===kind&&(!x.campaign||x.campaign===cid))
+ const rows=records.filter(x=>!/^@(office|threat|atlas)\//.test(x.title)&&x.kind===kind&&(!x.campaign||x.campaign===cid))
  const create=uid&&options.length&&kind!=='roll'
  const cases=kind==='case',press=kind==='announcement'
  const closed=x=>x.title.startsWith('[Closed] ')
@@ -51,6 +51,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  {press&&!!rows.length&&<div className="newshead"><small>International edition · Agency dispatches</small><h2>The Blackwood Gazette</h2></div>}
  {create?<button onClick={()=>E({...empty,visibility:options[0]})}>+ New {press?'dispatch':kind}</button>:null}
  {edit&&<form className="panel" onSubmit={e=>{e.preventDefault();run(async()=>{
+ if(/^@atlas\//i.test(edit.title))throw Error('Use the World Atlas admin panel to create a transmission.')
  const data={title:edit.title,body:edit.body,links:edit.links,visibility:edit.visibility,campaign:['team','gm'].includes(edit.visibility)?cid:null}
  await write(edit.id?db.from('records').update(data).eq('id',edit.id).eq('updated_at',edit.updated_at).select().single():db.from('records').insert({...data,kind}));E(null)
  })}}>

@@ -41,8 +41,14 @@ function exercise(){
   preference.dispatchEvent(new Event('change',{bubbles:true}))
  }
  const original=window.fetch.bind(window)
- window.fetch=(url,opts)=>String(url?.url||url).includes('supabase.co')?
-  Promise.resolve(new Response('[]',{headers:{'Content-Type':'application/json'}})):original(url,opts)
+ window.fetch=(url,opts)=>{
+  const address=String(url?.url||url)
+  if(address.includes('supabase.co'))return Promise.resolve(Response.json([]))
+  if(address.includes('.api.radio-browser.info'))return Promise.resolve(Response.json(address.includes('countrycode=PH')?[
+   {name:'Manila News',tags:'news,talk',countrycode:'PH',url_resolved:'https://station.example.org/live',hls:0,codec:'MP3',lastcheckok:1}
+  ]:[]))
+  return original(url,opts)
+ }
  const checkpoint=msg=>original('/__test-progress__',{method:'POST',body:JSON.stringify({checkpoint:location.hash+' · '+msg})}).catch(()=>{})
  const progress=()=>{
   const active=q('.turn-layer .paper-turn')
@@ -826,10 +832,22 @@ function exercise(){
    const travel=()=>q('.vehicle.air').getAttribute('transform'),position=travel()
    await wait(()=>travel()!==position,'Aircraft movement')
    check(!q('[data-pause]'),'Continuous traffic')
+   check(q('.transport-row.sea svg')&&q('.transport-row.air svg')&&q('.transport-row .ports').textContent.includes('→'),'Transport icons and live endpoints')
+   check(!q('.map-admin')&&q('.radio-log li')&&q('.radio-log code').textContent.includes(' / '),'Public receiver and wireless log')
    const camera=q('.sphere').getAttribute('transform')
    q('[data-frequency=regular]').click()
    check(q('.agency-index').hidden&&q('.vehicle.rail')&&!q('[data-route*="Vesper"]'),'Separate public transport and directory')
    check(q('.sphere').getAttribute('transform')===camera,'Channel retains camera')
+   check(q('.transport-row.rail svg')&&q('[data-country="PH"]')&&q('[data-country="UA"]'),'Modern national tuning areas and rail indicators')
+   const dial=q('[aria-label="Radio country"]')
+   dial.value='PH'
+   dial.dispatchEvent(new Event('change',{bubbles:true}))
+   await wait(()=>q('.receiver[data-state="ready"]'),'Philippine station available with sound off')
+   check(!q('[aria-label="Radio station"]').hidden&&q('[aria-label="Radio station"]').textContent==='Manila News','Local station listing')
+   fits('Atlas radio')
+   dial.value='AQ'
+   dial.dispatchEvent(new Event('change',{bubbles:true}))
+   await wait(()=>q('.receiver[data-state="empty"]'),'Unavailable station has a fallback')
    q('[data-frequency=agents]').click()
    check(!q('.agency-index').hidden&&q('[data-route*="Vesper"]')&&!q('.vehicle.rail'),'Agency fleet restored')
    q('[data-band=air]').click()
