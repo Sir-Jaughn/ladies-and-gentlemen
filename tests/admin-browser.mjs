@@ -17,13 +17,16 @@ export function moderation(){
  }))
  const json=data=>new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json'}})
  const local=window.fetch.bind(window)
- let writes=0
+ let writes=0,feedReads=0
  window.fetch=async(input,options={})=>{
   const url=new URL(input.url||input,location.origin)
   if(url.origin===location.origin)return local(input,options)
   if(!url.pathname.startsWith('/rest/v1/'))throw Error('Unexpected external request')
   const name=url.pathname.split('/').pop(),rows=tables[name]||[],method=options.method||'GET'
-  if(method==='GET')return json(rows)
+  if(method==='GET'){
+   if(name==='records'&&url.searchParams.has('hidden'))feedReads++
+   return json(rows)
+  }
   if(!['item_requests','records'].includes(name))throw Error('Unexpected update')
   const data=options.body?JSON.parse(options.body):{}
   const row=rows.find(r=>'eq.'+r.id===url.searchParams.get('id'))
@@ -199,10 +202,18 @@ export function moderation(){
    q('[data-frequency=agents]').click()
    await wait(()=>q('.hazard-zone')&&q('.crisis-flash[data-level=warning]'))
    check(tones.join(',')==='siren,bell','A fresh regional warning can play once')
-   const regional=records.at(-1)
+   const regional=records.find(r=>r.title==='@atlas/crisis/General alert')
+   check(regional&&!regional.hidden&&regional!==alarm,'The regional alert has an independent record')
+   const reads=feedReads
    regional.hidden=true
-   document.dispatchEvent(new Event('visibilitychange'))
-   await wait(()=>!q('.hazard-zone')&&q('.crisis-flash[data-level=clear]'))
+   window.dispatchEvent(new Event('online'))
+   try{
+    await wait(()=>feedReads>reads)
+    await wait(()=>!q('.field-pins .hazard-zone')&&q('.crisis-flash[data-level=clear]'))
+   }catch(e){
+    throw Error(e.message+' · hidden '+document.hidden+' · feed '+reads+' → '+feedReads+
+     ' · banner '+q('.crisis-flash')?.dataset.level+' · pins '+q('.field-signals')?.textContent)
+   }
    check(!q('.field-signals').textContent.includes('General alert'),'Remote withdrawal removes the regional alert')
    q('.map-admin').click()
    await wait(()=>q(editor))

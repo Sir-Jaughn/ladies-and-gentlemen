@@ -36,9 +36,12 @@ function useAirwaves(records,ready,map){
  useEffect(()=>{replace(readDispatches(records));tick(Date.now())},[records])
  useEffect(()=>{
   if(!ready)return
-  let closed=false,loading=false
+  let closed=false,loading=false,queued=false
   async function refresh(){
-   if(closed||loading||document.hidden)return
+   if(closed||document.hidden)return
+   // A tab may regain focus during an older in-flight request. Always fetch
+   // once more in that case so a withdrawal cannot be lost until the next poll.
+   if(loading){queued=true;return}
    loading=true
    try{
     const next=readDispatches(await request(db.from('records').select('id,title,body,kind,visibility,campaign,hidden,updated_at')
@@ -50,13 +53,24 @@ function useAirwaves(records,ready,map){
      return JSON.stringify(previous)===JSON.stringify(merged)?previous:merged
     })
    }catch{ /* Preserve the last good register. Local expiry keeps running. */ }
-   finally{loading=false}
+   finally{
+    loading=false
+    if(queued&&!closed){queued=false;refresh()}
+   }
   }
   const resume=()=>{if(!document.hidden){tick(Date.now());refresh()}}
   if(map)refresh()
   const timer=setInterval(refresh,12000)
   document.addEventListener('visibilitychange',resume)
-  return ()=>{closed=true;clearInterval(timer);document.removeEventListener('visibilitychange',resume)}
+  window.addEventListener('online',resume)
+  window.addEventListener('focus',resume)
+  return ()=>{
+   closed=true
+   clearInterval(timer)
+   document.removeEventListener('visibilitychange',resume)
+   window.removeEventListener('online',resume)
+   window.removeEventListener('focus',resume)
+  }
  },[ready,records,map])
  const live=useMemo(()=>onAir(rows,Math.max(now,Date.now())),[rows,now])
  useEffect(()=>{
