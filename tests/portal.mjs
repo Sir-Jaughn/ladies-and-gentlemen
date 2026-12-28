@@ -992,7 +992,7 @@ async function run(width,test=exercise){
   const report=JSON.parse(await Promise.race([complete,once(browser,'exit').then(([code])=>{throw Error('Chrome exited '+code)})]))
   if(report.error||report.width!==width)throw Error(width+'px · '+(report.error||'Unexpected frame width '+report.width))
   if(test===journals)return console.log('Passed at '+width+'px · journal creation, ink, curls, photos, saves and character link')
-  if(test===moderation)return console.log('Passed at '+width+'px · admin publication and item workflow, cancel, visibility, access checks')
+  if(test===moderation)return console.log('Passed at '+width+'px · admin publication, item workflow, crisis alerts, all-clear, visibility and access checks')
   console.log('Passed at '+width+'px · creation, branch search, double-sided dossier spreads, visible drags in both motion modes, flicks and cancellations, skills, D100 practice, case notes, save, JSON and PNG, dashboard, import review, relics, collection, manual, bestiary, atlas, gazette, downloads, simulated Foundry sheet and HUD')
  }finally{
   clearTimeout(timer)
@@ -1002,8 +1002,8 @@ async function run(width,test=exercise){
   try{rmSync(dir,{recursive:true,force:true,maxRetries:6,retryDelay:100})}catch{console.warn('Chrome profile still closing in the temporary directory.')}
  }
 }
-for(const width of [375,1366])await run(width,journals)
+if(!process.argv.includes('--admin'))for(const width of [375,1366])await run(width,journals)
 if(!process.argv.includes('--journals')){
  for(const width of [375,1366])await run(width,moderation)
- for(const width of [375,1366])await run(width)
+ if(!process.argv.includes('--admin'))for(const width of [375,1366])await run(width)
 }

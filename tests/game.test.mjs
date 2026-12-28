@@ -2,6 +2,7 @@ import {checkFor,defenses,defendHits,hitResult,defenseFor,profile as ammoProfile
 import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../foundry-system/zones.mjs'
 import {test} from 'node:test'
 import './atlas.test.mjs'
+import './crisis.test.mjs'
 import './journal.test.mjs'
 import {officeZones,stampTime,clockZone} from '../foundry-system/clocks.mjs'
 import {timetables,zoneReport} from '../foundry-system/wire.mjs'

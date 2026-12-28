@@ -1,9 +1,9 @@
-import {db,request} from '../database.js'
+import {crisis,globalAlert,onAir,perimeter,revision} from './crises.mjs'
 import {project} from '../../../foundry-system/sky.mjs'
 import {civicPosts,dispatches} from '../../../foundry-system/wire.mjs'
 import {esc} from '../../../foundry-system/rules.mjs'
 import {drawTraffic} from './traffic.mjs'
-import {readDispatches,kinds,marks,colors,position,morse} from './signals.mjs'
+import {readDispatches,label,marks,color,position,morse} from './signals.mjs'
 import {keyButton,stopKey} from './telegraph.mjs'
 import {receiver} from './receiver.mjs'
 import '../../styles/wireless.css'
@@ -35,7 +35,7 @@ function incoming(fleet,n){
 export function createDesk(records,admin){
  const fleets={}
  let root,drawer,zoomTo,narrow,paper,band='agents',radio,wire,bulletin,logbook,pins,chosen,latest,detail,removeKey
- let rows=readDispatches(records),visible=[],lastTick=-1,lastPin=0,poll,disposed=false,loading=false,bandTime=0
+ let rows=onAir(readDispatches(records)),visible=[],lastTick=-1,lastPin=0,disposed=false,bandTime=0
  const $=s=>root.querySelector(s)
  const transmitted=new Set()
  function locate({x,y}){
@@ -82,9 +82,9 @@ export function createDesk(records,admin){
   if(t-lastTick<(agents?9000:20000)||$('.wire-line').hidden||root.classList.contains('without-incidents'))return
   const priority=visible.find(d=>!transmitted.has(d.id+d.updated_at))
   const pin=priority||(visible.length&&bandTime%4===3?visible[lastPin++%visible.length]:null)
-  const message=pin?pin.title+' · '+pin.text:agents?incoming(fleets.agents,bandTime):dispatches.regular[bandTime%dispatches.regular.length]
+  const message=pin?(crisis(pin)?label(pin)+' · ':'')+pin.title+' · '+pin.text:agents?incoming(fleets.agents,bandTime):dispatches.regular[bandTime%dispatches.regular.length]
   if(pin)transmitted.add(pin.id+pin.updated_at)
-  announce(message,now,lastTick>0||!!priority)
+  announce(message,now,(!pin||!crisis(pin))&&(lastTick>0||!!priority))
   lastTick=t
   bandTime++
  }
@@ -96,29 +96,34 @@ export function createDesk(records,admin){
   closeDetail()
   chosen=d
   detail.hidden=false
-  detail.style.setProperty('--signal',colors[d.kind])
-  detail.innerHTML='<button class="clear-wire" aria-label="Close transmission">×</button><small>'+kinds[d.kind]+' · '+position(d)+'</small>'+
+  detail.style.setProperty('--signal',color(d))
+  detail.innerHTML='<button class="clear-wire" aria-label="Close transmission">×</button><small>'+label(d)+' · '+position(d)+'</small>'+
    '<h3>'+esc(d.title)+'</h3><p>'+esc(d.text)+'</p><details><summary>International Morse</summary><code>'+morse(d.text)+'</code></details>'+
    '<div><button data-key>Play Morse</button><button data-show>On map</button></div>'
   detail.querySelector('.clear-wire').onclick=closeDetail
   removeKey=keyButton(detail.querySelector('[data-key]'),d.text)
   const {x,y}=project(d.lon,d.lat)
+  detail.querySelector('[data-show]').hidden=globalAlert(d)
   detail.querySelector('[data-show]').onclick=()=>{zoomTo(5,x,y);drawer(false)}
   pins.querySelector('[data-publication="'+visible.indexOf(d)+'"]')?.classList.add('selected')
-  if(center)zoomTo(4,x,y)
+  if(center&&!globalAlert(d))zoomTo(4,x,y)
   activate(detail)
  }
  function render(){
   visible=rows.filter(d=>d.band===band||d.band==='both')
   bulletin.hidden=!visible.length
   bulletin.querySelector('summary').textContent='Field transmissions · '+visible.length
-  pins.innerHTML=visible.map((d,i)=>{
+  const zones=visible.map(d=>perimeter(d,project(d.lon,d.lat)).map(({cx,cy,rx,ry})=>
+   '<ellipse class="hazard-zone" cx="'+cx+'" cy="'+cy+'" rx="'+rx+'" ry="'+ry+'" fill="'+color(d)+'" fill-opacity=".2" stroke="'+color(d)+'" stroke-dasharray="6 3" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>'
+  ).join('')).join('')
+  pins.innerHTML=zones+visible.map((d,i)=>{
+   if(globalAlert(d))return ''
    const {x,y}=project(d.lon,d.lat)
-   return '<g transform="translate('+x+' '+y+')" color="'+colors[d.kind]+'"><g class="marker" data-publication="'+i+'">'+
-    '<title>'+esc(kinds[d.kind]+' · '+d.title)+'</title><circle class="signal-wave" r="17" fill="none" stroke="currentColor"/>'+
+   return '<g transform="translate('+x+' '+y+')" color="'+color(d)+'"><g class="marker" data-publication="'+i+'">'+
+    '<title>'+esc(label(d)+' · '+d.title)+'</title><circle class="signal-wave" r="17" fill="none" stroke="currentColor"/>'+
     '<circle r="14" stroke="currentColor" fill="#151a20" stroke-width="1.6"/><path d="'+marks[d.kind]+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></g></g>'
   }).join('')
-  bulletin.querySelector('div').innerHTML=visible.map((d,i)=>'<button data-entry="'+i+'" style="--signal:'+colors[d.kind]+'"><small>'+kinds[d.kind]+'</small>'+esc(d.title)+'</button>').join('')
+  bulletin.querySelector('div').innerHTML=visible.map((d,i)=>'<button data-entry="'+i+'" style="--signal:'+color(d)+'"><small>'+label(d)+'</small>'+esc(d.title)+'</button>').join('')
   const scale=1/Number($('.planet').dataset.zoom||1)
   pins.querySelectorAll('.marker').forEach(node=>node.setAttribute('transform','scale('+scale+')'))
   if(chosen){
@@ -127,22 +132,26 @@ export function createDesk(records,admin){
    else pins.querySelector('[data-publication="'+index+'"]')?.classList.add('selected')
   }
  }
- async function refresh(){
-  if(disposed||loading||document.hidden)return
-  loading=true
-  try{
-   const next=readDispatches(await request(db.from('records').select('id,title,body,kind,visibility,updated_at')
-    .eq('visibility','public').eq('kind','settings').eq('hidden',false).is('campaign',null).like('title','@atlas/%').order('updated_at',{ascending:false})))
-   if(disposed||JSON.stringify(rows)===JSON.stringify(next))return
-   const removed=rows.some(d=>!next.some(n=>d.id===n.id&&d.updated_at===n.updated_at))
-   rows=next
-   if(removed){clearHistory();latest='';readout()}
-   render()
-   if(visible.length)bulletin.open=true
-   lastTick=0
-   transmit(new Date())
-  }catch{ /* Keep the previous register while offline. */ }
-  finally{loading=false}
+ function sync(next){
+  if(disposed||JSON.stringify(rows)===JSON.stringify(next))return
+  const current=new Set(next.map(revision))
+  const removed=rows.some(d=>!current.has(revision(d)))
+  rows=next
+  if(removed){clearHistory();latest='';readout()}
+  render()
+  if(visible.length)bulletin.open=true
+  lastTick=0
+  transmit(new Date())
+ }
+ function view(){
+  window.dispatchEvent(new CustomEvent('lng-atlas-view',{detail:disposed?null:{
+   root,band,sync,inspect:d=>{
+    const current=visible.find(n=>revision(n)===revision(d))
+    if(!current)return
+    if(root.classList.contains('without-incidents'))root.querySelector('[data-overlay="incidents"]')?.click()
+    inspect(current,true)
+   }
+  }}))
  }
  return {
   transmit,
@@ -176,9 +185,7 @@ export function createDesk(records,admin){
    }
    radio=receiver(context,readout)
    $('.credit').append(' Live national radio uses present-day Natural Earth outlines and third-party broadcasters.')
-   refresh()
-   poll=setInterval(refresh,18000)
-   document.addEventListener('visibilitychange',refresh)
+   view()
   },
   tune(id){
    band=id
@@ -196,6 +203,7 @@ export function createDesk(records,admin){
    lastTick=0
    bandTime=Math.floor(Date.now()/(id==='agents'?9000:20000))
    render()
+   view()
    transmit(new Date())
   },
   station(index){
@@ -206,14 +214,13 @@ export function createDesk(records,admin){
    const signal=target.closest('[data-publication]')
    if(signal){
     const d=visible[signal.dataset.publication]
-    if(d)return {hint:kinds[d.kind]+' · '+d.title,pick:()=>inspect(d,false)}
+    if(d)return {hint:label(d)+' · '+d.title,pick:()=>inspect(d,false)}
    }
    if(band==='regular')return radio.hit(target)
   },
   dispose(){
    disposed=true
-   clearInterval(poll)
-   document.removeEventListener('visibilitychange',refresh)
+   view()
    clearHistory()
    closeDetail()
    stopKey()

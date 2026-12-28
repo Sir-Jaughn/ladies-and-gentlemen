@@ -1,5 +1,6 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {followMotion,useQuiet} from '../services/motion.js'
+import {soundAlarm} from '../services/atlas/alarms.mjs'
 import {keySignal} from '../services/atlas/telegraph.mjs'
 
 const key='lng.listening-room.1'
@@ -22,7 +23,14 @@ const cues={
  regular:[13.94,2.45,3.5],distress:[16.66,.72,3],branch:[2.33,.54,4],clock:[19.46,3.14,23]
 }
 function player(report){
- let playing=null,receiving=false
+ let playing=null,receiving=false,alert=null
+ function stopAlarm(e){
+  if(e?.detail&&e.detail!==alert?.owner)return
+  const item=alert
+  alert=null
+  item?.cancel?.()
+  item?.done()
+ }
  function stopKey(){
   const item=playing
   playing=null
@@ -47,7 +55,7 @@ function player(report){
    const factor=page==='map'?.45:page==='rules'?.6:page==='create'?.74:1
    ramp(gain,receiving?0:volume(id)*(id==='music'?factor:.86))
   }
-  if(off){serial++;foreground?.stop();stopKey()}
+  if(off){serial++;foreground?.stop();stopKey();stopAlarm()}
  }
  async function start(){
   if(settings.mute||disposed)return
@@ -79,7 +87,7 @@ function player(report){
   load('office')
  }
  async function cue(id){
-  if(!ctx||settings.mute||disposed||document.hidden||playing||receiving)return
+  if(!ctx||settings.mute||disposed||document.hidden||playing||alert||receiving)return
   const network=document.querySelector('.atlas')?.dataset.network
   if(id==='radio'){
    if(!network||document.querySelector('.wire-line')?.hidden||document.querySelector('.without-incidents'))return
@@ -109,7 +117,24 @@ function player(report){
   unmute(){this.settings({...settings,mute:false});start()},
   levels(e){Object.assign(e.detail,{mute:settings.mute,volume:volume('master')*volume('radio')})},
   reception(e){receiving=e.detail;if(receiving){stopKey();foreground?.stop();serial++}mix()},
+  stopAlarm,
+  async alarm(e){
+   stopAlarm()
+   const item=alert=e.detail
+   if(disposed||document.hidden||settings.mute||!volume('radio')||!volume('master'))return stopAlarm()
+   if(!item.manual&&ctx?.state!=='running')return stopAlarm()
+   stopKey();foreground?.stop();serial++
+   try{
+    if(item.manual)await start()
+    if(item!==alert)return
+    if(!ctx||ctx.state!=='running'||disposed||document.hidden||settings.mute)return stopAlarm()
+    item.cancel=soundAlarm(ctx,master,item.tone,volume('radio'),()=>{
+     if(alert===item){alert=null;item.done()}
+    })
+   }catch{if(item===alert)stopAlarm();report('Could not play the alert. Check your sound settings.')}
+  },
   async key(e){
+   stopAlarm()
    stopKey()
    const item=playing=e.detail
    serial++;foreground?.stop()
@@ -123,7 +148,8 @@ function player(report){
    }catch{if(playing===item)stopKey();report('Unable to play Morse. Check your sound settings.')}
   },
   settings(value){
-   if(settings.radio!==value.radio)stopKey()
+   if(settings.radio!==value.radio){stopKey();stopAlarm()}
+   if(!value.master)stopAlarm()
    settings=value;mix();window.dispatchEvent(new Event('lng-receiver-change'))
   },
   scene(name){
@@ -135,7 +161,7 @@ function player(report){
    else if(page==='dashboard')cue('clock')
    else if(page==='bestiary')cue('distress')
   },
-  dispose(){disposed=true;serial++;stopKey();ctx?.close()}
+  dispose(){disposed=true;serial++;stopKey();stopAlarm();ctx?.close()}
  }
 }
 export function ListeningRoom({page}){
@@ -149,7 +175,7 @@ export function ListeningRoom({page}){
   const show=()=>{if(!dialog.current.open)dialog.current.showModal()}
   const sound=e=>mix.cue(e.detail)
   const resume=()=>{update(previous=>({...previous,mute:false}));mix.unmute()}
-  const listeners={'lng-enable-sound':resume,'lng-receiver-levels':mix.levels,'lng-morse':mix.key,'lng-stop-morse':mix.stopKey,'lng-reception':mix.reception}
+  const listeners={'lng-alarm':mix.alarm,'lng-stop-alarm':mix.stopAlarm,'lng-enable-sound':resume,'lng-receiver-levels':mix.levels,'lng-morse':mix.key,'lng-stop-morse':mix.stopKey,'lng-reception':mix.reception}
   for(const [name,fn] of Object.entries(listeners))window.addEventListener(name,fn)
   const wake=()=>{mix.start();document.removeEventListener('pointerdown',wake);document.removeEventListener('keydown',wake)}
   const button=e=>{

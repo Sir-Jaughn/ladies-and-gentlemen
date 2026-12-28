@@ -28,6 +28,8 @@ import '../styles/desk.css'
 import '../styles/gilt.css'
 import '../styles/binder.css'
 import '../styles/chart.css'
+import {CrisisRelay} from '../components/CrisisRelay.jsx'
+import '../styles/crisis.css'
 import {Notebook} from '../components/Notebook.jsx'
 import {Journal} from '../components/Journal.jsx'
 
@@ -170,6 +172,7 @@ function App(){
  return <><Reference key={page} page={page}/>{['case','archive','bestiary','compendium','rules','evidence'].includes(page)&&record(page==='rules'?'rule':page)}</>
  }
  return <><Masthead {...{page,uid,nav,menu}} toggle={H} search={()=>Find(true)}/>
+ <CrisisRelay {...{records,page,ready}}/>
  {finding&&<Finder close={()=>Find(false)}/>}
  {notice&&page!=='sheet'&&<button className="notice" role="status" onClick={()=>N('')}>{notice}　×</button>}
  {!recover&&page==='home'?<Home draft={ready&&draftFor(uid)} active={ready&&activeFile(uid,roster).file} resume={r=>run(()=>open(r))} announcements={admin||records.some(r=>r.kind==='announcement'&&(!r.campaign||r.campaign===cid))?record('announcement'):null}/>:<main key={page} tabIndex={-1} id="content" data-page={page} className={collection?"wrap wide":"wrap"}><div className="bar heading"><div>

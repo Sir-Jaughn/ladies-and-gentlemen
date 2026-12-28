@@ -1,5 +1,12 @@
 # Version history
 
+## Website 0.26.0 · Atlas crisis alerts · 28 December 2026
+
+- In Admin Panel → World Atlas, choose Crisis alert or prepare a Code Red. Select a natural, civic or supernatural hazard, edit the dispatch, then preview the sound and review the audience before publishing.
+- Mark a regional radius or the whole globe. Send to one Atlas channel, both channels or the website and Atlas together. Both channels are public. Hidden drafts stay in the admin panel.
+- The bell, horn and siren respect mute and radio volume. Acknowledge a banner locally, open the message on the map or read the Morse copy in Field transmissions.
+- Choose a time limit or leave a warning up until cleared. Rebroadcast a fresh revision, withdraw an alert, or replace it with a silent 15-minute all-clear.
+
 ## Ladies & Gentlemen · Website 0.25.1 · System 0.23.1 · Midnight Salon 0.12.1 · 27 December 2026
 
 - Leave the setting and opening mystery to each table. The journal, Gazette, Atlas dispatches and field manual use the game name. Starter cases remain optional.
