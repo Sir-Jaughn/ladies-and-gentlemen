@@ -39,6 +39,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  const cases=kind==='case',press=kind==='announcement'
  const closed=x=>x.title.startsWith('[Closed] ')
  const shown=cases?rows.filter(x=>closed(x)===archive):rows
+ if(cases&&!cid)return null
  const classify=x=>run(async()=>{
    const title=closed(x)?x.title.slice(9):'[Closed] '+x.title
    if(title.length>140)throw Error('Shorten this case title to 131 characters before filing it.')
@@ -47,6 +48,7 @@ export function Records({kind,records,admin,canManage,uid,cid,write,run}){
  })
  const change=o=>E({...edit,...o})
  return <section className={press?'press-room':'records'}>
+ {cases&&<h2>Campaign briefings</h2>}
  {cases&&<div className="bar case-switch"><button aria-pressed={!archive} onClick={()=>viewArchive(false)}>Open cases</button><button aria-pressed={archive} onClick={()=>viewArchive(true)}>Closed cases · {rows.filter(closed).length}</button></div>}
  {press&&!!rows.length&&<div className="newshead"><small>International edition · Agency dispatches</small><h2>Ladies &amp; Gentlemen Gazette</h2></div>}
  {create?<button onClick={()=>E({...empty,visibility:options[0]})}>+ New {press?'dispatch':kind}</button>:null}

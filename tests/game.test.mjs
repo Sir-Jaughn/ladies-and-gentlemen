@@ -3,6 +3,7 @@ import {zones,designations,zoneByKey,zoneByTerritory,zonesOf,zoneText} from '../
 import {test} from 'node:test'
 import './atlas.test.mjs'
 import './crisis.test.mjs'
+import './briefings.test.mjs'
 import './journal.test.mjs'
 import {officeZones,stampTime,clockZone} from '../foundry-system/clocks.mjs'
 import {timetables,zoneReport} from '../foundry-system/wire.mjs'

@@ -1,5 +1,12 @@
 # Version history
 
+## Website 0.27.0 · The night files · 28 December 2026
+
+- Open Case Files to browse fifteen optional investigations, including eight illustrated scenes from Night Atlas III. Filter the register by location or a clue and enlarge a scene to inspect its details.
+- Each briefing includes two leads, links to the relevant skills and a separate, folded solution. Followed leads stay with the case for this browser tab. Copy player text without including the reveal.
+- The Gazette and search now link to investigations. The case index collapses for small screens.
+
+
 ## Website 0.26.0 · Atlas crisis alerts · 28 December 2026
 
 - In Admin Panel → World Atlas, choose Crisis alert or prepare a Code Red. Select a natural, civic or supernatural hazard, edit the dispatch, then preview the sound and review the audience before publishing.

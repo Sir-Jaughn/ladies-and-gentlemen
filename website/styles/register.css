@@ -70,10 +70,6 @@
  .reference details{padding-block:8px}
  .reference input{margin-bottom:18px}
  .reference summary{font-size:23px}
- main[data-page="case"] .reference{padding:clamp(25px,5vw,76px);background:linear-gradient(90deg,#08120ff7,#0e1b17ec 44%,#09130e38),var(--foyer) center 48%/cover}
- main[data-page="case"] .reference summary{font-size:clamp(26px,3vw,43px)}
- main[data-page="case"] .reference details{border:0}
- main[data-page="case"] .reference p{max-width:50ch;line-height:1.65;font:19px/1.7 var(--lg-roman);color:#fff1d8}
  .lng-portal main[data-page="login"]{max-width:490px}
  main[data-page="login"] .heading h1{display:none}
  main[data-page="login"] .heading{margin-bottom:10px}
